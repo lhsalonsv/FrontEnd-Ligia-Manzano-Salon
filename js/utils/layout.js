@@ -37,7 +37,7 @@ const MENU = [
   ],
   [
     { id: 'facturacion', texto: 'Facturación', href: 'facturacion.html', listo: false },
-    { id: 'reportes', texto: 'Reportes', href: 'reportes.html', listo: false },
+    { id: 'reportes', texto: 'Reportes', href: 'reportes.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
     { id: 'libros-iva', texto: 'Libros de IVA', href: 'libros-iva.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
     { id: 'registro-inventario', texto: 'Registro de inventarios', href: 'registro-inventario.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
     { id: 'inventario-fisico', texto: 'Inventario físico', href: 'inventario-fisico.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },

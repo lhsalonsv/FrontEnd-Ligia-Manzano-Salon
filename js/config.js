@@ -42,6 +42,8 @@ export const DATOS_PRUEBA = {
   inventarioFisico: true,
   contabilidad: true,
   ventas: true,
+  // Reporte de ventas (GET /api/reportes/ventas).
+  reportes: true,
   // Agenda del salón: citas, estados y cobro de la cita (GET /api/agenda, /api/citas).
   agenda: true,
   // Fase 3 de contabilidad (migración 1.10): Contabilizar, impuestos del mes, resumen del F-07, liquidaciones de tarjeta,

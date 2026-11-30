@@ -1239,6 +1239,42 @@ Reprogramar: el mismo cuerpo que el POST (reemplaza los servicios de la cita; la
 
 `ATENDIDA` no se pone aquí: la pone el cobro (`POST /api/ventas` con `idCita`). Otra transición: 409 `ESTADO_INVALIDO`. Bitácora: `AGENDA` · `EDITAR` (`CANCELAR` si cancela).
 
+## Reportes de ventas (`tb_ventas`, `tb_detalle_ventas`, `tb_pagos`, `tb_reembolsos`, `tb_horarios`)
+
+Pantalla `reportes.html` (`?vista=resumen|contador&mes=2026-11`). Roles: **Administradora, Contador y Auditor** (recepción no; los demás, 403). Interruptor del frontend: `DATOS_PRUEBA.reportes`. La vista "Para el contador" solo enlaza las pantallas que ya tienen su Excel e impresión (libros de IVA, registro de inventarios, inventario físico, reportes contables): no llama endpoints propios. Los cálculos de la pantalla (comparación, porcentajes, Excel) están en `js/utils/reportesVentas.js`.
+
+### `GET /api/reportes/ventas?desde=2026-11-01&hasta=2026-11-30`
+Todo el resumen en una llamada (fechas en hora de El Salvador, `hasta` incluido):
+```json
+{
+  "desde": "2026-11-01", "hasta": "2026-11-30",
+  "ventas": 5945.60, "servicios": 4825.10, "productos": 1120.50, "reembolsos": 0.00,
+  "gananciaProductos": 479.19, "numeroVentas": 96, "ticketPromedio": 61.93,
+  "comparacion": { "desde": "2026-10-01", "hasta": "2026-10-30", "ventas": 5505.18 },
+  "porDia": [ { "fecha": "2026-11-01", "total": 0.00, "abierto": false }, { "fecha": "2026-11-02", "total": 214.50, "abierto": true } ],
+  "formasPago": [ { "idFormaPago": 1, "nombre": "Efectivo", "monto": 3100.00 }, { "idFormaPago": 2, "nombre": "Tarjeta de débito", "monto": 1950.60 } ],
+  "porPersona": [ { "idEmpleado": 1, "nombre": "Karla Méndez", "servicios": 38, "montoServicios": 1520.00, "productos": 6, "montoProductos": 140.00 } ],
+  "masVendidos": {
+    "servicios": [ { "idServicio": 7, "nombre": "Tinte de raíz", "veces": 22, "monto": 990.00 } ],
+    "productos": [ { "idProducto": 3, "nombre": "Shampoo sin sulfatos", "veces": 14, "monto": 210.00 } ]
+  }
+}
+```
+| Campo | Cómo se calcula (solo ventas `COBRADA`; las `ANULADA` no cuentan en nada) |
+|---|---|
+| `servicios` · `productos` | Σ (`subtotal_sin_iva` + `iva`) de las líneas de cada tipo: el neto con IVA, ya con su parte del descuento |
+| `reembolsos` | Σ `tb_reembolsos.monto` con `creado_en` en el rango (netea las notas de crédito e invalidaciones con devolución) |
+| `ventas` | `servicios` + `productos` − `reembolsos` (ventas netas, MODELO_DATOS.md → "los reportes de ventas netas restan `tb_reembolsos`") |
+| `gananciaProductos` | Σ (`subtotal_sin_iva` − `costo_peps`) de las líneas de producto (`costo_peps` = costo total de los lotes que consumió la línea) |
+| `numeroVentas` · `ticketPromedio` | cuántas ventas; (`servicios` + `productos`) ÷ `numeroVentas` a 2 decimales (0 si no hubo) |
+| `comparacion` | el mismo tramo de días del mes anterior, recortado al último día si no existe (31 mar → 28 feb), con su `ventas` calculado igual. Misma regla que `periodoComparacion` del frontend |
+| `porDia` | **todos** los días del rango, también los de total 0; `total` = Σ `tb_ventas.total` de ese día; `abierto` = `tb_horarios` de ese día de la semana |
+| `formasPago` | Σ `tb_pagos.monto` por forma, solo las que tienen monto; mayor primero |
+| `porPersona` | por `tb_detalle_ventas.id_empleado`: cuántas líneas (`servicios`) y Σ `cantidad` (`productos`), con su monto neto con IVA; mayor `montoServicios` primero. Incluye a quien no recibe comisión (Ligia) |
+| `masVendidos` | top 5 por monto; `veces` = Σ `cantidad` |
+
+Errores: 400 con `campos.desde` / `campos.hasta` (fecha inválida, `desde` después de `hasta`, más de 366 días). Montos con 2 decimales.
+
 ## Siguientes endpoints
 
 Se agregan aquí a medida que se programan las pantallas (agenda, facturación…). Para cada uno: método, ruta, cuerpo, respuesta y errores.
