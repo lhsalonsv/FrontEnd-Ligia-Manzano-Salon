@@ -21,6 +21,9 @@ import { listarCuentas } from '../services/contabilidadService.js';
 import { revisarCuentas } from '../mocks/compras.js';
 
 const sesion = montarLayout({ accion: { id: 'btn-registrar', texto: 'Registrar compra', icono: 'mas' } });
+/** Registran compras: administración y contador (decisión del 29 nov). Recepción y auditor solo consultan. */
+const REGISTRA = ['ADMINISTRADOR', 'CONTADOR'].includes(sesion?.usuario.rol);
+if (sesion && !REGISTRA) document.getElementById('btn-registrar')?.remove();
 
 const $ = (id) => document.getElementById(id);
 const panelEl = $('panel');
@@ -112,7 +115,7 @@ function cambiarVista(vista) {
   $('vista-listas').hidden = registrar;
   $('vista-registrar').hidden = !registrar;
   window.scrollTo(0, 0);
-  $('btn-registrar').classList.toggle('hidden', registrar);
+  $('btn-registrar')?.classList.toggle('hidden', registrar);
   if (registrar) {
     history.replaceState(null, '', `${location.pathname}?registrar`);
     return;
@@ -194,7 +197,7 @@ async function cargarAvisoBajoMinimo() {
   aviso.classList.toggle('hidden', !totalElementos);
   aviso.classList.toggle('flex', Boolean(totalElementos));
   aviso.innerHTML = `${icono('advertencia')}<p class="min-w-48 flex-1">${totalElementos === 1 ? '1 producto está' : `${numero(totalElementos)} productos están`} bajo el mínimo o agotados.</p>
-    <button type="button" class="cursor-pointer font-semibold whitespace-nowrap underline underline-offset-2" data-accion="armar">Armar una compra con ${totalElementos === 1 ? 'él' : 'ellos'}</button>`;
+    ${REGISTRA ? `<button type="button" class="cursor-pointer font-semibold whitespace-nowrap underline underline-offset-2" data-accion="armar">Armar una compra con ${totalElementos === 1 ? 'él' : 'ellos'}</button>` : ''}`;
 }
 
 // --- Detalle de compra -------------------------------------------------------
@@ -234,7 +237,7 @@ async function mostrarCompra(idCompra, aviso = '') {
           <b class="min-w-0 font-semibold" data-campo="descripcion">${escapar(d.descripcion)}</b><b class="text-right font-semibold">${dinero(d.subtotal)}</b>
           <small class="text-13 text-texto-secundario">${nota ? 'concepto de la nota' : 'gasto del local'}${d.codigoCuenta ? ` · <span data-campo="codigo_cuenta">${escapar(d.codigoCuenta)}</span>` : ' · <span class="font-semibold text-estado-error">falta la cuenta contable</span>'}</small>
         </li>`);
-  // La contadora completa o cambia las cuentas de los gastos (lo que registró recepción llega sin cuenta)
+  // Contador, administración o auditor completan o cambian las cuentas de los gastos (las compras de antes de la 1.10 no traen)
   const gastos = c.detalle.filter((d) => !d.idProducto);
   const editaCuentas = PUEDEN_CUENTAS.includes(sesion.usuario.rol) && !anulada && (gastos.length || c.comprasExentas > 0);
   if (editaCuentas) await cargarCuentas();
@@ -287,7 +290,8 @@ async function mostrarCompra(idCompra, aviso = '') {
   panel.enfocarTitulo(Boolean(aviso));
 }
 
-const PUEDEN_CUENTAS = ['ADMINISTRADOR', 'CONTADOR'];
+// El auditor también corrige cuentas: lleva casi toda la contabilidad del salón (decisión del 29 nov)
+const PUEDEN_CUENTAS = ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'];
 
 /** Las cuentas activas que aceptan movimiento, por código (una sola vez; recepción no ve el catálogo y queda vacío). */
 async function cargarCuentas() {
@@ -428,7 +432,7 @@ async function mostrarProveedor(idProveedor, aviso = '') {
     <div class="mt-auto flex flex-col gap-3 border-t border-borde-default px-6 pt-4 pb-6 max-xl:mt-6">
       <div class="grid grid-cols-2 gap-3">
         <button type="button" class="btn btn-secundario" data-accion="editar-proveedor">Editar</button>
-        <button type="button" class="btn btn-primario" data-accion="comprarle" ${p.activo ? '' : 'disabled title="Actívalo para registrarle compras"'}>Registrar compra</button>
+        ${REGISTRA ? `<button type="button" class="btn btn-primario" data-accion="comprarle" ${p.activo ? '' : 'disabled title="Actívalo para registrarle compras"'}>Registrar compra</button>` : ''}
       </div>
       <div class="flex items-center justify-between gap-3 text-sm">
         <button type="button" class="cursor-pointer font-semibold underline underline-offset-2 ${p.activo ? 'text-estado-error decoration-rojo-100' : 'decoration-borde-fuerte'}" data-accion="activo">${p.activo ? 'Desactivar proveedor' : 'Activar proveedor'}</button>
@@ -926,7 +930,8 @@ function pintarDocumento() {
 }
 
 async function abrirRegistrar({ idProveedor = null, idProductos = [] } = {}) {
-  if (!sePuedeSalir()) return;
+  if (!REGISTRA || !sePuedeSalir()) return; // también si llega por compras.html?registrar
+
   estado.lineas = [];
   estado.gastos = [];
   estado.siguienteGasto = 1;
@@ -1175,9 +1180,7 @@ function leerCompra(form) {
       if (!montoValido(d.costoUnitario) || !d.costoUnitario) errores[`monto-${d.clave}`] = 'Escriba el monto sin IVA (hasta 2 decimales).';
     }
   }
-  // ponytail: si no se pudieron cargar las cuentas (recepción no ve el catálogo: trae números de banco), no se exige;
-  // la contabilización avisa la línea sin cuenta. Falta decidir quién completa la cuenta en ese caso.
-  if (estado.cuentas.length) Object.assign(errores, revisarCuentas(datos.detalle, datos.comprasExentas, datos.codigoCuentaExentas));
+  Object.assign(errores, revisarCuentas(datos.detalle, datos.comprasExentas, datos.codigoCuentaExentas));
   datos.detalle = datos.detalle.map(({ clave, ...d }) => d);
   return { datos, errores };
 }
@@ -1383,7 +1386,7 @@ if (sesion) {
     mostrarFormularioProveedor();
   });
 
-  $('btn-registrar').addEventListener('click', () => abrirRegistrar());
+  $('btn-registrar')?.addEventListener('click', () => abrirRegistrar());
 
   $('aviso-bajo').addEventListener('click', (e) => {
     if (e.target.closest('[data-accion="armar"]')) abrirRegistrar({ idProductos: estado.bajoMinimo });

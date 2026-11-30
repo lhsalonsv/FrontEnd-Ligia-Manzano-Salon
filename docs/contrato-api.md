@@ -463,7 +463,9 @@ Todas las columnas en camelCase, más:
 
 ## Compras (`tb_compras`, `tb_detalle_compras`, `tb_lotes`)
 
-Una línea es un **producto** (crea un lote PEPS y una entrada en el kardex `ENTRADA_COMPRA`) o un **gasto** del local sin producto (alquiler, luz, agua: no toca el inventario). Las compras no se editan: si algo llegó mal, se corrige con un ajuste en Inventario o con la nota de crédito del proveedor. Una **nota de crédito (`NC`)** puede llevar líneas de producto: son las unidades que se devuelven al proveedor (migración 1.5, ver abajo). Desde la migración 1.3 llevan los datos del libro de compras de IVA (ver "Libros de IVA").
+Una línea es un **producto** (crea un lote PEPS y una entrada en el kardex `ENTRADA_COMPRA`) o un **gasto** del local sin producto (alquiler, luz, agua: no toca el inventario). Las compras no se editan **ni se anulan** (decisión del 29 nov): si algo llegó mal o dañado, se corrige con la nota de crédito del proveedor (con devolución si regresan productos) o con un ajuste en Inventario. Lo único que se cambia después son las cuentas contables (`PATCH /api/compras/{id}/cuentas`). Por eso `tb_compras.anulada_en` queda nulo y la reversión `ANULACION_COMPRA` de la migración 1.10 no se usa por ahora.
+
+**Roles (decisión del 29 nov):** registran compras (`POST /api/compras`) la **administradora y el contador**; recepción y auditor solo las consultan (`GET`). Las cuentas contables de una compra registrada (`PATCH /cuentas`) las corrigen **administradora, contador y auditor**. Proveedores: como hasta ahora. Una **nota de crédito (`NC`)** puede llevar líneas de producto: son las unidades que se devuelven al proveedor (migración 1.5, ver abajo). Desde la migración 1.3 llevan los datos del libro de compras de IVA (ver "Libros de IVA").
 
 ### `GET /api/compras?buscar=&filtro=todas&idProveedor=&pagina=0&tamano=50`
 
@@ -545,7 +547,7 @@ Una línea es un **producto** (crea un lote PEPS y una entrada en el kardex `ENT
 | `detalle[].codigoCuenta` | `tb_detalle_compras.codigo_cuenta` | migración 1.10. **Obligatorio en cada línea sin producto** (400 con `campos.detalle`): la cuenta contable del gasto, que elige quien registra. Cualquier cuenta activa que acepte movimiento (casi siempre 5xxx; un mueble va al activo). En una línea de producto va nulo: se usa `cta_compras_productos` |
 | `codigoCuentaExentas` | `codigo_cuenta_exentas` | migración 1.10. Obligatorio si `comprasExentas > 0`; si no, `null` |
 
-**Si quien registra no puede ver el catálogo** (recepción: `GET /api/contabilidad/cuentas` da 403 porque trae números de cuenta bancaria), la pantalla manda las líneas de gasto sin `codigoCuenta` y **la API las acepta sin cuenta solo para ese rol**. Decisión del 27 nov: **la contadora la completa después** con `PATCH /api/compras/{id}/cuentas`; mientras tanto `fn_contabilizar` avisa la línea que falta.
+`codigoCuenta` es obligatorio siempre: los que registran (administradora y contador) ven el catálogo. Ya no hay excepción para recepción, que no registra compras (29 nov). Las compras de antes de la migración 1.10 no tienen cuenta: se completan con `PATCH /cuentas`, y `fn_contabilizar` avisa cuál falta.
 
 ### `PATCH /api/compras/{id}/cuentas`
 La contadora completa o cambia la cuenta contable de los gastos de una compra ya registrada. **Es lo único de una compra que se edita.**
@@ -554,12 +556,12 @@ La contadora completa o cambia la cuenta contable de los gastos de una compra ya
 ```
 - Actualiza `tb_detalle_compras.codigo_cuenta` de esas líneas (deben ser líneas sin producto de esa compra) y `tb_compras.codigo_cuenta_exentas`. Después de guardar, cada línea de gasto debe tener cuenta, y la de exentas si `comprasExentas > 0` (400 con `campos` si no). Cada cuenta, activa y con movimiento.
 - 409 `REGLA_DE_LA_BASE` si la compra está anulada o **ya contabilizada** (`fn_contabilizado('COMPRA', id)`): primero se borra el borrador o se anula la partida.
-- 200 con el mismo objeto de `GET /api/compras/{id}`. Bitácora: módulo `COMPRAS`, acción `EDITAR` (las cuentas antes y después). Roles: **Administrador y Contador**.
+- 200 con el mismo objeto de `GET /api/compras/{id}`. Bitácora: módulo `COMPRAS`, acción `EDITAR` (las cuentas antes y después). Roles: **Administrador, Contador y Auditor** (el auditor lleva casi toda la contabilidad del salón; 29 nov).
 
-**Al anular una compra** la API pone `anulada_en = now()`: con esa fecha sale su reversión contable (migración 1.10).
+**No hay endpoint para anular una compra** (decisión del 29 nov): `anulada_en` queda nulo.
 
 ### `GET /api/proveedores/{id}/ultima-cuenta`
-La cuenta para proponer en las líneas de gasto: la última `tb_detalle_compras.codigo_cuenta` no nula de ese proveedor, por `fecha_compra` desc. → `{ "codigoCuenta": "51010302" }` o `{ "codigoCuenta": null }`. Mismos roles que Compras.
+La cuenta para proponer en las líneas de gasto: la última `tb_detalle_compras.codigo_cuenta` no nula de ese proveedor, por `fecha_compra` desc. → `{ "codigoCuenta": "51010302" }` o `{ "codigoCuenta": null }`. Roles: **administradora y contador** (los que registran compras).
 
 Lo calcula la API (igual que `totalesCompra` en `js/utils/calculos.js`):
 
