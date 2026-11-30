@@ -28,7 +28,8 @@ export async function obtenerLibros(periodo) {
  */
 export async function resumenF07(periodo) {
   if (!DATOS_PRUEBA.contabilizacion) return authFetch(`/libros-iva/${encodeURIComponent(periodo)}/resumen-f07`);
-  const { ventasContribuyentes: vc, consumidorFinal: cf, compras } = await librosPrueba(periodo);
+  // De los mismos libros que ve la pantalla (de prueba o de la API): así el cuadro del F-07 no contradice los libros
+  const { ventasContribuyentes: vc, consumidorFinal: cf, compras } = await obtenerLibros(periodo);
   const suma = (filas, f) => centavos(filas.reduce((s, x) => s + f(x), 0));
   const ingresosBrutos = centavos(
     suma(vc, (x) => x.signo * (x.ventasExentas + x.ventasNoSujetas + x.ventasGravadas))

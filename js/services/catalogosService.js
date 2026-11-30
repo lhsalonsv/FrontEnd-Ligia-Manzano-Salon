@@ -24,6 +24,9 @@ function pedir(nombre, prueba) {
   return guardados[nombre];
 }
 
-export const listarActividades = () => pedir('actividades', ACTIVIDADES_PRUEBA);
-export const listarDistritos = () => pedir('distritos', DISTRITOS_PRUEBA);
+// Ordenados aquí, vengan como vengan de la API: las actividades por código (96020 queda cerca de 96010) y los
+// distritos por departamento, municipio y nombre, para encontrarlos rápido en las listas.
+const porTexto = (...claves) => (a, b) => claves.reduce((r, k) => r || String(a[k]).localeCompare(String(b[k]), 'es'), 0);
+export const listarActividades = () => pedir('actividades', ACTIVIDADES_PRUEBA).then((l) => l.toSorted(porTexto('codActividad')));
+export const listarDistritos = () => pedir('distritos', DISTRITOS_PRUEBA).then((l) => l.toSorted(porTexto('departamento', 'municipio', 'distrito')));
 export const listarUnidadesMedida = () => pedir('unidades-medida', UNIDADES_PRUEBA);
