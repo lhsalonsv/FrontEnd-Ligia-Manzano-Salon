@@ -1,0 +1,136 @@
+/**
+ * Caja y ventas de prueba. Solo se usan con DATOS_PRUEBA.ventas = true (js/config.js).
+ * El estado vive en sessionStorage 'lms.prueba-ventas' (caja actual, ventas cobradas, correlativo del DTE);
+ * sin sessionStorage (las pruebas de Node) queda en memoria. Al empezar no hay caja abierta.
+ * Los errores son ErrorPrueba: ventasService los convierte en ApiError.
+ */
+import { CLIENTES_PRUEBA } from './clientes.js';
+import { PRODUCTOS_PRUEBA } from './inventario.js';
+import { calcularVenta, revisarPagos, revisarVenta } from '../utils/venta.js';
+import { centavos } from '../utils/calculos.js';
+
+const CLAVE = 'lms.prueba-ventas';
+const IVA_PCT = 13;
+
+export const FORMAS_PAGO_PRUEBA = [
+  { idFormaPago: 1, nombre: 'Efectivo', codFormaPagoMh: '01', pideReferencia: false },
+  { idFormaPago: 2, nombre: 'Tarjeta de débito', codFormaPagoMh: '02', pideReferencia: true },
+  { idFormaPago: 3, nombre: 'Tarjeta de crédito', codFormaPagoMh: '03', pideReferencia: true },
+  { idFormaPago: 4, nombre: 'Transferencia', codFormaPagoMh: '05', pideReferencia: true },
+];
+
+export class ErrorPrueba extends Error {
+  constructor(estado, mensaje, detalle) {
+    super(mensaje);
+    this.estado = estado;
+    this.detalle = detalle;
+  }
+}
+
+let enMemoria = null;
+const inicial = () => ({ caja: null, ultimaCaja: 0, ventas: [], correlativo: 157, ultimaVenta: 0 });
+
+function leer() {
+  try {
+    const texto = sessionStorage.getItem(CLAVE);
+    if (texto) return JSON.parse(texto);
+  } catch { /* sin sessionStorage: se usa la memoria */ }
+  return (enMemoria ??= inicial());
+}
+
+function guardar(estado) {
+  enMemoria = estado;
+  try { sessionStorage.setItem(CLAVE, JSON.stringify(estado)); } catch { /* queda en memoria */ }
+}
+
+const esEfectivo = (idFormaPago) => FORMAS_PAGO_PRUEBA.find((f) => f.idFormaPago === Number(idFormaPago))?.codFormaPagoMh === '01';
+
+function resumen(estado) {
+  const { caja } = estado;
+  const suyas = estado.ventas.filter((v) => v.idCaja === caja.idCaja);
+  const pagos = suyas.flatMap((v) => v.pagos);
+  const efectivo = centavos(pagos.filter((p) => esEfectivo(p.idFormaPago)).reduce((s, p) => s + p.monto, 0));
+  return {
+    idCaja: caja.idCaja, abiertaEn: caja.abiertaEn, fondoInicial: caja.fondoInicial, usuarioApertura: caja.usuarioApertura,
+    ventas: suyas.length, totalVentas: centavos(suyas.reduce((s, v) => s + v.total, 0)),
+    porFormaPago: FORMAS_PAGO_PRUEBA.map((f) => ({
+      idFormaPago: f.idFormaPago, nombre: f.nombre,
+      monto: centavos(pagos.filter((p) => p.idFormaPago === f.idFormaPago).reduce((s, p) => s + p.monto, 0)),
+    })),
+    efectivoEsperado: centavos(caja.fondoInicial + efectivo),
+  };
+}
+
+export function cajaActualPrueba() {
+  const estado = leer();
+  return { caja: estado.caja ? resumen(estado) : null };
+}
+
+export function abrirCajaPrueba({ fondoInicial }, usuarioApertura = '') {
+  const estado = leer();
+  if (estado.caja) throw new ErrorPrueba(409, 'Ya hay una caja abierta.', { codigo: 'CAJA_ABIERTA' });
+  const fondo = Number(fondoInicial);
+  if (!(fondo >= 0) || centavos(fondo) !== fondo) throw new ErrorPrueba(400, 'Revisa el fondo inicial.', { campos: { fondoInicial: 'Escribe un monto de cero o más, con dos decimales como máximo.' } });
+  estado.caja = { idCaja: ++estado.ultimaCaja, abiertaEn: new Date().toISOString(), fondoInicial: fondo, usuarioApertura };
+  guardar(estado);
+  return resumen(estado);
+}
+
+export function cerrarCajaPrueba(idCaja, { efectivoContado }) {
+  const estado = leer();
+  if (!estado.caja || estado.caja.idCaja !== Number(idCaja)) throw new ErrorPrueba(409, 'Esa caja ya está cerrada.', { codigo: 'CAJA_CERRADA' });
+  const contado = Number(efectivoContado);
+  if (!(contado >= 0) || centavos(contado) !== contado) throw new ErrorPrueba(400, 'Revisa el efectivo contado.', { campos: { efectivoContado: 'Escribe el efectivo que contaste, con dos decimales como máximo.' } });
+  const { efectivoEsperado } = resumen(estado);
+  estado.caja = null;
+  guardar(estado);
+  return { idCaja: Number(idCaja), efectivoEsperado, efectivoContado: contado, diferencia: centavos(contado - efectivoEsperado), cerradaEn: new Date().toISOString() };
+}
+
+const existencia = (idProducto) => {
+  const p = PRODUCTOS_PRUEBA.find((x) => x.idProducto === idProducto);
+  return p ? { nombre: p.nombreProducto, cantidad: p.lotes.reduce((s, l) => s + l.cantidadDisponible, 0) } : { nombre: 'ese producto', cantidad: 0 };
+};
+
+/** Falso DTE: mismo formato que el real, sin hablar con Hacienda. */
+function dtePrueba(tipoDte, correlativo) {
+  const ahora = new Date();
+  const dos = (n) => String(n).padStart(2, '0');
+  return {
+    tipoDte, numeroControl: `DTE-${tipoDte}-M001P001-${String(correlativo).padStart(15, '0')}`,
+    codigoGeneracion: crypto.randomUUID().toUpperCase(), estado: 'PROCESADO',
+    selloRecibido: Array.from({ length: 40 }, () => 'ABCDEF0123456789'[Math.floor(Math.random() * 16)]).join(''),
+    fecEmi: `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}`,
+    horEmi: `${dos(ahora.getHours())}:${dos(ahora.getMinutes())}:${dos(ahora.getSeconds())}`,
+  };
+}
+
+export function cobrarPrueba(venta) {
+  const estado = leer();
+  if (!estado.caja) throw new ErrorPrueba(409, 'Abre la caja para poder cobrar.', { codigo: 'CAJA_CERRADA' });
+  const { tipoDte, idCliente, detalle, pagos } = venta;
+  const descuento = Number(venta.descuento) || 0;
+  const cliente = idCliente ? CLIENTES_PRUEBA.find((c) => c.idCliente === Number(idCliente)) : null;
+  const lineas = detalle.map((l) => ({ ...l, cantidad: Number(l.cantidad), precioUnitario: Number(l.precioUnitario) }));
+  const { campos } = revisarVenta({ tipoDte, cliente, lineas, descuento, motivoDescuento: venta.motivoDescuento, ivaPct: IVA_PCT });
+  if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revisa los datos de la venta.', { campos });
+  const calculo = calcularVenta({ tipoDte, lineas, descuento, ivaPct: IVA_PCT });
+  const { errores, falta, cambio } = revisarPagos(calculo.total, pagos, FORMAS_PAGO_PRUEBA);
+  if (Object.keys(errores).length || falta > 0) {
+    const porPago = Object.fromEntries(Object.entries(errores).map(([i, t]) => [`pago-${i}`, t]));
+    if (falta > 0 && !Object.keys(errores).length) porPago.pagos = `Faltan $${falta.toFixed(2)} por cobrar.`;
+    throw new ErrorPrueba(400, 'Revisa los pagos.', { campos: porPago });
+  }
+  for (const l of lineas.filter((x) => x.idProducto)) {
+    const { nombre, cantidad } = existencia(l.idProducto);
+    if (l.cantidad > cantidad) throw new ErrorPrueba(409, `De ${nombre} solo quedan ${cantidad} unidades`, { codigo: 'STOCK_INSUFICIENTE' });
+  }
+  const dte = dtePrueba(tipoDte, ++estado.correlativo);
+  const idVenta = ++estado.ultimaVenta;
+  estado.ventas.push({
+    idVenta, idCaja: estado.caja.idCaja, total: calculo.total,
+    pagos: pagos.map((p) => ({ idFormaPago: Number(p.idFormaPago), monto: Number(p.monto) })),
+  });
+  guardar(estado);
+  return { idVenta, tipoDte, subtotalSinIva: calculo.subtotalSinIva, iva: calculo.iva, descuento: calculo.descuento, total: calculo.total, cambio, dte };
+}

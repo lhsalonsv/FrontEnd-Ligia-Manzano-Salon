@@ -6,10 +6,20 @@
 // Live Server a veces abre en 127.0.0.2, 127.0.0.3...: todo 127.x es esta misma computadora
 const esLocal = window.location.hostname === 'localhost' || window.location.hostname.startsWith('127.');
 
+/**
+ * Solo en esta computadora (localhost), para probar contra la API real sin tocar el código que se sube:
+ *   localStorage 'lms.api'          → otra URL base, p. ej. '/api' con el proxy local .claude/servidor_api.py
+ *   localStorage 'lms.datos-prueba' → '{"auth": false, "clientes": false}': apaga esos interruptores
+ * En Vercel no se leen.
+ */
+const enLocal = (clave) => {
+  try { return esLocal ? localStorage.getItem(clave) : null; } catch { return null; }
+};
+
 /** URL base del backend (Spring Boot). En local apunta al puerto 8080; en producción, a Render. */
-export const API_BASE_URL = esLocal
+export const API_BASE_URL = enLocal('lms.api') || (esLocal
   ? 'http://localhost:8080/api'
-  : 'https://ligia-manzano-api.onrender.com/api'; // ← cambiar por la URL real cuando exista el servicio en Render
+  : 'https://ligia-manzano-api.onrender.com/api');
 
 /**
  * Datos de prueba por servicio.
@@ -31,11 +41,15 @@ export const DATOS_PRUEBA = {
   registroInventario: true,
   inventarioFisico: true,
   contabilidad: true,
+  ventas: true,
   // Fase 3 de contabilidad (migración 1.10): Contabilizar, impuestos del mes, resumen del F-07, liquidaciones de tarjeta,
   // última cuenta del proveedor y PATCH de cuentas de una compra. Aparte de `contabilidad`, `librosIva` y `compras`
   // para poder probar esos módulos con la API mientras la fase 3 sigue en datos de prueba.
   contabilizacion: true,
 };
+try {
+  Object.assign(DATOS_PRUEBA, JSON.parse(enLocal('lms.datos-prueba') || '{}'));
+} catch { /* un JSON mal escrito no rompe la página: quedan los datos de prueba */ }
 
 /** Minutos sin uso antes de cerrar la sesión (lo dice la pantalla de login). */
 export const MINUTOS_INACTIVIDAD = 30;

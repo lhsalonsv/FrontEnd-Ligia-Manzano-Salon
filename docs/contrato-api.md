@@ -1103,6 +1103,70 @@ El registro completo: lo de la lista más `datosAntes`, `datosDespues` (JSON de 
 - `GET /api/catalogos/distritos` → `[{ "idDistrito": 1, "distrito": "San Salvador", "municipio": "San Salvador Centro", "departamento": "San Salvador" }]` (CAT-008 unido a municipios y departamentos).
 - `GET /api/catalogos/unidades-medida` → `[{ "codUnidadMedida": 59, "nombre": "Unidad" }]` (CAT-014). Para productos; los servicios usan siempre 99.
 
+## Punto de venta (`tb_cajas`, `tb_ventas`, `tb_detalle_ventas`, `tb_pagos`, `tb_comisiones`, `tb_movimientos_inventario`, `tb_dtes`)
+
+Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobra; los demás, 403). Interruptor del frontend: `DATOS_PRUEBA.ventas`. Fuera por ahora: cobrar una cita (Agenda), anular una venta, nota de crédito, imprimir y enviar la factura (Facturación).
+
+### `GET /api/cajas/actual`
+```json
+{ "caja": { "idCaja": 12, "abiertaEn": "2026-11-29T07:45:00-06:00", "fondoInicial": 50.00, "usuarioApertura": "Ligia Manzano",
+            "ventas": 8, "totalVentas": 418.20,
+            "porFormaPago": [ { "idFormaPago": 1, "nombre": "Efectivo", "monto": 368.20 }, { "idFormaPago": 2, "nombre": "Tarjeta de débito", "monto": 50.00 } ],
+            "efectivoEsperado": 418.20 } }
+```
+`{ "caja": null }` si no hay una abierta (solo puede haber una: `ux_una_caja_abierta`). `efectivoEsperado` = fondo + pagos en efectivo de sus ventas − reembolsos en efectivo con esa `id_caja` (comentario de `tb_cajas.efectivo_esperado`).
+
+### `POST /api/cajas`
+`{ "fondoInicial": 50.00 }` (≥ 0, 2 decimales) → **201** con la caja como en el GET. 409 `CAJA_ABIERTA` si ya hay una. Bitácora: `CAJA` · `ABRIR`.
+
+### `POST /api/cajas/{id}/cerrar`
+`{ "efectivoContado": 415.00 }` → **200** `{ "idCaja": 12, "efectivoEsperado": 418.20, "efectivoContado": 415.00, "diferencia": -3.20, "cerradaEn": "2026-11-29T19:05:00-06:00" }`. Guarda `efectivo_esperado`, `efectivo_contado`, `diferencia` (= contado − esperado), `id_usuario_cierre`, `cerrada_en` y `estado = 'CERRADA'`. 409 si ya está cerrada. Bitácora: `CAJA` · `CERRAR`.
+
+### `GET /api/formas-pago`
+`[ { "idFormaPago": 1, "nombre": "Efectivo", "codFormaPagoMh": "01", "pideReferencia": false }, … ]`: las activas de `tb_formas_pago` (débito `02`, crédito `03` y transferencia `05` piden referencia). "Mixto" no es una forma: son varios pagos.
+
+### `POST /api/ventas`
+```json
+{
+  "tipoDte": "01", "idCliente": null, "descuento": 5.00, "motivoDescuento": "Clienta frecuente",
+  "detalle": [
+    { "idServicio": 3, "cantidad": 1, "precioUnitario": 35.00, "idEmpleado": 2 },
+    { "idProducto": 7, "cantidad": 2, "precioUnitario": 12.50, "idEmpleado": 4 }
+  ],
+  "pagos": [
+    { "idFormaPago": 2, "monto": 50.00, "referencia": "004512", "montoRecibido": null },
+    { "idFormaPago": 1, "monto": 5.00, "referencia": null, "montoRecibido": 10.00 }
+  ]
+}
+```
+| Campo | Regla |
+|---|---|
+| `tipoDte` | `01` factura o `03` crédito fiscal. **`03` exige `idCliente` con NIT y NRC** (el check de `tb_dtes` pide `receptor_nrc`) |
+| `idCliente` | opcional en factura (consumidor final) |
+| `detalle` | al menos una línea; cada una con `idServicio` **o** `idProducto` activos. `precioUnitario` **con IVA**: el del catálogo o, en un servicio con precio "desde", uno mayor (nunca menor). `idEmpleado` obligatorio: quien realizó el servicio o vendió el producto (de ahí sale su comisión) |
+| `descuento` · `motivoDescuento` | uno por venta, en dólares (en crédito fiscal, sin IVA); con descuento, el motivo es obligatorio (hasta 100) |
+| `pagos` | suman exactamente el total (trigger `tg_pagos_cuadran`). `referencia` obligatoria si la forma la pide; `montoRecibido` solo en efectivo y ≥ `monto` (`tg_pago_valido`); `cambio` = recibido − monto |
+
+**Cálculo** (igual que `calcularVenta` en `js/utils/venta.js`; el backend lo repite y es el que vale):
+- **Factura:** bruto de cada línea = precio × cantidad (con IVA). El descuento se reparte en proporción al bruto (la última línea recibe el resto de centavos). `subtotal_sin_iva` de la línea = neto ÷ 1.13 a 2 decimales; `iva` = neto − subtotal. Total = suma de los netos.
+- **Crédito fiscal:** precio sin IVA = precio ÷ 1.13 a 2 decimales; bruto = eso × cantidad; descuento repartido igual; IVA = 13 % del total gravado a 2 decimales (como el DTE), repartido por línea con el resto en la última. Total = gravado + IVA.
+- `tb_ventas.descuento` guarda el descuento y cada `tb_detalle_ventas.descuento` su parte.
+
+**Lo que hace el backend, en una transacción:**
+1. Revisa que haya caja abierta (409 `CAJA_CERRADA` si no) y guarda la venta con `id_caja`, sus líneas y sus pagos.
+2. Productos: sale de los lotes por PEPS (`SELECT … FOR UPDATE`, `SALIDA_VENTA` en el kardex, `costo_peps` en la línea; MODELO_DATOS.md → "PEPS en el modelo"). Sin existencia: **409 `STOCK_INSUFICIENTE`** con "De <producto> solo quedan N unidades" y nada se guarda.
+3. Comisiones: servicio = `COMISION_SERVICIO_PCT` sobre el subtotal sin IVA de la línea; producto = `comision_fija` del producto × cantidad (`tb_comisiones`, motivo `VENTA`).
+4. Emite el DTE (correlativo con bloqueo, firma, transmisión; MODELO_DTE.md). Si Hacienda no responde, queda en contingencia: la venta igual se cobra.
+5. Bitácora: `VENTA` · `CREAR`; `DTE` · `EMITIR`.
+
+**201:**
+```json
+{ "idVenta": 158, "tipoDte": "01", "subtotalSinIva": 44.25, "iva": 5.75, "descuento": 5.00, "total": 55.00, "cambio": 5.00,
+  "dte": { "tipoDte": "01", "numeroControl": "DTE-01-M001P001-000000000000158", "codigoGeneracion": "8F2C…", "estado": "PROCESADO",
+           "selloRecibido": "2026B5C8…", "fecEmi": "2026-11-29", "horEmi": "10:42:15" } }
+```
+Errores: 400 con `campos` (`lineas`, `empleado-<i>`, `cliente`, `descuento`, `motivoDescuento`, `pago-<i>` por cada pago con error, `pagos` si no suman el total; `<i>` = posición en el arreglo, desde 0); 409 `CAJA_CERRADA`; 409 `STOCK_INSUFICIENTE`.
+
 ## Siguientes endpoints
 
-Se agregan aquí a medida que se programan las pantallas (agenda, punto de venta…). Para cada uno: método, ruta, cuerpo, respuesta y errores.
+Se agregan aquí a medida que se programan las pantallas (agenda, facturación…). Para cada uno: método, ruta, cuerpo, respuesta y errores.

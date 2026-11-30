@@ -1,0 +1,778 @@
+/**
+ * posController.js — Ligia Manzano Salón
+ * Punto de venta: abrir y cerrar caja, armar el ticket (servicios y productos), elegir factura o crédito fiscal,
+ * cobrar con una o varias formas de pago y ver el documento emitido.
+ * Los cálculos están en utils/venta.js y la API en services/ventasService.js; aquí solo se arma la pantalla.
+ *
+ * URL: pos.html?idCliente=5 (abre la venta con ese cliente; lo usa Clientes → "Nueva venta")
+ */
+import { montarLayout } from '../utils/layout.js';
+import { icono } from '../utils/icons.js';
+import { escapar, dinero, fechaHora, iniciales, duracion } from '../utils/formato.js';
+import { centavos, sinIva } from '../utils/calculos.js';
+import { campo, entrada, aviso, mostrarErrores } from '../utils/formulario.js';
+import { calcularVenta, revisarPagos, revisarVenta } from '../utils/venta.js';
+import { obtenerCajaActual, abrirCaja, cerrarCaja, listarFormasPago, cobrarVenta } from '../services/ventasService.js';
+import { listarServicios, listarEspecialidades } from '../services/serviciosService.js';
+import { listarProductos } from '../services/inventarioService.js';
+import { listarClientes, obtenerCliente } from '../services/clientesService.js';
+import { listarEmpleados } from '../services/empleadosService.js';
+
+const sesion = montarLayout();
+const $ = (id) => document.getElementById(id);
+const principal = $('principal');
+const dialogo = $('dialogo');
+
+/** Quién cobra (la API también responde 403). */
+const ROLES = ['ADMINISTRADOR', 'RECEPCIONISTA'];
+
+/** [clave, texto, código de Hacienda de la forma de pago]. Mixto no es una forma: es una lista de pagos. */
+const METODOS = [['efectivo', 'Efectivo', '01'], ['debito', 'Débito', '02'], ['credito', 'Crédito', '03'], ['transferencia', 'Transferencia', '05'], ['mixto', 'Mixto', null]];
+const NOMBRE_DTE = { '01': 'Factura', '03': 'Crédito fiscal' };
+const ESTADO_DTE = { PROCESADO: 'Aceptado por Hacienda' };
+const VACIO = { lineas: [], subtotalSinIva: 0, iva: 0, descuento: 0, total: 0 };
+
+const ENLACE = 'cursor-pointer text-sm font-semibold underline decoration-borde-fuerte underline-offset-2 disabled:cursor-not-allowed disabled:text-texto-deshabilitado';
+const SELECTOR = 'h-8 min-w-0 rounded-chico border border-borde-fuerte bg-fondo-superficie px-2 text-sm';
+const BOTON_QUITAR = 'ml-auto grid size-8 cursor-pointer place-items-center rounded-chico text-texto-secundario hover:bg-fondo-sutil';
+
+const estado = {
+  caja: null, mensaje: null, formas: [], ivaPct: 13,
+  servicios: [], productos: [], especialidades: [], empleados: [],
+  pestana: 'servicios', buscar: '',
+  tipoDte: '01', cliente: null, lineas: [], descuento: 0, motivo: '',
+  metodo: 'efectivo', recibido: '', referencia: '', pagos: [], pagosVistos: false,
+  cobrando: false, cobrada: null, uid: 0, peticionClientes: 0,
+};
+
+const sinAcentos = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const forma = (cod) => estado.formas.find((f) => f.codFormaPagoMh === cod);
+const formaPorId = (id) => estado.formas.find((f) => f.idFormaPago === Number(id));
+const nombreCompleto = (c) => [c.nombre, c.apellido].filter(Boolean).join(' ');
+/** Texto de un campo de dinero → número; vacío o inválido → NaN. */
+const numero = (t) => (String(t ?? '').trim() === '' ? NaN : Number(t));
+const montoValido = (n) => Number.isFinite(n) && n >= 0 && centavos(n) === n;
+const horaDe = (iso) => new Date(iso).toLocaleTimeString('es-SV', { hour: 'numeric', minute: '2-digit' });
+
+// --- Cálculos de la venta en pantalla ------------------------------------------
+
+/** Totales con calcularVenta. Si el descuento ya no cabe (se quitó una línea o cambió el documento), se quita. */
+function calc() {
+  if (!estado.lineas.length) return VACIO;
+  const venta = { tipoDte: estado.tipoDte, ivaPct: estado.ivaPct, lineas: estado.lineas.map((l) => ({ precioUnitario: l.precio, cantidad: l.cantidad })) };
+  try {
+    return calcularVenta({ ...venta, descuento: estado.descuento });
+  } catch {
+    estado.descuento = 0;
+    estado.motivo = '';
+    return calcularVenta({ ...venta, descuento: 0 });
+  }
+}
+
+const lineasParaRevisar = () => estado.lineas.map((l) => ({ [l.tipo === 'servicio' ? 'idServicio' : 'idProducto']: l.id, idEmpleado: l.idEmpleado }));
+const revisar = () => revisarVenta({
+  tipoDte: estado.tipoDte, cliente: estado.cliente, lineas: lineasParaRevisar(), descuento: estado.descuento, motivoDescuento: estado.motivo, ivaPct: estado.ivaPct,
+});
+
+/** Los pagos tal como los espera revisarPagos: uno por el total, o la lista del pago mixto. */
+function pagosActuales(total) {
+  if (estado.metodo === 'mixto') {
+    return estado.pagos.map((p) => ({
+      idFormaPago: Number(p.idFormaPago), monto: p.monto === '' ? 0 : Number(p.monto), referencia: p.referencia,
+      montoRecibido: formaPorId(p.idFormaPago)?.codFormaPagoMh === '01' ? p.recibido : null,
+    }));
+  }
+  const f = forma(METODOS.find((m) => m[0] === estado.metodo)[2]);
+  if (!f) return [];
+  return [{ idFormaPago: f.idFormaPago, monto: total, referencia: estado.referencia, montoRecibido: f.codFormaPagoMh === '01' ? estado.recibido : null }];
+}
+
+function estadoCobro() {
+  const c = calc();
+  const pagos = pagosActuales(c.total);
+  const pg = revisarPagos(c.total, pagos, estado.formas);
+  const { campos } = revisar();
+  const listo = !Object.keys(campos).length && pg.falta === 0 && !Object.keys(pg.errores).length && !estado.cobrando;
+  return { c, pagos, pg, campos, listo };
+}
+
+// --- Vistas ----------------------------------------------------------------------
+
+function pintar() {
+  if (!estado.caja) return pintarAbrirCaja();
+  pintarVenta();
+}
+
+function pintarAbrirCaja() {
+  const m = estado.mensaje;
+  principal.innerHTML = `
+    <section class="mx-auto flex w-full max-w-md flex-col gap-4 p-4 sm:px-8 sm:py-10" aria-label="Abrir caja">
+      ${m ? aviso(m.clase, m.icono, m.texto) : ''}
+      <form id="form-caja" class="tarjeta flex flex-col gap-4 rounded-grande p-6" novalidate>
+        <div><h2 class="text-xl">Abrir caja</h2>
+        <p class="text-sm text-texto-secundario">Cuenta el efectivo que queda en la caja para empezar. Sin caja abierta no se puede cobrar.</p></div>
+        <div id="error-caja" class="aviso aviso-error hidden" role="alert"></div>
+        ${campo({ nombre: 'fondoInicial', columna: 'fondo_inicial', etiqueta: 'Fondo inicial', obligatorio: true, ayuda: 'Puede ser $0.00. Dos decimales como máximo.',
+          control: `<span class="text-texto-secundario" aria-hidden="true">$</span>${entrada('fondoInicial', '', 'type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" aria-describedby="ayuda-fondoInicial"')}` })}
+        <button type="submit" class="btn btn-primario btn-grande">Abrir caja</button>
+      </form>
+    </section>`;
+  estado.mensaje = null;
+  $('f-fondoInicial').focus();
+}
+
+function pintarVenta() {
+  principal.innerHTML = `
+    <div class="flex flex-wrap items-center gap-3 border-b border-borde-default bg-fondo-superficie px-4 py-2 sm:px-8">
+      <p class="flex items-center gap-2 text-15 text-texto-secundario"><span class="size-2 rounded-full bg-estado-exito" aria-hidden="true"></span>Caja abierta desde las ${horaDe(estado.caja.abiertaEn)}</p>
+      <button type="button" class="btn btn-secundario ml-auto h-9 px-3 text-sm" data-accion="cerrar-caja">Cerrar caja</button>
+    </div>
+    <div class="grid min-h-0 flex-1 xl:grid-cols-[minmax(0,1fr)_448px] xl:grid-rows-[minmax(0,1fr)]">
+      <section id="catalogo" class="flex min-h-0 min-w-0 flex-col gap-3 p-4 sm:px-8 sm:py-5" aria-label="Catálogo">
+        <div id="pestanas" class="segmento self-start" role="tablist" aria-label="Catálogo"></div>
+        <label class="campo-caja h-11 min-h-0">${icono('buscar')}
+          <span class="sr-only">Buscar en el catálogo</span>
+          <input id="buscar" type="search" autocomplete="off" placeholder="Buscar servicio, producto o código" value="${escapar(estado.buscar)}">
+          <kbd class="rounded-[4px] border border-borde-default px-1.5 text-xs text-texto-secundario max-sm:hidden" aria-hidden="true">F2</kbd>
+        </label>
+        <div id="grilla" class="grid min-h-48 grid-cols-2 content-start gap-3 overflow-y-auto sm:grid-cols-3 xl:min-h-0 xl:flex-1"></div>
+        <p class="text-sm text-texto-secundario">Los precios incluyen IVA.</p>
+      </section>
+      <form id="form-venta" class="flex min-h-0 flex-col border-t border-borde-default bg-fondo-superficie xl:border-t-0 xl:border-l" aria-label="Venta actual" novalidate>
+        ${plantillaTicket()}
+      </form>
+    </div>`;
+  refrescar();
+  pintarCliente();
+  pintarErrores();
+}
+
+function plantillaTicket() {
+  return `
+    <div class="flex items-baseline gap-3 px-4 pt-4 pb-3 sm:px-6"><h2 class="text-xl">Venta</h2><span id="t-nota" class="text-sm text-texto-secundario"></span></div>
+    <div id="t-tipo" class="mx-4 grid grid-cols-2 gap-1 rounded-medio bg-fondo-app p-1 sm:mx-6" role="group" aria-label="Documento"></div>
+    <div id="t-cliente" class="px-4 pt-3 sm:px-6"></div>
+    <ul id="t-lineas" class="min-h-32 flex-1 overflow-y-auto px-4 sm:px-6 xl:min-h-0"></ul>
+    <div id="t-totales" class="border-t border-borde-default px-4 pt-3 sm:px-6" aria-live="polite"></div>
+    <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-6">
+      <div id="t-pago" class="flex flex-col gap-3"></div>
+      <div id="aviso-api" aria-live="assertive"></div>
+      <button type="button" id="btn-cobrar" class="btn btn-primario btn-grande w-full" data-accion="cobrar"></button>
+    </div>`;
+}
+
+/** Todo lo que depende de las líneas, el documento o el total. */
+function refrescar() {
+  pintarPestanas();
+  pintarGrilla();
+  pintarTipo();
+  pintarLineas();
+  pintarTotales();
+  pintarPago();
+  actualizarCobro();
+}
+
+// --- Catálogo --------------------------------------------------------------------
+
+function pintarPestanas() {
+  const tab = (clave, texto, n) => `<button type="button" role="tab" data-accion="pestana" data-pestana="${clave}" aria-selected="${estado.pestana === clave}" class="aria-selected:bg-fondo-superficie aria-selected:text-texto-principal aria-selected:shadow-sm">${texto} <span class="font-normal tabular-nums">${n}</span></button>`;
+  $('pestanas').innerHTML = tab('servicios', 'Servicios', estado.servicios.length) + tab('productos', 'Productos', estado.productos.length);
+}
+
+const enTicket = (tipo, id) => estado.lineas.filter((l) => l.tipo === tipo && l.id === id).reduce((s, l) => s + l.cantidad, 0);
+
+function pintarGrilla() {
+  const servicios = estado.pestana === 'servicios';
+  const texto = sinAcentos(estado.buscar.trim());
+  const items = (servicios ? estado.servicios : estado.productos)
+    .filter((x) => !texto || sinAcentos(servicios ? x.nombreServicio : `${x.nombreProducto} ${x.codigo ?? ''}`).includes(texto));
+  $('grilla').innerHTML = items.map((x) => {
+    const id = servicios ? x.idServicio : x.idProducto;
+    const n = enTicket(servicios ? 'servicio' : 'producto', id);
+    const agotado = !servicios && x.existencia - n <= 0;
+    let pie = '';
+    if (servicios) pie = `<span class="text-sm text-texto-secundario">${duracion(x.duracionMin)}</span>`;
+    else if (x.existencia <= 0) pie = '<span class="text-sm font-semibold text-estado-error">Agotado</span>';
+    else if (x.existencia < x.stockMinimo) pie = `<span class="text-sm font-semibold text-estado-aviso">${x.existencia === 1 ? 'Queda 1' : `Quedan ${x.existencia}`}</span>`;
+    else pie = `<span class="text-sm text-texto-secundario">${x.existencia} en stock</span>`;
+    const precio = servicios ? x.precio : x.precioVenta;
+    return `<button type="button" data-accion="agregar" data-id="${id}" ${agotado ? 'disabled' : ''}
+      class="relative flex min-h-24 cursor-pointer flex-col gap-1 rounded-medio border bg-fondo-superficie p-4 text-left hover:bg-fondo-sutil disabled:cursor-not-allowed disabled:bg-fondo-sutil disabled:text-texto-deshabilitado ${n ? 'border-neutro-900 ring-1 ring-neutro-900' : 'border-borde-default'}">
+      <b class="pr-8 text-15 leading-snug font-semibold">${escapar(servicios ? x.nombreServicio : x.nombreProducto)}</b>
+      ${n ? `<span class="absolute top-3 right-3 grid h-6 min-w-6 place-items-center rounded-full bg-neutro-900 px-1.5 text-xs font-semibold text-texto-sobre-oscuro" aria-label="${n} en la venta">${n}</span>` : ''}
+      <span class="mt-auto flex items-baseline justify-between gap-2"><span class="font-semibold tabular-nums">${servicios && x.precioDesde ? 'Desde ' : ''}${dinero(precio)}</span>${pie}</span>
+    </button>`;
+  }).join('') || `<p class="col-span-full py-8 text-center text-texto-secundario">${texto ? 'Nada coincide con tu búsqueda.' : `No hay ${servicios ? 'servicios' : 'productos'} para vender.`}</p>`;
+}
+
+/** Empleadas que pueden aparecer en "Realizó" (con la especialidad del servicio) o "Vendió" (todas las activas). */
+function opcionesEmpleado(servicio) {
+  const esp = servicio && estado.especialidades.find((e) => e.idEspecialidad === servicio.idEspecialidad);
+  return esp ? esp.empleados.map((e) => ({ id: e.idEmpleado, nombre: e.nombreCompleto })) : estado.empleados;
+}
+
+function agregar(id) {
+  const servicio = estado.pestana === 'servicios';
+  const origen = servicio ? estado.servicios.find((s) => s.idServicio === id) : estado.productos.find((p) => p.idProducto === id);
+  if (!origen) return;
+  const previa = estado.lineas.find((l) => !servicio && l.tipo === 'producto' && l.id === id);
+  if (previa) {
+    if (previa.cantidad < previa.existencia) previa.cantidad += 1;
+    previa.aviso = '';
+  } else {
+    const opciones = opcionesEmpleado(servicio ? origen : null);
+    const anterior = estado.lineas.at(-1)?.idEmpleado;
+    const precio = servicio ? origen.precio : origen.precioVenta;
+    estado.lineas.push({
+      uid: ++estado.uid, tipo: servicio ? 'servicio' : 'producto', id, cantidad: 1, precio, base: precio, aviso: '',
+      nombre: servicio ? origen.nombreServicio : origen.nombreProducto, desde: servicio && origen.precioDesde, duracionMin: origen.duracionMin,
+      existencia: servicio ? null : origen.existencia, opciones,
+      idEmpleado: opciones.length === 1 ? opciones[0].id : (opciones.some((o) => o.id === anterior) ? anterior : ''),
+    });
+  }
+  refrescar();
+}
+
+// --- Ticket ----------------------------------------------------------------------
+
+function pintarTipo() {
+  const boton = (tipo, texto) => `<button type="button" data-accion="tipo" data-tipo="${tipo}" aria-pressed="${estado.tipoDte === tipo}"
+    class="h-8 cursor-pointer rounded-chico text-sm font-semibold text-texto-secundario aria-pressed:bg-fondo-superficie aria-pressed:text-texto-principal aria-pressed:shadow-sm">${texto}</button>`;
+  $('t-tipo').innerHTML = boton('01', 'Factura') + boton('03', 'Crédito fiscal');
+}
+
+function pintarCliente() {
+  const c = estado.cliente;
+  const ccf = estado.tipoDte === '03';
+  if (!c) {
+    $('t-cliente').innerHTML = `
+      <label class="campo-caja h-10 min-h-0">${icono('buscar')}
+        <span class="sr-only">Buscar cliente por nombre o NIT</span>
+        <input id="buscar-cliente" name="cliente" type="search" autocomplete="off" placeholder="Cliente: nombre o NIT" aria-describedby="ayuda-cliente error-cliente">
+      </label>
+      <ul id="resultados-cliente" class="mt-1 flex flex-col"></ul>
+      <p class="mt-1 text-13 text-texto-secundario" id="ayuda-cliente">${ccf ? 'Obligatorio en crédito fiscal: debe tener NIT y NRC.' : 'Sin cliente se emite a consumidor final.'}</p>
+      <p class="campo-error hidden" id="error-cliente"></p>`;
+  } else {
+    const nombre = ccf && c.razonSocial ? c.razonSocial : nombreCompleto(c);
+    const detalle = ccf
+      ? (c.nit && c.nrc ? `NIT ${escapar(c.nit)} · NRC ${escapar(c.nrc)}` : 'Sin NIT o NRC')
+      : 'Factura a nombre del cliente';
+    $('t-cliente').innerHTML = `
+      <div class="flex items-center gap-3 rounded-medio border border-borde-default px-3 py-2">
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-fondo-app text-sm font-semibold" aria-hidden="true">${escapar(iniciales(nombre))}</span>
+        <span class="min-w-0 flex-1 leading-snug"><b class="block truncate text-15 font-semibold">${escapar(nombre)}</b><span class="text-sm text-texto-secundario">${detalle}</span></span>
+        <button type="button" name="cliente" class="${ENLACE}" data-accion="cliente-quitar" aria-describedby="error-cliente">Cambiar</button>
+      </div>
+      <p class="campo-error hidden" id="error-cliente"></p>`;
+  }
+}
+
+function pintarLineas() {
+  const c = calc();
+  const ccf = estado.tipoDte === '03';
+  $('t-nota').textContent = estado.lineas.length ? '' : 'Toca un servicio o producto para agregarlo';
+  $('t-lineas').innerHTML = estado.lineas.map((l, i) => {
+    const unidad = ccf ? `${dinero(sinIva(l.precio, estado.ivaPct))} c/u sin IVA` : `${dinero(l.precio)} c/u`;
+    const tipo = l.tipo === 'servicio'
+      ? `Servicio · ${ccf ? unidad : (l.desde ? 'precio desde' : duracion(l.duracionMin))}`
+      : `Producto · ${unidad}`;
+    const cantidad = l.tipo === 'producto' ? `
+      <span class="inline-flex h-8 items-center rounded-chico border border-borde-fuerte" role="group" aria-label="Cantidad de ${escapar(l.nombre)}">
+        <button type="button" data-accion="menos" data-uid="${l.uid}" class="grid size-8 cursor-pointer place-items-center" aria-label="Quitar una unidad de ${escapar(l.nombre)}"><span aria-hidden="true">−</span></button>
+        <span class="min-w-7 text-center text-15 font-semibold tabular-nums">${l.cantidad}</span>
+        <button type="button" data-accion="mas" data-uid="${l.uid}" class="grid size-8 cursor-pointer place-items-center disabled:cursor-not-allowed disabled:text-texto-deshabilitado" aria-label="Agregar una unidad de ${escapar(l.nombre)}" ${l.cantidad >= l.existencia ? 'disabled' : ''}>${icono('mas', 'size-4')}</button>
+      </span>` : '';
+    const precio = l.desde ? `
+      <label class="flex items-center gap-1 text-sm"><span class="text-texto-secundario">Precio con IVA</span>
+        <input type="number" inputmode="decimal" min="${l.base}" step="0.01" value="${l.precio}" data-campo-linea="precio" data-uid="${l.uid}" class="${SELECTOR} w-20 text-right tabular-nums" aria-label="Precio de ${escapar(l.nombre)} con IVA, desde ${dinero(l.base)}"></label>` : '';
+    return `<li class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 border-b border-borde-default py-3">
+      <span class="text-15 leading-snug font-semibold">${escapar(l.nombre)}<span class="block text-xs font-medium text-texto-secundario">${tipo}</span></span>
+      <span class="text-15 font-semibold tabular-nums">${dinero(c.lineas[i]?.bruto ?? 0)}</span>
+      <span class="col-span-full flex flex-wrap items-center gap-2">
+        ${cantidad}${precio}
+        <label class="flex min-w-0 items-center gap-1 text-sm"><span class="text-texto-secundario">${l.tipo === 'servicio' ? 'Realizó' : 'Vendió'}:</span>
+          <select name="empleado-${i}" data-campo-linea="empleado" data-uid="${l.uid}" class="${SELECTOR} max-w-40" aria-describedby="error-empleado-${i}">
+            <option value="">Elige…</option>
+            ${l.opciones.map((o) => `<option value="${o.id}" ${o.id === l.idEmpleado ? 'selected' : ''}>${escapar(o.nombre)}</option>`).join('')}
+          </select></label>
+        <button type="button" class="${BOTON_QUITAR}" data-accion="quitar" data-uid="${l.uid}" aria-label="Quitar ${escapar(l.nombre)} de la venta">${icono('cerrar', 'size-4')}</button>
+      </span>
+      <p class="campo-error col-span-full hidden" id="error-empleado-${i}"></p>
+      ${l.aviso ? `<p class="col-span-full text-13 font-semibold text-estado-error" role="alert">${escapar(l.aviso)}</p>` : ''}
+    </li>`;
+  }).join('');
+}
+
+function pintarTotales() {
+  const c = calc();
+  const ccf = estado.tipoDte === '03';
+  $('t-totales').innerHTML = `
+    <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-15">
+      <dt class="text-texto-secundario">Subtotal sin IVA · <button type="button" class="${ENLACE}" data-accion="descuento" ${estado.lineas.length ? '' : 'disabled'}>${estado.descuento ? 'Cambiar descuento' : 'Agregar descuento'}</button></dt>
+      <dd class="text-right tabular-nums">${dinero(c.subtotalSinIva)}</dd>
+      ${estado.descuento ? `<dt class="text-texto-secundario">Descuento aplicado${ccf ? ' (sin IVA)' : ''}: ${escapar(estado.motivo)}</dt><dd class="text-right tabular-nums">−${dinero(c.descuento)}</dd>` : ''}
+      <dt class="text-texto-secundario">IVA ${estado.ivaPct} %</dt><dd class="text-right tabular-nums">${dinero(c.iva)}</dd>
+      <dt class="pt-1 text-2xl leading-tight font-semibold">Total</dt><dd class="pt-1 text-right text-2xl leading-tight font-semibold tabular-nums">${dinero(c.total)}</dd>
+    </dl>`;
+}
+
+// --- Pago ------------------------------------------------------------------------
+
+function campoPago(i, etiqueta, k, valor, extra = '', placeholder = '') {
+  return `<div class="min-w-0"><label class="mb-1 block text-sm text-texto-secundario" for="f-pago-${i}-${k}">${etiqueta}</label>
+    <div class="campo-caja h-10 min-h-0"><input id="f-pago-${i}-${k}" ${k === 'monto' || estado.metodo !== 'mixto' ? `name="pago-${i}"` : ''} data-k="${k}" data-i="${i}" value="${escapar(valor)}" placeholder="${placeholder}" ${extra}></div>
+    ${k === 'monto' || estado.metodo !== 'mixto' ? `<p class="campo-error hidden" id="error-pago-${i}"></p>` : ''}</div>`;
+}
+const NUM = 'type="number" inputmode="decimal" min="0" step="0.01"';
+
+function pintarPago() {
+  const { c } = estadoCobro();
+  const botones = METODOS.map(([k, texto, cod]) => `<button type="button" data-accion="metodo" data-metodo="${k}" aria-pressed="${estado.metodo === k}" ${cod && !forma(cod) ? 'disabled' : ''}
+    class="h-9 cursor-pointer rounded-chico text-13 font-semibold text-texto-secundario disabled:cursor-not-allowed disabled:text-texto-deshabilitado aria-pressed:bg-fondo-superficie aria-pressed:text-texto-principal aria-pressed:shadow-sm">${texto}</button>`).join('');
+  let cuerpo = '';
+  if (estado.metodo === 'mixto') {
+    cuerpo = `<ul class="flex flex-col gap-1.5" aria-label="Formas de pago">${estado.pagos.map((p, i) => {
+      const f = formaPorId(p.idFormaPago);
+      return `<li class="grid grid-cols-[minmax(0,1fr)_7rem_2rem] items-center gap-2 rounded-medio border border-borde-default py-2 pr-2 pl-3">
+        <select name="forma-${i}" data-forma="${i}" class="${SELECTOR} h-9 font-semibold" aria-label="Forma de pago ${i + 1}">${estado.formas.map((x) => `<option value="${x.idFormaPago}" ${x.idFormaPago === Number(p.idFormaPago) ? 'selected' : ''}>${escapar(x.nombre)}</option>`).join('')}</select>
+        <div><label class="sr-only" for="f-pago-${i}-monto">Monto ${i + 1}</label><div class="campo-caja h-9 min-h-0 px-2"><input id="f-pago-${i}-monto" name="pago-${i}" data-k="monto" data-i="${i}" ${NUM} value="${escapar(p.monto)}" class="text-right tabular-nums"></div></div>
+        <button type="button" class="${BOTON_QUITAR} ml-0" data-accion="quitar-pago" data-i="${i}" aria-label="Quitar pago ${i + 1} con ${escapar(f?.nombre ?? '')}" ${estado.pagos.length === 1 ? 'disabled' : ''}>${icono('cerrar', 'size-4')}</button>
+        <p class="campo-error col-span-full hidden" id="error-pago-${i}"></p>
+        ${f?.pideReferencia ? `<div class="col-span-full">${campoPago(i, 'Referencia (autorización o transferencia)', 'referencia', p.referencia, 'autocomplete="off"')}</div>` : ''}
+        ${f?.codFormaPagoMh === '01' ? `<div class="col-span-full grid grid-cols-2 gap-2">${campoPago(i, 'Recibido', 'recibido', p.recibido, NUM)}
+          <div><span class="mb-1 block text-sm text-texto-secundario">Cambio</span><div class="flex h-10 items-center rounded-chico bg-estado-exito-fondo px-3 font-semibold text-estado-exito tabular-nums" data-cambio="${i}"></div></div></div>` : ''}
+      </li>`;
+    }).join('')}</ul>
+    <div class="flex items-center gap-3"><button type="button" class="${ENLACE}" data-accion="agregar-pago">+ Agregar forma de pago</button>
+      <span id="falta" class="ml-auto text-sm font-semibold tabular-nums" aria-live="polite"></span></div>`;
+  } else if (forma(METODOS.find((m) => m[0] === estado.metodo)[2])?.codFormaPagoMh === '01') {
+    const rapidos = [...new Set([c.total, Math.ceil(c.total / 10) * 10, Math.ceil(c.total / 20) * 20])].filter((v) => v >= c.total && v > 0);
+    cuerpo = `<div class="grid grid-cols-2 gap-3">${campoPago(0, 'Recibido', 'recibido', estado.recibido, NUM, c.total ? c.total.toFixed(2) : '')}
+        <div><span class="mb-1 block text-sm text-texto-secundario">Cambio</span><div class="flex h-10 items-center rounded-chico bg-estado-exito-fondo px-3 font-semibold text-estado-exito tabular-nums" id="cambio" aria-live="polite"></div></div></div>
+      <div class="flex flex-wrap gap-2">${rapidos.map((v) => `<button type="button" class="h-8 cursor-pointer rounded-full border border-borde-fuerte bg-fondo-superficie px-3 text-sm font-semibold tabular-nums hover:bg-fondo-sutil" data-accion="rapido" data-valor="${v}">${dinero(v)}</button>`).join('')}</div>`;
+  } else if (forma(METODOS.find((m) => m[0] === estado.metodo)[2])?.pideReferencia) {
+    cuerpo = campoPago(0, 'Referencia (autorización del voucher o transferencia)', 'referencia', estado.referencia, 'autocomplete="off"');
+  }
+  $('t-pago').innerHTML = `<div class="grid grid-cols-[1fr_1fr_1fr_1.4fr_1fr] gap-1 rounded-medio bg-neutro-100 p-1" role="group" aria-label="Método de pago">${botones}</div>${cuerpo}`;
+}
+
+/** Cambia lo que depende de lo escrito (cambio, falta, botón, errores) sin volver a dibujar los campos. */
+function actualizarCobro() {
+  const { c, pagos, pg, listo } = estadoCobro();
+  const cambio = $('cambio');
+  if (cambio) cambio.textContent = dinero(pg.cambio);
+  for (const el of document.querySelectorAll('[data-cambio]')) {
+    const p = pagos[el.dataset.cambio];
+    el.textContent = dinero(p && p.montoRecibido !== '' && Number(p.montoRecibido) >= p.monto ? centavos(Number(p.montoRecibido) - p.monto) : 0);
+  }
+  const falta = $('falta');
+  if (falta) {
+    falta.textContent = pg.falta ? `Falta ${dinero(pg.falta)}` : 'Cubre el total';
+    falta.className = `ml-auto text-sm font-semibold tabular-nums ${pg.falta ? 'text-estado-aviso' : 'text-estado-exito'}`;
+  }
+  const boton = $('btn-cobrar');
+  boton.disabled = !listo;
+  boton.textContent = estado.cobrando ? 'Cobrando…' : (estado.tipoDte === '03' ? `Emitir crédito fiscal ${dinero(c.total)}` : `Cobrar ${dinero(c.total)}`);
+  pintarErrores();
+}
+
+/** Errores de la venta y de los pagos junto a su campo. El foco se queda donde estaba (mostrarErrores lo mueve). */
+function pintarErrores() {
+  const form = $('form-venta');
+  if (!form) return;
+  const { pg, campos } = estadoCobro();
+  const errores = { ...campos };
+  delete errores.lineas;
+  if (estado.pagosVistos) for (const [i, texto] of Object.entries(pg.errores)) errores[`pago-${i}`] = texto;
+  const activo = document.activeElement;
+  mostrarErrores(form, errores);
+  if (document.activeElement !== activo) (activo === document.body ? document.activeElement : activo).focus?.();
+}
+
+// --- Clientes --------------------------------------------------------------------
+
+let esperaCliente;
+function buscarClientes(texto) {
+  clearTimeout(esperaCliente);
+  const id = ++estado.peticionClientes;
+  const lista = $('resultados-cliente');
+  if (texto.trim().length < 2) { lista.innerHTML = ''; return; }
+  esperaCliente = setTimeout(async () => {
+    try {
+      const { contenido } = await listarClientes({ buscar: texto });
+      if (id !== estado.peticionClientes || !$('resultados-cliente')) return;
+      $('resultados-cliente').innerHTML = contenido.length
+        ? contenido.slice(0, 5).map((c) => `<li><button type="button" class="flex w-full cursor-pointer items-baseline justify-between gap-3 rounded-chico px-3 py-2 text-left text-15 hover:bg-fondo-sutil" data-accion="cliente-elegir" data-id="${c.idCliente}"><b class="truncate font-semibold">${escapar(nombreCompleto(c))}</b><span class="text-sm text-texto-secundario">${escapar(c.telefono ?? '')}</span></button></li>`).join('')
+        : '<li class="px-3 py-2 text-sm text-texto-secundario">No hay clientes con ese nombre o NIT.</li>';
+    } catch {
+      if (id === estado.peticionClientes && $('resultados-cliente')) $('resultados-cliente').innerHTML = '<li class="px-3 py-2 text-sm text-estado-error">No se pudo buscar. Inténtalo de nuevo.</li>';
+    }
+  }, 250);
+}
+
+async function elegirCliente(idCliente) {
+  try {
+    estado.cliente = await obtenerCliente(idCliente); // la ficha trae NIT, NRC y razón social
+  } catch (error) {
+    $('aviso-api').innerHTML = aviso('aviso-error', 'alerta', error.message);
+    return;
+  }
+  pintarCliente();
+  pintarErrores();
+  actualizarCobro();
+}
+
+// --- Cobrar ----------------------------------------------------------------------
+
+async function cobrar() {
+  const { c, pagos, listo } = estadoCobro();
+  if (!listo) return;
+  const venta = {
+    tipoDte: estado.tipoDte, idCliente: estado.cliente?.idCliente ?? null,
+    descuento: c.descuento, motivoDescuento: c.descuento ? estado.motivo.trim() : null,
+    detalle: estado.lineas.map((l) => ({ [l.tipo === 'servicio' ? 'idServicio' : 'idProducto']: l.id, cantidad: l.cantidad, precioUnitario: l.precio, idEmpleado: l.idEmpleado })),
+    pagos: pagos.map((p) => ({
+      idFormaPago: p.idFormaPago, monto: p.monto, referencia: String(p.referencia ?? '').trim() || null,
+      // efectivo sin "Recibido" escrito = pagó justo
+      montoRecibido: formaPorId(p.idFormaPago)?.codFormaPagoMh !== '01' ? null : (p.montoRecibido === '' ? p.monto : Number(p.montoRecibido)),
+    })),
+  };
+  estado.cobrando = true;
+  $('aviso-api').innerHTML = '';
+  actualizarCobro();
+  try {
+    estado.cobrada = await cobrarVenta(venta);
+    estado.cobrando = false;
+    pintarCobrada();
+  } catch (error) {
+    estado.cobrando = false;
+    await errorDeCobro(error);
+  }
+}
+
+async function errorDeCobro(error) {
+  const codigo = error.detalle?.codigo;
+  if (codigo === 'CAJA_CERRADA') {
+    estado.caja = null;
+    estado.mensaje = { clase: 'aviso-aviso', icono: 'advertencia', texto: 'La caja está cerrada. Ábrela otra vez para cobrar: la venta sigue armada.' };
+    pintar();
+    return;
+  }
+  if (codigo === 'STOCK_INSUFICIENTE') {
+    try { estado.productos = await todosProductos(); } catch { /* el mensaje de la API basta */ }
+    for (const l of estado.lineas) {
+      const actual = l.tipo === 'producto' && estado.productos.find((p) => p.idProducto === l.id);
+      if (actual && actual.existencia < l.cantidad) {
+        l.existencia = actual.existencia;
+        l.aviso = actual.existencia ? `Solo quedan ${actual.existencia}. Baja la cantidad.` : 'Se agotó. Quítalo de la venta.';
+      }
+    }
+    refrescar();
+  } else {
+    actualizarCobro();
+  }
+  $('aviso-api').innerHTML = aviso('aviso-error', 'alerta', error.message);
+}
+
+function pintarCobrada() {
+  const r = estado.cobrada;
+  const d = r.dte ?? {};
+  const fila = (titulo, texto) => `<li class="px-4 py-3 text-15 leading-snug"><span class="text-sm text-texto-secundario">${titulo}</span><span class="block break-all font-semibold">${texto}</span></li>`;
+  $('catalogo').inert = true;
+  $('catalogo').classList.add('opacity-55');
+  $('form-venta').innerHTML = `
+    <div class="flex flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-6" role="status">
+      <span class="grid size-14 place-items-center rounded-full bg-estado-exito-fondo text-estado-exito"><svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+      <div><h2 class="text-2xl">Venta cobrada</h2>
+        <p class="mt-1 text-texto-secundario">Total <b class="font-semibold text-texto-principal tabular-nums">${dinero(r.total)}</b> · Cambio <b class="font-semibold text-texto-principal tabular-nums">${dinero(r.cambio)}</b></p></div>
+      <ul class="divide-y divide-borde-default rounded-medio border border-borde-default">
+        ${fila('Documento', escapar(NOMBRE_DTE[r.tipoDte ?? d.tipoDte] ?? ''))}
+        ${fila('Número de control', escapar(d.numeroControl ?? '—'))}
+        ${fila('Sello de recepción', escapar(d.selloRecibido ?? 'Todavía sin sello'))}
+        ${fila('Estado en Hacienda', escapar(ESTADO_DTE[d.estado] ?? d.estado ?? '—'))}
+        ${d.fecEmi ? fila('Emitido', escapar(fechaHora(`${d.fecEmi}T${d.horEmi ?? '00:00:00'}`))) : ''}
+      </ul>
+      <button type="button" class="btn btn-primario btn-grande mt-auto w-full" data-accion="nueva-venta" id="btn-nueva-venta">Nueva venta</button>
+    </div>`;
+  $('btn-nueva-venta').focus();
+}
+
+async function nuevaVenta() {
+  Object.assign(estado, { tipoDte: '01', cliente: null, lineas: [], descuento: 0, motivo: '', metodo: 'efectivo', recibido: '', referencia: '', pagos: [], pagosVistos: false, cobrada: null, buscar: '' });
+  try { estado.productos = await todosProductos(); } catch { /* sigue con las existencias de antes */ }
+  pintarVenta(); // conserva la caja
+}
+
+// --- Diálogos --------------------------------------------------------------------
+
+function abrirDialogo({ id, titulo, subtitulo = '', cuerpo, pie }) {
+  dialogo.innerHTML = `
+    <form id="${id}" class="flex max-h-[calc(100dvh-2rem)] flex-col" novalidate>
+      <div class="flex items-start gap-3 px-6 pt-6 pb-2">
+        <div class="min-w-0"><h2 id="dialogo-titulo" class="text-xl">${titulo}</h2>${subtitulo ? `<p class="text-sm text-texto-secundario">${subtitulo}</p>` : ''}</div>
+        <button type="button" data-accion="cerrar-dialogo" class="ml-auto grid size-8 shrink-0 cursor-pointer place-items-center rounded-chico text-texto-secundario hover:bg-fondo-sutil" aria-label="Cerrar">${icono('cerrar')}</button>
+      </div>
+      <div class="flex flex-col gap-4 overflow-y-auto px-6 py-3"><div id="error-dialogo" class="aviso aviso-error hidden" role="alert"></div>${cuerpo}</div>
+      <div class="grid grid-cols-2 gap-3 border-t border-borde-default px-6 pt-4 pb-6"><button type="button" class="btn btn-secundario" data-accion="cerrar-dialogo">Cancelar</button>${pie}</div>
+    </form>`;
+  if (!dialogo.open) dialogo.showModal();
+  return $(id);
+}
+
+function cerrarDialogo() {
+  dialogo.close();
+  dialogo.innerHTML = '';
+}
+
+function errorDialogo(texto) {
+  const caja = $('error-dialogo');
+  caja.innerHTML = `${icono('alerta')}<p>${escapar(texto)}</p>`;
+  caja.classList.remove('hidden');
+}
+
+async function dialogoCerrarCaja() {
+  // El resumen cambia con cada venta: se pide otra vez al abrir el diálogo (si falla, se usa el que había)
+  estado.caja = (await obtenerCajaActual().catch(() => null))?.caja ?? estado.caja;
+  const k = estado.caja;
+  const form = abrirDialogo({
+    id: 'form-cierre', titulo: 'Cerrar caja', subtitulo: `Abierta ${fechaHora(k.abiertaEn)}`,
+    cuerpo: `
+      <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-15 tabular-nums">
+        <dt class="text-texto-secundario">Ventas</dt><dd class="text-right">${k.ventas}</dd>
+        <dt class="text-texto-secundario">Total vendido</dt><dd class="text-right">${dinero(k.totalVentas)}</dd>
+        ${k.porFormaPago.map((f) => `<dt class="pl-4 text-texto-secundario">${escapar(f.nombre)}</dt><dd class="text-right">${dinero(f.monto)}</dd>`).join('')}
+        <dt class="text-texto-secundario">Fondo inicial</dt><dd class="text-right">${dinero(k.fondoInicial)}</dd>
+        <dt class="font-semibold">Efectivo esperado</dt><dd class="text-right font-semibold">${dinero(k.efectivoEsperado)}</dd>
+      </dl>
+      ${campo({ nombre: 'efectivoContado', columna: 'efectivo_contado', etiqueta: 'Efectivo contado', obligatorio: true,
+        control: `<span class="text-texto-secundario" aria-hidden="true">$</span>${entrada('efectivoContado', '', 'type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"')}` })}
+      <p id="diferencia" class="text-15 font-semibold" aria-live="polite"></p>`,
+    pie: '<button type="submit" class="btn btn-primario">Cerrar caja</button>',
+  });
+  form.addEventListener('input', () => {
+    const n = numero(form.elements.efectivoContado.value);
+    const dif = centavos(n - k.efectivoEsperado);
+    const texto = !Number.isFinite(n) ? '' : dif > 0 ? `Sobrante de ${dinero(dif)}` : dif < 0 ? `Faltante de ${dinero(-dif)}` : 'Cuadra';
+    $('diferencia').textContent = texto;
+    $('diferencia').className = `text-15 font-semibold ${dif < 0 ? 'text-estado-error' : dif > 0 ? 'text-estado-aviso' : 'text-estado-exito'}`;
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const n = numero(form.elements.efectivoContado.value);
+    if (!montoValido(n)) return mostrarErrores(form, { efectivoContado: 'Escribe el efectivo que contaste, con dos decimales como máximo.' });
+    mostrarErrores(form, {});
+    try {
+      const r = await cerrarCaja(k.idCaja, { efectivoContado: n });
+      const dif = r.diferencia;
+      estado.caja = null;
+      estado.mensaje = { clase: 'aviso-exito', icono: 'info', texto: `Caja cerrada. Esperabas ${dinero(r.efectivoEsperado)} y contaste ${dinero(r.efectivoContado)}: ${dif > 0 ? `sobrante de ${dinero(dif)}` : dif < 0 ? `faltante de ${dinero(-dif)}` : 'cuadra'}.` };
+      cerrarDialogo();
+      pintar();
+    } catch (error) {
+      if (error.detalle?.campos) mostrarErrores(form, error.detalle.campos);
+      else errorDialogo(error.message);
+    }
+  });
+  form.elements.efectivoContado.focus();
+}
+
+function dialogoDescuento() {
+  const ccf = estado.tipoDte === '03';
+  const form = abrirDialogo({
+    id: 'form-descuento', titulo: 'Agregar descuento', subtitulo: ccf ? 'En crédito fiscal el monto es sin IVA.' : 'En factura el monto incluye el IVA.',
+    cuerpo: `
+      ${campo({ nombre: 'descuento', columna: 'descuento', etiqueta: 'Monto del descuento', obligatorio: true,
+        control: `<span class="text-texto-secundario" aria-hidden="true">$</span>${entrada('descuento', estado.descuento || '', 'type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"')}` })}
+      ${campo({ nombre: 'motivoDescuento', columna: 'motivo_descuento', etiqueta: 'Motivo', obligatorio: true, control: entrada('motivoDescuento', estado.motivo, 'maxlength="200" autocomplete="off"') })}`,
+    pie: `<button type="submit" class="btn btn-primario">Aplicar</button>${estado.descuento ? '<button type="button" class="btn btn-secundario col-span-2" data-accion="quitar-descuento">Quitar descuento</button>' : ''}`,
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const monto = numero(form.elements.descuento.value);
+    const motivo = form.elements.motivoDescuento.value.trim();
+    const errores = {};
+    if (!(monto > 0) || centavos(monto) !== monto) errores.descuento = 'Escribe un monto mayor que cero, con dos decimales como máximo.';
+    const { campos } = revisarVenta({ tipoDte: estado.tipoDte, cliente: estado.cliente, lineas: lineasParaRevisar(), descuento: monto || 0, motivoDescuento: motivo, ivaPct: estado.ivaPct });
+    if (campos.descuento && !errores.descuento) errores.descuento = campos.descuento;
+    if (campos.motivoDescuento) errores.motivoDescuento = campos.motivoDescuento;
+    if (Object.keys(errores).length) return mostrarErrores(form, errores);
+    estado.descuento = monto;
+    estado.motivo = motivo;
+    cerrarDialogo();
+    refrescar();
+  });
+  form.elements.descuento.focus();
+}
+
+// --- Datos -----------------------------------------------------------------------
+
+async function todosProductos() {
+  const todos = [];
+  for (let pagina = 0; ; pagina++) {
+    const r = await listarProductos({ pagina });
+    todos.push(...r.contenido);
+    if (todos.length >= r.totalElementos || !r.contenido.length) return todos.filter((p) => p.activo);
+  }
+}
+
+async function cargar() {
+  const [caja, formas, catalogo, especialidades, empleados, productos] = await Promise.all([
+    obtenerCajaActual(), listarFormasPago(), listarServicios(), listarEspecialidades(), listarEmpleados(), todosProductos(),
+  ]);
+  estado.caja = caja.caja;
+  estado.formas = formas;
+  estado.ivaPct = catalogo.ivaPct ?? estado.ivaPct;
+  estado.servicios = catalogo.servicios.filter((s) => s.activo);
+  estado.especialidades = especialidades;
+  estado.empleados = empleados.empleados.filter((e) => e.activo && !e.fechaBaja).map((e) => ({ id: e.idEmpleado, nombre: [e.nombreEmpleado, e.apellido].filter(Boolean).join(' ') }));
+  estado.productos = productos;
+}
+
+function nuevoPago(monto = '') {
+  return { idFormaPago: (forma('01') ?? estado.formas[0]).idFormaPago, monto, referencia: '', recibido: '' };
+}
+
+// --- Eventos ---------------------------------------------------------------------
+
+const lineaDe = (uid) => estado.lineas.find((l) => l.uid === Number(uid));
+const enfocar = (selector) => principal.querySelector(selector)?.focus();
+
+const ACCIONES = {
+  'cerrar-caja': dialogoCerrarCaja,
+  cobrar,
+  'nueva-venta': nuevaVenta,
+  descuento: dialogoDescuento,
+  pestana: (b) => { estado.pestana = b.dataset.pestana; pintarPestanas(); pintarGrilla(); },
+  agregar: (b) => { agregar(Number(b.dataset.id)); enfocar(`[data-accion="agregar"][data-id="${b.dataset.id}"]`); },
+  mas: (b) => { const l = lineaDe(b.dataset.uid); if (l.cantidad < l.existencia) l.cantidad += 1; l.aviso = ''; refrescar(); const m = principal.querySelector(`[data-accion="mas"][data-uid="${l.uid}"]`); (m.disabled ? principal.querySelector(`[data-accion="menos"][data-uid="${l.uid}"]`) : m).focus(); },
+  menos: (b) => { const l = lineaDe(b.dataset.uid); if (l.cantidad > 1) l.cantidad -= 1; l.aviso = ''; refrescar(); enfocar(`[data-accion="menos"][data-uid="${l.uid}"]`); },
+  quitar: (b) => {
+    estado.lineas = estado.lineas.filter((l) => l.uid !== Number(b.dataset.uid));
+    if (!estado.lineas.length) { estado.descuento = 0; estado.motivo = ''; }
+    refrescar();
+  },
+  tipo: (b) => {
+    if (estado.tipoDte === b.dataset.tipo) return;
+    estado.tipoDte = b.dataset.tipo;
+    refrescar();
+    pintarCliente();
+    pintarErrores();
+  },
+  metodo: (b) => {
+    estado.metodo = b.dataset.metodo;
+    estado.pagosVistos = false;
+    if (estado.metodo === 'mixto' && !estado.pagos.length) estado.pagos = [nuevoPago()];
+    $('aviso-api').innerHTML = '';
+    pintarPago();
+    actualizarCobro();
+    enfocar(`[data-accion="metodo"][data-metodo="${estado.metodo}"]`);
+  },
+  rapido: (b) => { estado.recibido = b.dataset.valor; pintarPago(); estado.pagosVistos = true; actualizarCobro(); },
+  'agregar-pago': () => {
+    estado.pagos.push(nuevoPago(estadoCobro().pg.falta ? estadoCobro().pg.falta.toFixed(2) : ''));
+    pintarPago();
+    actualizarCobro();
+    enfocar(`[data-k="monto"][data-i="${estado.pagos.length - 1}"]`);
+  },
+  'quitar-pago': (b) => { estado.pagos.splice(Number(b.dataset.i), 1); pintarPago(); actualizarCobro(); },
+  'cliente-elegir': (b) => elegirCliente(Number(b.dataset.id)),
+  'cliente-quitar': () => { estado.cliente = null; pintarCliente(); pintarErrores(); actualizarCobro(); $('buscar-cliente').focus(); },
+};
+
+principal.addEventListener('click', (e) => {
+  const boton = e.target.closest('[data-accion]');
+  if (boton && !boton.disabled) ACCIONES[boton.dataset.accion]?.(boton);
+});
+
+principal.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (e.target.id !== 'form-caja') return;
+  const form = e.target;
+  const n = numero(form.elements.fondoInicial.value);
+  if (!montoValido(n)) return mostrarErrores(form, { fondoInicial: 'Escribe un monto de cero o más, con dos decimales como máximo.' });
+  mostrarErrores(form, {});
+  $('error-caja').classList.add('hidden');
+  try {
+    estado.caja = await abrirCaja({ fondoInicial: n });
+    pintar();
+  } catch (error) {
+    if (error.detalle?.codigo === 'CAJA_ABIERTA') {
+      estado.caja = (await obtenerCajaActual()).caja;
+      return pintar();
+    }
+    if (error.detalle?.campos) return mostrarErrores(form, error.detalle.campos);
+    $('error-caja').innerHTML = `${icono('alerta')}<p>${escapar(error.message)}</p>`;
+    $('error-caja').classList.remove('hidden');
+  }
+});
+
+principal.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.id === 'buscar') { estado.buscar = t.value; pintarGrilla(); return; }
+  if (t.id === 'buscar-cliente') { buscarClientes(t.value); return; }
+  if (!t.dataset.k) return;
+  estado.pagosVistos = true;
+  if (estado.metodo === 'mixto') estado.pagos[Number(t.dataset.i)][t.dataset.k] = t.value;
+  else estado[t.dataset.k] = t.value;
+  actualizarCobro();
+});
+
+principal.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset.forma !== undefined) {
+    const p = estado.pagos[Number(t.dataset.forma)];
+    Object.assign(p, { idFormaPago: Number(t.value), referencia: '', recibido: '' });
+    estado.pagosVistos = false;
+    pintarPago();
+    actualizarCobro();
+    return;
+  }
+  const l = t.dataset.uid && lineaDe(t.dataset.uid);
+  if (!l) return;
+  if (t.dataset.campoLinea === 'empleado') {
+    l.idEmpleado = t.value ? Number(t.value) : '';
+    actualizarCobro();
+  } else if (t.dataset.campoLinea === 'precio') {
+    const n = numero(t.value);
+    l.precio = Number.isFinite(n) && centavos(n) === n && n >= l.base ? n : l.base; // desde: hacia arriba, nunca menos que el base
+    refrescar();
+    enfocar(`[data-campo-linea="precio"][data-uid="${l.uid}"]`);
+  }
+});
+
+dialogo.addEventListener('click', (e) => {
+  const accion = e.target.closest('[data-accion]')?.dataset.accion;
+  if (accion === 'cerrar-dialogo') cerrarDialogo();
+  if (accion === 'quitar-descuento') {
+    estado.descuento = 0;
+    estado.motivo = '';
+    cerrarDialogo();
+    refrescar();
+  }
+});
+dialogo.addEventListener('close', () => { dialogo.innerHTML = ''; });
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'F2' && $('buscar')) { e.preventDefault(); $('buscar').focus(); }
+});
+
+// --- Arranque --------------------------------------------------------------------
+
+async function iniciar() {
+  principal.innerHTML = '<p class="p-8 text-texto-secundario" role="status">Cargando el punto de venta…</p>';
+  try {
+    await cargar();
+    const idCliente = Number(new URLSearchParams(location.search).get('idCliente'));
+    if (idCliente) estado.cliente = await obtenerCliente(idCliente).catch(() => null);
+    pintar();
+  } catch (error) {
+    principal.innerHTML = `<div class="p-4 sm:px-8 sm:py-6">${aviso('aviso-error', 'alerta', error.message)}</div>`;
+  }
+}
+
+if (sesion && !ROLES.includes(sesion.usuario.rol)) {
+  principal.innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">El punto de venta es de la administradora y la recepción.</b>Si necesitas cobrar algo, pídeselo a la recepcionista.</p></div></div>`;
+} else if (sesion) {
+  iniciar();
+}

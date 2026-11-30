@@ -22,7 +22,7 @@ const MENU = [
   [
     { id: 'inicio', texto: 'Inicio', href: 'inicio.html', listo: true },
     { id: 'agenda', texto: 'Agenda', href: 'agenda.html', listo: false },
-    { id: 'pos', texto: 'Punto de venta', href: 'pos.html', listo: false },
+    { id: 'pos', texto: 'Punto de venta', href: 'pos.html', listo: true, roles: ['ADMINISTRADOR', 'RECEPCIONISTA'] },
     { id: 'clientes', texto: 'Clientes', href: 'clientes.html', listo: true },
   ],
   [

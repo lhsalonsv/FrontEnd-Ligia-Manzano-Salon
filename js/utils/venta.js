@@ -1,0 +1,95 @@
+/**
+ * venta.js — Ligia Manzano Salón
+ * Cálculos y revisiones del punto de venta (tb_ventas, tb_detalle_ventas, tb_pagos). Puro, sin DOM.
+ * El backend hace lo mismo y es el que vale. Prueba: npm test
+ */
+import { centavos, sinIva } from './calculos.js';
+
+/** Reparte un monto entre las líneas en proporción a su base; la última recibe el resto para que la suma sea exacta. */
+function repartir(monto, bases) {
+  const suma = bases.reduce((a, b) => a + b, 0);
+  let usado = 0;
+  return bases.map((b, i) => {
+    const parte = i === bases.length - 1 ? centavos(monto - usado) : centavos(suma ? monto * b / suma : 0);
+    usado = centavos(usado + parte);
+    return parte;
+  });
+}
+
+/** Importe de cada línea antes del descuento: con IVA en factura ('01'), sin IVA en crédito fiscal ('03'). */
+function brutos(tipoDte, lineas, ivaPct) {
+  return lineas.map((l) => centavos((tipoDte === '03' ? sinIva(l.precioUnitario, ivaPct) : l.precioUnitario) * l.cantidad));
+}
+
+const suma = (xs) => centavos(xs.reduce((a, b) => a + b, 0));
+
+/**
+ * Totales de una venta. El descuento va en dólares: con IVA en factura, sin IVA en crédito fiscal.
+ * @param {{tipoDte: '01'|'03', lineas: {precioUnitario:number, cantidad:number}[], descuento?: number, ivaPct?: number}} venta precioUnitario es CON IVA
+ * @throws {Error} si el descuento pasa de la venta
+ */
+export function calcularVenta({ tipoDte, lineas, descuento = 0, ivaPct = 13 }) {
+  const bruto = brutos(tipoDte, lineas, ivaPct);
+  if (centavos(descuento) > suma(bruto)) throw new Error('El descuento no puede ser mayor que la venta.');
+  const d = repartir(centavos(descuento), bruto);
+  let filas;
+  if (tipoDte === '03') {
+    const subs = bruto.map((b, i) => centavos(b - d[i]));
+    const ivaTotal = centavos(suma(subs) * ivaPct / 100);
+    const ivas = repartir(ivaTotal, subs);
+    filas = bruto.map((b, i) => ({ bruto: b, descuento: d[i], subtotalSinIva: subs[i], iva: ivas[i], total: centavos(subs[i] + ivas[i]) }));
+  } else {
+    filas = bruto.map((b, i) => {
+      const neto = centavos(b - d[i]);
+      const sub = centavos(neto / (1 + ivaPct / 100));
+      return { bruto: b, descuento: d[i], subtotalSinIva: sub, iva: centavos(neto - sub), total: neto };
+    });
+  }
+  return {
+    lineas: filas, subtotalSinIva: suma(filas.map((f) => f.subtotalSinIva)), iva: suma(filas.map((f) => f.iva)),
+    descuento: suma(d), total: suma(filas.map((f) => f.total)),
+  };
+}
+
+/**
+ * Revisa los pagos contra el total (fn_pago_valido y fn_pagos_cuadran).
+ * @returns {{errores: Object<number,string>, falta: number, cambio: number}} falta = lo que aún no se paga; cambio = vuelto del efectivo
+ */
+export function revisarPagos(total, pagos, formas) {
+  const errores = {};
+  let cambio = 0;
+  pagos.forEach((p, i) => {
+    const forma = formas.find((f) => f.idFormaPago === Number(p.idFormaPago));
+    const monto = Number(p.monto);
+    if (!(monto > 0) || centavos(monto) !== monto) errores[i] = 'Escribe un monto mayor que cero, con dos decimales como máximo.';
+    else if (forma?.pideReferencia && !String(p.referencia ?? '').trim()) errores[i] = 'Escribe la referencia del voucher o la transferencia.';
+    else if (p.montoRecibido != null && p.montoRecibido !== '') {
+      if (forma?.codFormaPagoMh !== '01') errores[i] = 'Solo el efectivo lleva monto recibido.';
+      else if (Number(p.montoRecibido) < monto) errores[i] = 'El efectivo recibido no puede ser menor que el monto.';
+      else cambio = centavos(cambio + Number(p.montoRecibido) - monto);
+    }
+  });
+  const pagado = suma(pagos.map((p) => Number(p.monto) || 0));
+  const falta = centavos(total - pagado);
+  if (falta < 0 && pagos.length) errores[pagos.length - 1] ??= `Los pagos pasan del total por $${(-falta).toFixed(2)}.`;
+  return { errores, falta: Math.max(0, falta), cambio };
+}
+
+/**
+ * Revisa la venta antes de cobrar.
+ * @param {{tipoDte: string, cliente?: {nit?: string, nrc?: string}|null, lineas: object[], descuento?: number, motivoDescuento?: string, ivaPct?: number}} venta
+ * @returns {{campos: Object<string,string>}} clave → texto; vacío si todo está bien
+ */
+export function revisarVenta({ tipoDte, cliente, lineas, descuento = 0, motivoDescuento = '', ivaPct = 13 }) {
+  const campos = {};
+  if (!lineas.length) campos.lineas = 'Agrega al menos un servicio o producto.';
+  lineas.forEach((l, i) => {
+    if (!l.idEmpleado) campos[`empleado-${i}`] = l.idProducto ? 'Elige quién lo vendió' : 'Elige quién lo realizó';
+  });
+  if (tipoDte === '03' && !(cliente?.nit && cliente?.nrc)) campos.cliente = 'El crédito fiscal necesita un cliente con NIT y NRC.';
+  if (descuento > 0) {
+    if (!String(motivoDescuento ?? '').trim()) campos.motivoDescuento = 'Escribe el motivo del descuento.';
+    if (centavos(descuento) > suma(brutos(tipoDte, lineas, ivaPct))) campos.descuento = 'El descuento no puede ser mayor que la venta.';
+  }
+  return { campos };
+}

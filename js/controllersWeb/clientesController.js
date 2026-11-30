@@ -182,7 +182,9 @@ async function mostrarFicha(idCliente, aviso = '') {
       <button type="button" class="btn btn-primario h-11 w-full" disabled title="Disponible cuando se programe la Agenda">${icono('agenda')}Nueva cita</button>
       <div class="grid grid-cols-2 gap-3">
         <button type="button" class="btn btn-secundario" data-accion="editar">Editar ficha</button>
-        <button type="button" class="btn btn-secundario" disabled title="Disponible cuando se programe el Punto de venta">Nueva venta</button>
+        ${['ADMINISTRADOR', 'RECEPCIONISTA'].includes(sesion?.usuario.rol)
+          ? `<a class="btn btn-secundario" href="pos.html?idCliente=${c.idCliente}">Nueva venta</a>`
+          : '<button type="button" class="btn btn-secundario" disabled title="Cobran la administradora y recepción">Nueva venta</button>'}
       </div>
     </div>`;
   panelEl.cliente = c;
