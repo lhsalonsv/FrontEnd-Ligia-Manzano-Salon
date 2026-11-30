@@ -179,7 +179,9 @@ async function mostrarFicha(idCliente, aviso = '') {
         </li>`).join('')}</ul>` : '<p class="text-texto-secundario">Todavía no tiene visitas.</p>'}
     </div>
     <div class="mt-auto flex flex-col gap-3 border-t border-borde-default px-6 pt-4 pb-6 max-xl:mt-6">
-      <button type="button" class="btn btn-primario h-11 w-full" disabled title="Disponible cuando se programe la Agenda">${icono('agenda')}Nueva cita</button>
+      ${['ADMINISTRADOR', 'RECEPCIONISTA'].includes(sesion?.usuario.rol)
+        ? `<a class="btn btn-primario h-11 w-full" href="agenda.html?idCliente=${c.idCliente}">${icono('agenda')}Nueva cita</a>`
+        : `<button type="button" class="btn btn-primario h-11 w-full" disabled title="Agendan la administradora y recepción">${icono('agenda')}Nueva cita</button>`}
       <div class="grid grid-cols-2 gap-3">
         <button type="button" class="btn btn-secundario" data-accion="editar">Editar ficha</button>
         ${['ADMINISTRADOR', 'RECEPCIONISTA'].includes(sesion?.usuario.rol)

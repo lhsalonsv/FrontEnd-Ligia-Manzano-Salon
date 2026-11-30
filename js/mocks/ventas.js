@@ -8,6 +8,7 @@ import { CLIENTES_PRUEBA } from './clientes.js';
 import { PRODUCTOS_PRUEBA } from './inventario.js';
 import { calcularVenta, revisarPagos, revisarVenta } from '../utils/venta.js';
 import { centavos } from '../utils/calculos.js';
+import { atenderCitaPrueba } from './agenda.js';
 
 const CLAVE = 'lms.prueba-ventas';
 const IVA_PCT = 13;
@@ -125,6 +126,8 @@ export function cobrarPrueba(venta) {
     const { nombre, cantidad } = existencia(l.idProducto);
     if (l.cantidad > cantidad) throw new ErrorPrueba(409, `De ${nombre} solo quedan ${cantidad} unidades`, { codigo: 'STOCK_INSUFICIENTE' });
   }
+  // Antes de anotar nada: si la cita no se puede cobrar, falla (409) sin dejar la venta a medias
+  if (venta.idCita) atenderCitaPrueba(venta.idCita, estado.ultimaVenta + 1);
   const dte = dtePrueba(tipoDte, ++estado.correlativo);
   const idVenta = ++estado.ultimaVenta;
   estado.ventas.push({

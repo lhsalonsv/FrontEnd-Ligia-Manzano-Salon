@@ -5,6 +5,8 @@
  * Los cálculos están en utils/venta.js y la API en services/ventasService.js; aquí solo se arma la pantalla.
  *
  * URL: pos.html?idCliente=5 (abre la venta con ese cliente; lo usa Clientes → "Nueva venta")
+ *      pos.html?idCita=12   (carga la clienta, los servicios y las estilistas de la cita; lo usa Agenda → "Cobrar cita").
+ *      Al cobrar con idCita la API deja la cita ATENDIDA y ligada a la venta.
  */
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
@@ -17,6 +19,7 @@ import { listarServicios, listarEspecialidades } from '../services/serviciosServ
 import { listarProductos } from '../services/inventarioService.js';
 import { listarClientes, obtenerCliente } from '../services/clientesService.js';
 import { listarEmpleados } from '../services/empleadosService.js';
+import { obtenerCita } from '../services/agendaService.js';
 
 const sesion = montarLayout();
 const $ = (id) => document.getElementById(id);
@@ -40,7 +43,7 @@ const estado = {
   caja: null, mensaje: null, formas: [], ivaPct: 13,
   servicios: [], productos: [], especialidades: [], empleados: [],
   pestana: 'servicios', buscar: '',
-  tipoDte: '01', cliente: null, lineas: [], descuento: 0, motivo: '',
+  tipoDte: '01', cliente: null, lineas: [], descuento: 0, motivo: '', cita: null,
   metodo: 'efectivo', recibido: '', referencia: '', pagos: [], pagosVistos: false,
   cobrando: false, cobrada: null, uid: 0, peticionClientes: 0,
 };
@@ -220,17 +223,36 @@ function agregar(id) {
     if (previa.cantidad < previa.existencia) previa.cantidad += 1;
     previa.aviso = '';
   } else {
-    const opciones = opcionesEmpleado(servicio ? origen : null);
-    const anterior = estado.lineas.at(-1)?.idEmpleado;
-    const precio = servicio ? origen.precio : origen.precioVenta;
-    estado.lineas.push({
-      uid: ++estado.uid, tipo: servicio ? 'servicio' : 'producto', id, cantidad: 1, precio, base: precio, aviso: '',
-      nombre: servicio ? origen.nombreServicio : origen.nombreProducto, desde: servicio && origen.precioDesde, duracionMin: origen.duracionMin,
-      existencia: servicio ? null : origen.existencia, opciones,
-      idEmpleado: opciones.length === 1 ? opciones[0].id : (opciones.some((o) => o.id === anterior) ? anterior : ''),
-    });
+    estado.lineas.push(nuevaLinea(origen, servicio, estado.lineas.at(-1)?.idEmpleado));
   }
   refrescar();
+}
+
+/** Línea del ticket. Propone la empleada `sugerida` si puede hacerlo (la anterior del ticket, o la de la cita). */
+function nuevaLinea(origen, servicio, sugerida) {
+  const opciones = opcionesEmpleado(servicio ? origen : null);
+  const precio = servicio ? origen.precio : origen.precioVenta;
+  return {
+    uid: ++estado.uid, tipo: servicio ? 'servicio' : 'producto', id: servicio ? origen.idServicio : origen.idProducto, cantidad: 1, precio, base: precio, aviso: '',
+    nombre: servicio ? origen.nombreServicio : origen.nombreProducto, desde: servicio && origen.precioDesde, duracionMin: origen.duracionMin,
+    existencia: servicio ? null : origen.existencia, opciones,
+    idEmpleado: opciones.length === 1 ? opciones[0].id : (opciones.some((o) => o.id === sugerida) ? sugerida : ''),
+  };
+}
+
+/** Agenda → "Cobrar cita": arma el ticket con la clienta y los servicios de la cita, con el precio de hoy del catálogo. */
+async function cargarCita(idCita) {
+  const cita = await obtenerCita(idCita);
+  if (cita.idVenta || !['AGENDADA', 'EN_CURSO'].includes(cita.estado)) {
+    estado.mensajeVenta = cita.idVenta ? 'Esa cita ya está cobrada.' : 'Esa cita ya no se puede cobrar (está cancelada o no se presentó).';
+    return;
+  }
+  estado.cita = cita;
+  estado.cliente = await obtenerCliente(cita.cliente.idCliente).catch(() => null);
+  for (const s of cita.servicios) {
+    const origen = estado.servicios.find((x) => x.idServicio === s.idServicio);
+    if (origen) estado.lineas.push(nuevaLinea(origen, true, s.idEmpleado));
+  }
 }
 
 // --- Ticket ----------------------------------------------------------------------
@@ -271,7 +293,7 @@ function pintarCliente() {
 function pintarLineas() {
   const c = calc();
   const ccf = estado.tipoDte === '03';
-  $('t-nota').textContent = estado.lineas.length ? '' : 'Toca un servicio o producto para agregarlo';
+  $('t-nota').textContent = estado.cita ? `Cita de las ${horaDe(estado.cita.inicio)}` : (estado.lineas.length ? '' : 'Toca un servicio o producto para agregarlo');
   $('t-lineas').innerHTML = estado.lineas.map((l, i) => {
     const unidad = ccf ? `${dinero(sinIva(l.precio, estado.ivaPct))} c/u sin IVA` : `${dinero(l.precio)} c/u`;
     const tipo = l.tipo === 'servicio'
@@ -429,7 +451,7 @@ async function cobrar() {
   const { c, pagos, listo } = estadoCobro();
   if (!listo) return;
   const venta = {
-    tipoDte: estado.tipoDte, idCliente: estado.cliente?.idCliente ?? null,
+    tipoDte: estado.tipoDte, idCliente: estado.cliente?.idCliente ?? null, idCita: estado.cita?.idCita ?? null,
     descuento: c.descuento, motivoDescuento: c.descuento ? estado.motivo.trim() : null,
     detalle: estado.lineas.map((l) => ({ [l.tipo === 'servicio' ? 'idServicio' : 'idProducto']: l.id, cantidad: l.cantidad, precioUnitario: l.precio, idEmpleado: l.idEmpleado })),
     pagos: pagos.map((p) => ({
@@ -499,7 +521,8 @@ function pintarCobrada() {
 }
 
 async function nuevaVenta() {
-  Object.assign(estado, { tipoDte: '01', cliente: null, lineas: [], descuento: 0, motivo: '', metodo: 'efectivo', recibido: '', referencia: '', pagos: [], pagosVistos: false, cobrada: null, buscar: '' });
+  if (estado.cita) history.replaceState(null, '', 'pos.html'); // que recargar no vuelva a cargar la cita cobrada
+  Object.assign(estado, { tipoDte: '01', cliente: null, cita: null, lineas: [], descuento: 0, motivo: '', metodo: 'efectivo', recibido: '', referencia: '', pagos: [], pagosVistos: false, cobrada: null, buscar: '' });
   try { estado.productos = await todosProductos(); } catch { /* sigue con las existencias de antes */ }
   pintarVenta(); // conserva la caja
 }
@@ -763,9 +786,13 @@ async function iniciar() {
   principal.innerHTML = '<p class="p-8 text-texto-secundario" role="status">Cargando el punto de venta…</p>';
   try {
     await cargar();
-    const idCliente = Number(new URLSearchParams(location.search).get('idCliente'));
-    if (idCliente) estado.cliente = await obtenerCliente(idCliente).catch(() => null);
+    const url = new URLSearchParams(location.search);
+    const idCita = Number(url.get('idCita'));
+    const idCliente = Number(url.get('idCliente'));
+    if (idCita) await cargarCita(idCita);
+    else if (idCliente) estado.cliente = await obtenerCliente(idCliente).catch(() => null);
     pintar();
+    if (estado.mensajeVenta && $('aviso-api')) $('aviso-api').innerHTML = aviso('aviso-aviso', 'advertencia', estado.mensajeVenta);
   } catch (error) {
     principal.innerHTML = `<div class="p-4 sm:px-8 sm:py-6">${aviso('aviso-error', 'alerta', error.message)}</div>`;
   }

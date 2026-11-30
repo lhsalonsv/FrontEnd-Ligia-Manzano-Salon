@@ -1105,7 +1105,7 @@ El registro completo: lo de la lista más `datosAntes`, `datosDespues` (JSON de 
 
 ## Punto de venta (`tb_cajas`, `tb_ventas`, `tb_detalle_ventas`, `tb_pagos`, `tb_comisiones`, `tb_movimientos_inventario`, `tb_dtes`)
 
-Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobra; los demás, 403). Interruptor del frontend: `DATOS_PRUEBA.ventas`. Fuera por ahora: cobrar una cita (Agenda), anular una venta, nota de crédito, imprimir y enviar la factura (Facturación).
+Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobra; los demás, 403). Interruptor del frontend: `DATOS_PRUEBA.ventas`. Fuera por ahora: anular una venta, nota de crédito, imprimir y enviar la factura (Facturación).
 
 ### `GET /api/cajas/actual`
 ```json
@@ -1128,7 +1128,7 @@ Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobr
 ### `POST /api/ventas`
 ```json
 {
-  "tipoDte": "01", "idCliente": null, "descuento": 5.00, "motivoDescuento": "Clienta frecuente",
+  "tipoDte": "01", "idCliente": null, "idCita": null, "descuento": 5.00, "motivoDescuento": "Clienta frecuente",
   "detalle": [
     { "idServicio": 3, "cantidad": 1, "precioUnitario": 35.00, "idEmpleado": 2 },
     { "idProducto": 7, "cantidad": 2, "precioUnitario": 12.50, "idEmpleado": 4 }
@@ -1143,6 +1143,7 @@ Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobr
 |---|---|
 | `tipoDte` | `01` factura o `03` crédito fiscal. **`03` exige `idCliente` con NIT y NRC** (el check de `tb_dtes` pide `receptor_nrc`) |
 | `idCliente` | opcional en factura (consumidor final) |
+| `idCita` | opcional: la cita que se cobra (Agenda → "Cobrar cita", `pos.html?idCita=`). Tiene que estar `AGENDADA` o `EN_CURSO` y sin venta; si no, 409 `ESTADO_INVALIDO`, y 409 `CITA_COBRADA` si ya tiene una (`tb_ventas.id_cita` es UNIQUE). Las líneas no tienen que ser iguales a los servicios de la cita: en el salón se agregan o se quitan cosas |
 | `detalle` | al menos una línea; cada una con `idServicio` **o** `idProducto` activos. `precioUnitario` **con IVA**: el del catálogo o, en un servicio con precio "desde", uno mayor (nunca menor). `idEmpleado` obligatorio: quien realizó el servicio o vendió el producto (de ahí sale su comisión) |
 | `descuento` · `motivoDescuento` | uno por venta, en dólares (en crédito fiscal, sin IVA); con descuento, el motivo es obligatorio (hasta 100) |
 | `pagos` | suman exactamente el total (trigger `tg_pagos_cuadran`). `referencia` obligatoria si la forma la pide; `montoRecibido` solo en efectivo y ≥ `monto` (`tg_pago_valido`); `cambio` = recibido − monto |
@@ -1157,7 +1158,8 @@ Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobr
 2. Productos: sale de los lotes por PEPS (`SELECT … FOR UPDATE`, `SALIDA_VENTA` en el kardex, `costo_peps` en la línea; MODELO_DATOS.md → "PEPS en el modelo"). Sin existencia: **409 `STOCK_INSUFICIENTE`** con "De <producto> solo quedan N unidades" y nada se guarda.
 3. Comisiones: servicio = `COMISION_SERVICIO_PCT` sobre el subtotal sin IVA de la línea; producto = `comision_fija` del producto × cantidad (`tb_comisiones`, motivo `VENTA`).
 4. Emite el DTE (correlativo con bloqueo, firma, transmisión; MODELO_DTE.md). Si Hacienda no responde, queda en contingencia: la venta igual se cobra.
-5. Bitácora: `VENTA` · `CREAR`; `DTE` · `EMITIR`.
+5. Con `idCita`: guarda `tb_ventas.id_cita` y pone la cita en `ATENDIDA`, en la misma transacción.
+6. Bitácora: `VENTA` · `CREAR`; `DTE` · `EMITIR`.
 
 **201:**
 ```json
@@ -1165,7 +1167,77 @@ Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobr
   "dte": { "tipoDte": "01", "numeroControl": "DTE-01-M001P001-000000000000158", "codigoGeneracion": "8F2C…", "estado": "PROCESADO",
            "selloRecibido": "2026B5C8…", "fecEmi": "2026-11-29", "horEmi": "10:42:15" } }
 ```
-Errores: 400 con `campos` (`lineas`, `empleado-<i>`, `cliente`, `descuento`, `motivoDescuento`, `pago-<i>` por cada pago con error, `pagos` si no suman el total; `<i>` = posición en el arreglo, desde 0); 409 `CAJA_CERRADA`; 409 `STOCK_INSUFICIENTE`.
+Errores: 400 con `campos` (`lineas`, `empleado-<i>`, `cliente`, `descuento`, `motivoDescuento`, `pago-<i>` por cada pago con error, `pagos` si no suman el total; `<i>` = posición en el arreglo, desde 0); 409 `CAJA_CERRADA`; 409 `STOCK_INSUFICIENTE`; 409 `CITA_COBRADA` · `ESTADO_INVALIDO` (con `idCita`).
+
+## Agenda (`tb_citas`, `tb_cita_servicios`, vista `v_citas`, `tb_horarios`, `tb_horarios_empleado`)
+
+Pantalla `agenda.html` (vista por día; `?fecha=2026-11-30`, `?idCliente=5` abre "Nueva cita" con esa clienta, lo usa Clientes). Roles: **Administradora y Recepción** todo; **Auditor** solo `GET`; los demás, 403. Interruptor del frontend: `DATOS_PRUEBA.agenda`. Cálculos y validaciones del frontend: `js/utils/agenda.js` (el backend repite las reglas y es el que vale).
+
+Horas: instantes ISO con la zona de El Salvador (`2026-11-30T09:00:00-06:00`). Fuera por ahora: vista de semana o mes, bloqueos (almuerzo, permisos: no tienen tabla), recordatorios por WhatsApp.
+
+### `GET /api/agenda?fecha=2026-11-30`
+Todo lo del día en una llamada:
+```json
+{
+  "fecha": "2026-11-30",
+  "horario": { "abierto": true, "horaAbre": "08:00", "horaCierra": "18:00" },
+  "estilistas": [
+    { "idEmpleado": 1, "nombre": "Karla Méndez", "especialidades": [1, 2, 3],
+      "bloques": [ { "horaInicio": "08:00", "horaFin": "12:00" }, { "horaInicio": "13:00", "horaFin": "17:00" } ] }
+  ],
+  "citas": [
+    { "idCita": 318, "estado": "AGENDADA", "notas": null, "idVenta": null,
+      "cliente": { "idCliente": 1, "nombre": "Carmen", "apellido": "Aguilar", "telefono": "7000-0012", "alergias": "Sensible al amoníaco." },
+      "inicio": "2026-11-30T09:00:00-06:00", "fin": "2026-11-30T11:00:00-06:00",
+      "servicios": [
+        { "idCitaServicio": 501, "idServicio": 7, "nombreServicio": "Tinte de raíz", "precio": 45.00, "idEmpleado": 1, "empleado": "Karla Méndez",
+          "inicio": "2026-11-30T09:00:00-06:00", "fin": "2026-11-30T10:30:00-06:00" },
+        { "idCitaServicio": 502, "idServicio": 12, "nombreServicio": "Manicure", "precio": 10.00, "idEmpleado": null, "empleado": null,
+          "inicio": "2026-11-30T10:30:00-06:00", "fin": "2026-11-30T11:15:00-06:00" }
+      ] }
+  ]
+}
+```
+- `horario`: la fila de `tb_horarios` de ese día de la semana (`abierto: false` y horas `null` si cierra).
+- `estilistas`: empleadas activas (sin `fecha_baja`) con bloques en `tb_horarios_empleado` ese día; `especialidades` = sus `id_especialidad`. Orden por nombre.
+- `citas`: todas las del día, **también las canceladas** (la pantalla las cuenta aparte). `inicio`/`fin` = `v_citas`. `idVenta` = la venta que la cobró. `precio` = el del catálogo hoy (informativo: el cobro usa el del POS).
+
+### `GET /api/citas/{id}`
+Una cita con la misma forma que en `citas` de arriba. La usa el POS para "Cobrar cita". 404 si no existe.
+
+### `POST /api/citas`
+```json
+{ "idCliente": 1, "notas": "Trae foto del color",
+  "servicios": [
+    { "idServicio": 7, "idEmpleado": 1, "inicio": "2026-11-30T09:00:00-06:00", "fin": "2026-11-30T10:30:00-06:00" },
+    { "idServicio": 12, "idEmpleado": null, "inicio": "2026-11-30T10:30:00-06:00", "fin": "2026-11-30T11:15:00-06:00" }
+  ] }
+```
+→ **201** con la cita. `fin` lo calcula el frontend con la duración que escribió la recepcionista (la del catálogo solo se sugiere).
+
+| Campo | Regla (clave de `campos` en el 400) |
+|---|---|
+| `idCliente` | obligatorio, cliente activo (`cliente`) |
+| `servicios` | al menos uno (`servicios`); cada uno con `idServicio` activo (`servicio-<i>`) |
+| `inicio` · `fin` | mismo día; dentro del horario del salón de ese día (`inicio-<i>`); duración de 5 a 600 minutos (`duracion-<i>`) |
+| `idEmpleado` | opcional (`null` = "sin asignar"). Si viene: activa, con la especialidad del servicio y con un bloque de `tb_horarios_empleado` que cubra todo el tramo (`empleado-<i>`) |
+| `notas` | opcional, hasta 300 |
+
+Choques: si una estilista ya tiene otro servicio activo que se cruza (el `exclude using gist` de `tb_cita_servicios` lo impide igual), **409 `HORARIO_OCUPADO`** con `campos: { "empleado-<i>": "Karla ya tiene a Carmen Aguilar de 9:00 a 10:30." }`. Dos servicios de la misma cita con la misma estilista tampoco se pueden cruzar. Los tramos que solo se tocan (uno termina 10:30 y el otro empieza 10:30) no chocan. Bitácora: `AGENDA` · `CREAR`.
+
+### `PUT /api/citas/{id}`
+Reprogramar: el mismo cuerpo que el POST (reemplaza los servicios de la cita; la clienta puede cambiar). Solo si está `AGENDADA` (409 `ESTADO_INVALIDO` si no). Mismos 400 y 409; el choque no cuenta los servicios de la misma cita. Bitácora: `AGENDA` · `MOVER` (con `datosAntes`/`datosDespues` de los tramos).
+
+### `PATCH /api/citas/{id}/estado`
+`{ "estado": "EN_CURSO" }` → **200** con la cita.
+
+| De | A | En pantalla |
+|---|---|---|
+| `AGENDADA` | `EN_CURSO` | "Llegó" |
+| `AGENDADA` | `NO_VINO` | "No se presentó" (el horario **sigue** ocupado) |
+| `AGENDADA` · `EN_CURSO` | `CANCELADA` | "Cancelar" (el trigger `tg_cita_estado` pone `activo = false` y libera el horario) |
+
+`ATENDIDA` no se pone aquí: la pone el cobro (`POST /api/ventas` con `idCita`). Otra transición: 409 `ESTADO_INVALIDO`. Bitácora: `AGENDA` · `EDITAR` (`CANCELAR` si cancela).
 
 ## Siguientes endpoints
 
