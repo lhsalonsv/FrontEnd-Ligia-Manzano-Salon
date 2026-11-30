@@ -49,7 +49,7 @@ export async function cambiarActivoProveedor(idProveedor, activo) {
 
 /** La última cuenta contable que se usó en un gasto con este proveedor, para proponerla. @returns {Promise<{codigoCuenta: string|null}>} */
 export async function ultimaCuentaProveedor(idProveedor) {
-  if (DATOS_PRUEBA.compras) return { codigoCuenta: ultimaCuenta(comprasDe(Number(idProveedor))) };
+  if (DATOS_PRUEBA.contabilizacion) return { codigoCuenta: ultimaCuenta(comprasDe(Number(idProveedor))) };
   return authFetch(`/proveedores/${idProveedor}/ultima-cuenta`);
 }
 
@@ -72,7 +72,7 @@ export async function obtenerCompra(idCompra) {
  * 409 si la compra ya está contabilizada o anulada.
  */
 export async function asignarCuentasCompra(idCompra, datos) {
-  if (DATOS_PRUEBA.compras) return asignarCuentasPrueba(idCompra, datos);
+  if (DATOS_PRUEBA.contabilizacion) return asignarCuentasPrueba(idCompra, datos);
   return authFetch(`/compras/${idCompra}/cuentas`, { method: 'PATCH', cuerpo: datos });
 }
 

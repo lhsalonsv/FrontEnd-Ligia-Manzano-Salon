@@ -17,19 +17,19 @@ import { liquidacionesIniciales, revisarLiquidacion, revisarEditable, nombreCuen
 const BASE = '/liquidaciones-tarjeta';
 
 export async function listarLiquidaciones(desde, hasta) {
-  if (DATOS_PRUEBA.liquidaciones) return listarPrueba(desde, hasta);
+  if (DATOS_PRUEBA.contabilizacion) return listarPrueba(desde, hasta);
   return authFetch(`${BASE}?${new URLSearchParams({ desde, hasta })}`);
 }
 
 export async function guardarLiquidacion(datos, idLiquidacion = null) {
-  if (DATOS_PRUEBA.liquidaciones) return guardarPrueba(datos, idLiquidacion);
+  if (DATOS_PRUEBA.contabilizacion) return guardarPrueba(datos, idLiquidacion);
   return idLiquidacion
     ? authFetch(`${BASE}/${idLiquidacion}`, { method: 'PUT', cuerpo: datos })
     : authFetch(BASE, { method: 'POST', cuerpo: datos });
 }
 
 export async function borrarLiquidacion(idLiquidacion) {
-  if (DATOS_PRUEBA.liquidaciones) return borrarPrueba(idLiquidacion);
+  if (DATOS_PRUEBA.contabilizacion) return borrarPrueba(idLiquidacion);
   return authFetch(`${BASE}/${idLiquidacion}`, { method: 'DELETE' });
 }
 

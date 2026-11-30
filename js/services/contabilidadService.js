@@ -34,6 +34,8 @@ export const TAMANO_PAGINA = 50;
 
 const BASE = '/contabilidad';
 const D = () => DATOS_PRUEBA.contabilidad;
+/** Fase 3 (contabilizar e impuestos del mes): interruptor aparte. Su mock crea los borradores en los datos de prueba de contabilidad. */
+const F3 = () => DATOS_PRUEBA.contabilizacion;
 
 export const listarCuentas = () => (D() ? prueba((p) => p.cuentas) : authFetch(`${BASE}/cuentas`));
 export const crearCuenta = (datos) => (D() ? prueba((p) => crearCuentaPrueba(p, datos)) : authFetch(`${BASE}/cuentas`, { method: 'POST', cuerpo: datos }));
@@ -104,16 +106,16 @@ export const obtenerDiario = ({ desde, hasta, tipo = '' }) => (D()
  * (monto: + Debe, − Haber; codigoCuenta null con `falta` = qué falta configurar; `grupo` = una partida).
  * @param {{desde:string, hasta:string}} rango
  */
-export const vistaContabilizar = (origen, { desde, hasta }) => (D()
+export const vistaContabilizar = (origen, { desde, hasta }) => (F3()
   ? prueba((p) => reglaPrueba(() => ({ lineas: vistaContabilizarPrueba(p, origen, desde, hasta) })))
   : authFetch(`${BASE}/contabilizar/${origen}?${new URLSearchParams({ desde, hasta })}`));
 /** Crea los borradores del rango. 409 con el texto de la base si falta una cuenta. @returns {Promise<{ids:number[]}>} */
-export const contabilizar = (origen, { desde, hasta }) => (D()
+export const contabilizar = (origen, { desde, hasta }) => (F3()
   ? prueba((p) => reglaPrueba(() => ({ ids: contabilizarPrueba(p, origen, desde, hasta, usuarioPrueba()) })))
   : authFetch(`${BASE}/contabilizar/${origen}`, { method: 'POST', cuerpo: { desde, hasta } }));
 /** Borrador de la liquidación de IVA y el pago a cuenta del mes. 409 si el mes ya tiene una vigente. @returns {Promise<{idPartida:number}>} */
 export async function generarImpuestosMes(anio, mes) {
-  if (!D()) return authFetch(`${BASE}/impuestos/${anio}/${mes}`, { method: 'POST' });
+  if (!F3()) return authFetch(`${BASE}/impuestos/${anio}/${mes}`, { method: 'POST' });
   const resumen = await resumenF07(`${anio}-${String(mes).padStart(2, '0')}`);
   return prueba((p) => reglaPrueba(() => ({ idPartida: generarImpuestosMesPrueba(p, Number(anio), Number(mes), resumen, usuarioPrueba()) })));
 }

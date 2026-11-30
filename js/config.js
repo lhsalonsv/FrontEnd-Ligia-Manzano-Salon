@@ -31,7 +31,10 @@ export const DATOS_PRUEBA = {
   registroInventario: true,
   inventarioFisico: true,
   contabilidad: true,
-  liquidaciones: true,
+  // Fase 3 de contabilidad (migración 1.10): Contabilizar, impuestos del mes, resumen del F-07, liquidaciones de tarjeta,
+  // última cuenta del proveedor y PATCH de cuentas de una compra. Aparte de `contabilidad`, `librosIva` y `compras`
+  // para poder probar esos módulos con la API mientras la fase 3 sigue en datos de prueba.
+  contabilizacion: true,
 };
 
 /** Minutos sin uso antes de cerrar la sesión (lo dice la pantalla de login). */

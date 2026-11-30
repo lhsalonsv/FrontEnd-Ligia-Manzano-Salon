@@ -27,7 +27,7 @@ export async function obtenerLibros(periodo) {
  * @param {string} periodo 'AAAA-MM'
  */
 export async function resumenF07(periodo) {
-  if (!DATOS_PRUEBA.librosIva) return authFetch(`/libros-iva/${encodeURIComponent(periodo)}/resumen-f07`);
+  if (!DATOS_PRUEBA.contabilizacion) return authFetch(`/libros-iva/${encodeURIComponent(periodo)}/resumen-f07`);
   const { ventasContribuyentes: vc, consumidorFinal: cf, compras } = await librosPrueba(periodo);
   const suma = (filas, f) => centavos(filas.reduce((s, x) => s + f(x), 0));
   const ingresosBrutos = centavos(
