@@ -1,0 +1,74 @@
+/**
+ * facturacionService.js — Ligia Manzano Salón
+ * Documentos tributarios (facturas, créditos fiscales y notas de crédito).
+ *
+ *   GET   /api/dtes?fecha=AAAA-MM-DD | ?buscar=texto → { fecha, documentos, hacienda, contingencia, rechazados }
+ *   GET   /api/dtes/{id}                              → Detalle
+ *   POST  /api/dtes/{id}/invalidar     { tipoAnulacion, motivo, solicitante, idClienteReemplazo, reembolsos } → Detalle (ADMINISTRADOR)
+ *   POST  /api/dtes/{id}/nota-credito  { motivo, lineas: [{ idDetalleVenta, cantidad }], reembolso } → 201 Detalle de la nota (ADMINISTRADOR)
+ *   POST  /api/dtes/{id}/correo        { correo | null } → { correoEnviadoEn, correo }
+ *   POST  /api/dtes/{id}/reenviar      { receptor | null } → Detalle (solo RECHAZADO)
+ *   POST  /api/contingencia/reintentar → { hacienda, contingencia }
+ *         (400 con campos; 409 FUERA_DE_PLAZO, TIENE_NC, ESTADO_INVALIDO, CAJA_CERRADA, RECHAZADO_MH; 503 HACIENDA_SIN_RESPUESTA)
+ */
+import { DATOS_PRUEBA } from '../config.js';
+import { authFetch, ApiError } from '../utils/authFetch.js';
+import { obtenerSesion } from '../utils/session.js';
+import { ErrorPrueba } from '../mocks/ventas.js';
+import {
+  listarDtesPrueba, detalleDtePrueba, invalidarPrueba, notaCreditoPrueba, correoPrueba, reenviarPrueba, reintentarPrueba,
+} from '../mocks/facturacion.js';
+
+const esperar = () => new Promise((r) => setTimeout(r, 250));
+
+/** Corre la función de prueba y convierte sus errores en ApiError, como haría authFetch. */
+async function prueba(fn) {
+  await esperar();
+  try {
+    return fn();
+  } catch (e) {
+    if (e instanceof ErrorPrueba) throw new ApiError(e.estado, e.message, e.detalle);
+    throw e;
+  }
+}
+
+const usuario = () => obtenerSesion()?.usuario ?? null;
+
+/** Sin `fecha` ni `buscar` trae los de hoy; con `buscar` (3 letras o más) busca en todos los días. */
+export async function listarDtes({ fecha, buscar } = {}) {
+  if (DATOS_PRUEBA.facturacion) return prueba(() => listarDtesPrueba({ fecha, buscar }));
+  const q = new URLSearchParams(buscar ? { buscar } : fecha ? { fecha } : {});
+  return authFetch(`/dtes${q.size ? `?${q}` : ''}`);
+}
+
+export async function obtenerDte(idDte) {
+  if (DATOS_PRUEBA.facturacion) return prueba(() => detalleDtePrueba(idDte, usuario()));
+  return authFetch(`/dtes/${idDte}`);
+}
+
+export async function invalidarDte(idDte, cuerpo) {
+  if (DATOS_PRUEBA.facturacion) return prueba(() => invalidarPrueba(idDte, cuerpo, usuario()));
+  return authFetch(`/dtes/${idDte}/invalidar`, { method: 'POST', cuerpo });
+}
+
+export async function emitirNotaCredito(idDte, cuerpo) {
+  if (DATOS_PRUEBA.facturacion) return prueba(() => notaCreditoPrueba(idDte, cuerpo, usuario()));
+  return authFetch(`/dtes/${idDte}/nota-credito`, { method: 'POST', cuerpo });
+}
+
+/** correo null = el del receptor. */
+export async function enviarCorreoDte(idDte, correo = null) {
+  if (DATOS_PRUEBA.facturacion) return prueba(() => correoPrueba(idDte, correo));
+  return authFetch(`/dtes/${idDte}/correo`, { method: 'POST', cuerpo: { correo } });
+}
+
+/** receptor: null (se reenvía igual) o { nombre, tipoDocumento, numDocumento, correo }. */
+export async function reenviarDte(idDte, receptor = null) {
+  if (DATOS_PRUEBA.facturacion) return prueba(() => reenviarPrueba(idDte, receptor, usuario()));
+  return authFetch(`/dtes/${idDte}/reenviar`, { method: 'POST', cuerpo: { receptor } });
+}
+
+export async function reintentarContingencia() {
+  if (DATOS_PRUEBA.facturacion) return prueba(() => reintentarPrueba());
+  return authFetch('/contingencia/reintentar', { method: 'POST' });
+}

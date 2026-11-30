@@ -46,6 +46,8 @@ export const DATOS_PRUEBA = {
   reportes: true,
   // Agenda del salón: citas, estados y cobro de la cita (GET /api/agenda, /api/citas).
   agenda: true,
+  // Facturación: documentos del día, anular, nota de crédito, correo, contingencia (GET /api/dtes, POST /api/dtes/{id}/…).
+  facturacion: true,
   // Fase 3 de contabilidad (migración 1.10): Contabilizar, impuestos del mes, resumen del F-07, liquidaciones de tarjeta,
   // última cuenta del proveedor y PATCH de cuentas de una compra. Aparte de `contabilidad`, `librosIva` y `compras`
   // para poder probar esos módulos con la API mientras la fase 3 sigue en datos de prueba.

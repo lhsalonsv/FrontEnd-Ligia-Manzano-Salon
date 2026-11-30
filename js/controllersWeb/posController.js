@@ -20,6 +20,7 @@ import { listarProductos } from '../services/inventarioService.js';
 import { listarClientes, obtenerCliente } from '../services/clientesService.js';
 import { listarEmpleados } from '../services/empleadosService.js';
 import { obtenerCita } from '../services/agendaService.js';
+import { NOMBRE_DTE, ESTADO_DTE } from '../utils/dte.js';
 
 const sesion = montarLayout();
 const $ = (id) => document.getElementById(id);
@@ -31,8 +32,6 @@ const ROLES = ['ADMINISTRADOR', 'RECEPCIONISTA'];
 
 /** [clave, texto, código de Hacienda de la forma de pago]. Mixto no es una forma: es una lista de pagos. */
 const METODOS = [['efectivo', 'Efectivo', '01'], ['debito', 'Débito', '02'], ['credito', 'Crédito', '03'], ['transferencia', 'Transferencia', '05'], ['mixto', 'Mixto', null]];
-const NOMBRE_DTE = { '01': 'Factura', '03': 'Crédito fiscal' };
-const ESTADO_DTE = { PROCESADO: 'Aceptado por Hacienda' };
 const VACIO = { lineas: [], subtotalSinIva: 0, iva: 0, descuento: 0, total: 0 };
 
 const ENLACE = 'cursor-pointer text-sm font-semibold underline decoration-borde-fuerte underline-offset-2 disabled:cursor-not-allowed disabled:text-texto-deshabilitado';
@@ -515,7 +514,8 @@ function pintarCobrada() {
         ${fila('Estado en Hacienda', escapar(ESTADO_DTE[d.estado] ?? d.estado ?? '—'))}
         ${d.fecEmi ? fila('Emitido', escapar(fechaHora(`${d.fecEmi}T${d.horEmi ?? '00:00:00'}`))) : ''}
       </ul>
-      <button type="button" class="btn btn-primario btn-grande mt-auto w-full" data-accion="nueva-venta" id="btn-nueva-venta">Nueva venta</button>
+      ${d.idDte ? `<div class="mt-auto grid grid-cols-2 gap-3"><a class="btn btn-secundario" href="dte-imprimir.html?id=${encodeURIComponent(d.idDte)}" target="_blank" rel="noopener">Imprimir ${escapar((NOMBRE_DTE[r.tipoDte ?? d.tipoDte] ?? 'documento').toLowerCase())}</a><a class="btn btn-secundario" href="facturacion.html?id=${encodeURIComponent(d.idDte)}">Ver en Facturación</a></div>` : ''}
+      <button type="button" class="btn btn-primario btn-grande ${d.idDte ? '' : 'mt-auto '}w-full" data-accion="nueva-venta" id="btn-nueva-venta">Nueva venta</button>
     </div>`;
   $('btn-nueva-venta').focus();
 }

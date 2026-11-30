@@ -1080,7 +1080,7 @@ Quién la ve: por ahora **Administrador y Auditor** (borrador de la matriz de ro
 |---|---|
 | `SESION` | `ENTRAR`, `SALIR`, `CAMBIAR_CONTRASENA` |
 | `SEGURIDAD` | `CONTRASENA_INCORRECTA`, `CUENTA_BLOQUEADA` |
-| `VENTAS` · `ANULACIONES` · `HACIENDA` · `CAJA` | `COBRAR` · `ANULAR`, `NOTA_CREDITO` · `ACEPTADO`, `RECHAZADO`, `CONTINGENCIA` · `ABRIR`, `CERRAR` |
+| `VENTAS` · `ANULACIONES` · `HACIENDA` · `CAJA` | `COBRAR` · `ANULAR`, `NOTA_CREDITO` · `ACEPTADO`, `RECHAZADO`, `CONTINGENCIA`, `REENVIAR` · `ABRIR`, `CERRAR` |
 | `AGENDA` · `CLIENTES` · `SERVICIOS` · `EMPLEADOS` | `CREAR`, `EDITAR`, `MOVER`, `CANCELAR`, `DAR_DE_BAJA` |
 | `INVENTARIO` · `COMPRAS` | `CREAR`, `EDITAR`, `AJUSTAR`, `REGISTRAR` |
 | `CONTABILIDAD` | `CREAR`, `EDITAR`, `BORRAR`, `APLICAR`, `ANULAR` (partidas) · `CERRAR_MES`, `REABRIR_MES` · `GENERAR_CIERRE`, `CERRAR_EJERCICIO` · `CONTABILIZAR`, `GENERAR_IMPUESTOS` (migración 1.10) |
@@ -1164,7 +1164,7 @@ Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobr
 **201:**
 ```json
 { "idVenta": 158, "tipoDte": "01", "subtotalSinIva": 44.25, "iva": 5.75, "descuento": 5.00, "total": 55.00, "cambio": 5.00,
-  "dte": { "tipoDte": "01", "numeroControl": "DTE-01-M001P001-000000000000158", "codigoGeneracion": "8F2C…", "estado": "PROCESADO",
+  "dte": { "idDte": 158, "tipoDte": "01", "numeroControl": "DTE-01-M001P001-000000000000158", "codigoGeneracion": "8F2C…", "estado": "PROCESADO",
            "selloRecibido": "2026B5C8…", "fecEmi": "2026-11-29", "horEmi": "10:42:15" } }
 ```
 Errores: 400 con `campos` (`lineas`, `empleado-<i>`, `cliente`, `descuento`, `motivoDescuento`, `pago-<i>` por cada pago con error, `pagos` si no suman el total; `<i>` = posición en el arreglo, desde 0); 409 `CAJA_CERRADA`; 409 `STOCK_INSUFICIENTE`; 409 `CITA_COBRADA` · `ESTADO_INVALIDO` (con `idCita`).
@@ -1274,6 +1274,129 @@ Todo el resumen en una llamada (fechas en hora de El Salvador, `hasta` incluido)
 | `masVendidos` | top 5 por monto; `veces` = Σ `cantidad` |
 
 Errores: 400 con `campos.desde` / `campos.hasta` (fecha inválida, `desde` después de `hasta`, más de 366 días). Montos con 2 decimales.
+
+## Facturación (`tb_dtes`, `tb_dtes_invalidaciones`, `tb_contingencias`, `tb_nc_detalle`, `tb_reembolsos`, `tb_dtes_transmisiones`)
+
+Pantallas `facturacion.html` (`?fecha=2026-12-12`, `?id=412` abre el detalle, `?buscar=`) y `dte-imprimir.html?id=412` (la hoja impresa con el QR). Interruptor del frontend: `DATOS_PRUEBA.facturacion`. Cálculos y validaciones del frontend: `js/utils/dte.js` (el backend repite las reglas y es el que vale). Reglas de Hacienda y columnas: `MODELO_DTE.md`.
+
+**Roles:** los cuatro hacen `GET`. **Administradora:** todo. **Recepción:** reenvía el correo, corrige y reenvía un rechazado y reintenta la contingencia. **Contador y Auditor:** solo consultan, imprimen y descargan el JSON. Anular y emitir notas de crédito: solo la Administradora (403 a los demás).
+
+**Lo que hace el backend solo, sin pantalla:** transmitir, reintentar cuando Hacienda no responde, mandar el evento de contingencia y el lote, y mandar el correo con el PDF y el JSON al emitir. El PDF del correo lleva los mismos campos que la hoja impresa del frontend (`js/controllersWeb/dteImprimirController.js`).
+
+### `GET /api/dtes?fecha=2026-12-12` · `GET /api/dtes?buscar=aguilar`
+Con `fecha`: los documentos de ese día (por `fec_emi`), más reciente primero. Con `buscar` (3 letras o más): nombre del receptor, número de control o código de generación, de cualquier día, máximo 50, más reciente primero; `fecha` va `null`.
+```json
+{
+  "fecha": "2026-12-12",
+  "documentos": [
+    { "idDte": 412, "tipoDte": "01", "numeroControl": "DTE-01-M001P001-000000000000412", "codigoGeneracion": "7C3E9A21-4B8D-4F6A-9E2C-1D5B8A0F3E64",
+      "estado": "PROCESADO", "fecEmi": "2026-12-12", "horEmi": "14:04:10", "receptorNombre": "Carmen Aguilar", "totalPagar": 91.00,
+      "idVenta": 158, "idDteRelacionado": null }
+  ],
+  "hacienda": { "enLinea": false, "ultimoIntento": "2026-12-12T14:08:00-06:00", "proximoIntento": "2026-12-12T14:12:00-06:00" },
+  "contingencia": { "inicio": "2026-12-12T13:20:00-06:00", "fin": null, "tipoContingencia": 1, "motivo": null, "documentos": 3, "total": 144.00,
+                    "eventoRecibido": null, "venceEvento": null, "venceLote": null },
+  "rechazados": [
+    { "idDte": 409, "…": "lo mismo que en documentos", "descripcionMsg": "El correo del receptor no tiene un formato válido",
+      "observaciones": ["receptor.correo: formato inválido"], "rechazadoEn": "2026-12-12T13:31:40-06:00", "corregirHasta": "2026-12-13T13:31:40-06:00" }
+  ]
+}
+```
+| Campo | De dónde sale |
+|---|---|
+| `estado` | `tb_dtes.estado`: `PENDIENTE`, `PROCESADO` (aceptado), `RECHAZADO`, `CONTINGENCIA`, `INVALIDADO` |
+| `receptorNombre` | `tb_dtes.receptor_nombre`; `null` = consumidor final sin datos |
+| `hacienda` | el último intento contra Hacienda (`tb_dtes_transmisiones`) y cuándo será el próximo reintento automático |
+| `contingencia` | la contingencia abierta (`tb_contingencias` sin lote completo) o `null`. `fin` = cuándo volvió la conexión. **`venceEvento` = `fin` + 24 h** (`null` mientras no vuelva). `eventoRecibido` = `fh_recepcion` del sello del evento. **`venceLote` = `eventoRecibido` + 72 h** (Normativa V2.0, Cuadro 7 y 13.2.2) |
+| `rechazados` | todos los `RECHAZADO` que siguen sin corregir, de cualquier día, con la respuesta de Hacienda (`tb_dtes_transmisiones.descripcion_msg` y `observaciones`). **`corregirHasta` = rechazo + 24 h** (Normativa V2.0, regla 10) |
+
+### `GET /api/dtes/{id}`
+Un documento con todo lo que pide el panel y la hoja impresa: lo de la lista más
+```json
+{
+  "idCliente": 1, "ambiente": "00", "selloRecibido": "2026B41F8C0D6E2A4B9C7F1E3D5A8B0C6E2F1A3B", "fhProcesamiento": "2026-12-12T14:04:12-06:00",
+  "receptorCorreo": "carmen.prueba@ejemplo.com", "correoEnviadoEn": "2026-12-12T14:04:20-06:00", "cobradoPor": "Recepción",
+  "totalGravada": 91.00, "totalIva": 10.47, "ivaRetenido": 0,
+  "lineas": [ { "idDetalleVenta": 801, "tipo": "SERVICIO", "descripcion": "Keratina", "cantidad": 1, "precioUni": 60.00, "montoDescu": 0,
+                "venta": 60.00, "empleado": "Karla Méndez", "acreditada": 0 } ],
+  "pagos": [ { "idFormaPago": 3, "nombre": "Tarjeta de crédito", "monto": 91.00, "pideReferencia": true } ],
+  "anulacion": { "hasta": "2027-03-12", "bloqueo": null },
+  "notaCredito": null,
+  "notasCredito": [],
+  "relacionado": null,
+  "invalidacion": null,
+  "reemplazaA": null,
+  "rechazo": null,
+  "responsable": { "nombre": "Ligia Manzano", "tipoDocumento": "13", "numDocumento": "00000000-0" },
+  "ubicacion": { "emisor": "San Salvador Centro, San Salvador, San Salvador", "receptor": null },
+  "json": { "identificacion": { "version": 2, "ambiente": "00", "tipoDte": "01", "…": "…" }, "emisor": { "…": "…" }, "receptor": { "…": "…" },
+            "cuerpoDocumento": [ "…" ], "resumen": { "…": "…" }, "extension": null, "apendice": null,
+            "firmaElectronica": "eyJhbGciOi…", "selloRecibido": "2026B41F…" }
+}
+```
+| Campo | Regla |
+|---|---|
+| `idCliente` | `tb_dtes.id_cliente` (`null` = consumidor final sin ficha). El reemplazo de una anulación tipo 1 tiene que ser otra clienta |
+| `totalGravada`, `totalIva`, `ivaRetenido` | columnas de `tb_dtes`. En factura `totalGravada` incluye el IVA; en CCF y NC no |
+| `lineas` | `cuerpoDocumento` del JSON más `tb_detalle_ventas` (`id_detalle_venta`, `id_empleado` → `empleado`). En la NC, sus líneas de `tb_nc_detalle`. `precioUni` y `venta` como en el DTE: con IVA en factura, sin IVA en CCF y NC. **`acreditada`** (solo CCF): Σ `tb_nc_detalle.cantidad` de sus NC que no estén `INVALIDADO` ni `RECHAZADO` |
+| `pagos` | `tb_pagos` de la venta con su forma (`pide_referencia`); `[]` en la NC |
+| `anulacion.hasta` | **factura: 3 meses desde la fecha del sello; CCF y NC: el 10.º día hábil del mes siguiente al del sello** (días hábiles = lunes a viernes sin asuetos, Semana Santa incluida). `null` si no tiene sello |
+| `anulacion.bloqueo` | `FUERA_DE_PLAZO` · `TIENE_NC` (CCF con una NC `PROCESADO` o `CONTINGENCIA`) · `SIN_SELLO` (no está `PROCESADO`) · `ANULADO` (ya hay una invalidación viva, `ux_invalidacion_viva`) · `NOTA_CREDITO` (la NC no se anula desde la pantalla, por ahora) · `null` si se puede |
+| `notaCredito` | solo en CCF: `hasta` = **fecha de emisión del CCF + 3 meses** (Normativa V2.0, Anexo IV); `bloqueo`: `FUERA_DE_PLAZO`, `SIN_SELLO`, `ANULADO`, `TODO_ACREDITADO` o `null` |
+| `notasCredito` | solo en CCF: sus NC (`id_dte_relacionado`) con `idDte`, `numeroControl`, `estado`, `fecEmi`, `totalPagar` |
+| `relacionado` | solo en NC: el CCF que corrige (`idDte`, `tipoDte`, `numeroControl`, `codigoGeneracion`, `fecEmi`) |
+| `invalidacion` | la invalidación más reciente (`tb_dtes_invalidaciones`): `tipoAnulacion`, `motivo`, `estado`, `fecha` (`creado_en`), `responsable` y `solicitante` (nombres), `reemplazo` (`id_dte_reemplazo` → `idDte`, `numeroControl`) |
+| `reemplazaA` | en un documento de reemplazo: el que reemplazó (la invalidación cuyo `id_dte_reemplazo` es este) |
+| `rechazo` | si está `RECHAZADO`: `descripcionMsg`, `observaciones`, `rechazadoEn`, `corregirHasta` |
+| `responsable` | **el usuario que consulta**: nombre, tipo y número de documento de su empleado (`tb_empleados` por `id_usuario`). Es lo que va en `motivo.*Responsable` del evento de invalidación. `null` si su usuario no es un empleado con documento (entonces no puede anular) |
+| `ubicacion` | distrito, municipio y departamento del emisor y del receptor en palabras (el JSON solo trae los códigos CAT-012/013) |
+| `json` | el documento **como se le entrega a la clienta**: `json_dte` más `firmaElectronica` (el JWS de `dte_firmado`) y `selloRecibido`. Es lo que baja "Descargar JSON" y lo que lee la hoja impresa |
+
+### `POST /api/dtes/{id}/invalidar` (Administradora)
+```json
+{ "tipoAnulacion": 2, "motivo": "Cobro duplicado: la tarjeta se pasó dos veces.",
+  "solicitante": { "nombre": "Carmen Aguilar", "tipoDocumento": "13", "numDocumento": "00000001-1" },
+  "idClienteReemplazo": null,
+  "reembolsos": [ { "idFormaPago": 3, "monto": 91.00, "referencia": "Anulación voucher 004512" } ] }
+```
+- **`tipoAnulacion` 1 o 2** (CAT-024). El 3 no se usa: si cambió el servicio, se anula con 2 y se hace una venta nueva.
+- **Tipo 1, "Error en los datos de la clienta":** `idClienteReemplazo` = la clienta correcta (`null` = consumidor final sin datos, solo en factura; en CCF tiene que tener NIT y NRC). La API **emite primero el reemplazo** (mismo tipo, misma venta y mismas líneas, otro receptor), espera su sello y después manda la invalidación con `codigoGeneracionR` = el código del reemplazo y `tb_dtes_invalidaciones.id_dte_reemplazo`. La venta sigue `COBRADA`; no se toca inventario, comisiones ni dinero. `reembolsos` va vacío. Si la invalidación falla después de emitir el reemplazo, al reintentar se usa ese mismo reemplazo (el de la última invalidación `RECHAZADO` del documento), no se emite otro.
+- **Tipo 2, "Se deshizo la venta":** `codigoGeneracionR` = `null`. Con el sello del evento, en una transacción: `tb_ventas.estado = 'ANULADA'` con `motivo_anulacion`; los productos regresan a su lote (`DEVOLUCION_*` en el kardex); comisiones negativas (`tb_comisiones`); y `tb_reembolsos` con `id_invalidacion`, **una fila por forma de pago, por el mismo monto que se pagó con ella** (el frontend los manda así), `referencia` obligatoria si la forma la pide, `id_caja` = la caja abierta (409 `CAJA_CERRADA` si no hay). El efectivo devuelto se resta del `efectivoEsperado` de esa caja.
+- **Siempre:** `motivo` de 5 a 200 caracteres (va en `motivo.motivoAnulacion`); `solicitante` completo (los 3 campos de `motivo.*Solicita` son obligatorios; en una factura sin receptor, `documento.tipoDocumento`/`numDocumento`/`nombre` del evento van `null`); `responsable` del usuario (ver arriba). Fecha del evento: en CCF y NC, **la misma fecha de generación del documento** (Manual Funcional V2.0, cap. VII).
+- El documento pasa a `INVALIDADO` solo cuando el evento recibe su sello.
+
+**200:** el `Detalle` del documento anulado (con `invalidacion` y, en tipo 1, `invalidacion.reemplazo`).
+Errores: 400 con `campos` (`motivo`, `solicitante-nombre`, `solicitante-tipo`, `solicitante-numero`, `cliente`, `reembolso-<i>`); 403 si no es Administradora o no tiene `responsable`; 409 `FUERA_DE_PLAZO`, `TIENE_NC` (primero se anula la NC), `ESTADO_INVALIDO` (sin sello, ya anulado o es una NC), `CAJA_CERRADA`, `RECHAZADO_MH` (Hacienda rechazó el evento: `mensaje` y `observaciones`; el documento sigue vigente); 503 `HACIENDA_SIN_RESPUESTA` (no se anuló nada; se reintenta).
+
+### `POST /api/dtes/{id}/nota-credito` (Administradora; `{id}` = el CCF)
+```json
+{ "motivo": "Una invitada canceló su peinado.",
+  "lineas": [ { "idDetalleVenta": 822, "cantidad": 1 } ],
+  "reembolso": { "idFormaPago": 4, "referencia": "Transferencia 88812" } }
+```
+- Solo sobre un **CCF `PROCESADO`**, **dentro de 3 meses desde su fecha de emisión** (409 `FUERA_DE_PLAZO`; Normativa V2.0, Anexo IV). Nunca sobre una factura (la factura se corrige anulándola).
+- Por línea: `cantidad` entera, de 1 a lo vendido − lo ya acreditado (400 `linea-<i>`). Monto sin IVA = `venta` de la línea × cantidad ÷ cantidad vendida, a 2 decimales; **IVA = 13 % del subtotal**; total = subtotal + IVA. Puede ser parcial.
+- JSON `fe-nc-v4`, versión 4: `documentoRelacionado` = `[{ "tipoDocumento": "03", "tipoGeneracion": 2, "numeroDocumento": <código de generación del CCF>, "fechaEmision": <fecEmi del CCF> }]`; cada línea repite ese código en `cuerpoDocumento[].numeroDocumento`; `motivo` va en `extension.observaciones`. El número de control sale del mismo consecutivo que las facturas.
+- En la misma transacción: `tb_dtes` (`tipo_dte = '05'`, `id_dte_relacionado`, `id_venta` nulo), `tb_nc_detalle`, productos de vuelta a su lote (`DEVOLUCION_NC`), comisión negativa proporcional y **un** `tb_reembolsos` con `id_dte_nc` por el total, con la forma elegida (una de las de la venta), `referencia` si la pide y la caja abierta (409 `CAJA_CERRADA`).
+- Mientras la NC esté vigente, el CCF no se puede anular (`anulacion.bloqueo = TIENE_NC`).
+
+**201:** el `Detalle` de la NC. Errores: 400 con `campos` (`motivo` de 5 a 3000, `lineas` si no hay ninguna, `linea-<i>`, `reembolso`); 409 `FUERA_DE_PLAZO`, `ESTADO_INVALIDO`, `CAJA_CERRADA`. Si Hacienda no responde, la NC queda en `CONTINGENCIA`, como una factura.
+
+### `POST /api/dtes/{id}/correo` (Administradora y Recepción)
+`{ "correo": null }` manda el PDF y el JSON al `receptorCorreo`; con un correo, a ese (consumidor final que lo pide en el momento; no cambia el DTE). Sin publicidad en el correo (Normativa). **200:** `{ "correoEnviadoEn": "2026-12-12T15:02:00-06:00", "correo": "c…@gmail.com" }` y guarda `tb_dtes.correo_enviado_en`. Errores: 400 `campos.correo` (formato o falta); 409 `ESTADO_INVALIDO` (`RECHAZADO` o `PENDIENTE`: ese documento no se entrega).
+
+### `POST /api/dtes/{id}/reenviar` (Administradora y Recepción; solo `RECHAZADO`)
+```json
+{ "receptor": { "nombre": "Ana Ramírez", "tipoDocumento": "13", "numDocumento": "00000005-5", "correo": "ana.prueba@ejemplo.com" } }
+```
+Corrige los datos del receptor (o `"receptor": null` si el error era de otra cosa, por ejemplo del emisor, y ya se arregló en Configuración), vuelve a firmar y transmite **con el mismo código de generación** (Normativa V2.0, regla 10: dentro de 24 h) y el mismo número de control (la Normativa no lo dice; confirmarlo en las pruebas con Hacienda). **200:** el `Detalle`; puede volver a salir `RECHAZADO` con `rechazo` nuevo. En factura, nombre y documento del receptor son opcionales (consumidor final de menos de $25,000), pero tipo y número van juntos; en CCF y NC son obligatorios. Errores: 400 `receptor-nombre`, `receptor-tipo`, `receptor-numero`, `receptor-correo`; 409 `ESTADO_INVALIDO`. Bitácora: `HACIENDA` · `REENVIAR`.
+
+### `POST /api/contingencia/reintentar` (Administradora y Recepción)
+Fuerza el reintento que el backend hace solo. **200:** `{ "hacienda": …, "contingencia": … }` como en el `GET /api/dtes`. Si Hacienda respondió: manda el evento de contingencia (`/fesv/contingencia`, esquema v4, máximo 1000 DTE por evento, CAT-005) y después el lote; con cada sello, el DTE pasa a `PROCESADO`.
+
+**Bitácora:** `ANULACIONES` · `ANULAR` (con tipo, motivo y reemplazo), `NOTA_CREDITO`; `HACIENDA` · `ACEPTADO`, `RECHAZADO`, `CONTINGENCIA`, `REENVIAR`.
+
+**Fuera por ahora:** anular una nota de crédito desde la pantalla, la invalidación tipo 3, el evento de retorno (el salón no recibe devoluciones de clientas), la nota de débito, el informe técnico de una contingencia de más de 3 días y exportar la lista.
 
 ## Siguientes endpoints
 

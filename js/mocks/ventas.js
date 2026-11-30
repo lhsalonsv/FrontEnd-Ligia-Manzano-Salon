@@ -9,6 +9,7 @@ import { PRODUCTOS_PRUEBA } from './inventario.js';
 import { calcularVenta, revisarPagos, revisarVenta } from '../utils/venta.js';
 import { centavos } from '../utils/calculos.js';
 import { atenderCitaPrueba } from './agenda.js';
+import { registrarVentaPrueba } from './facturacion.js';
 
 const CLAVE = 'lms.prueba-ventas';
 const IVA_PCT = 13;
@@ -106,6 +107,14 @@ function dtePrueba(tipoDte, correlativo) {
   };
 }
 
+/** Siguiente número de control: un solo consecutivo para todos los tipos de documento. */
+export function tomarCorrelativoPrueba() {
+  const estado = leer();
+  const numero = ++estado.correlativo;
+  guardar(estado);
+  return numero;
+}
+
 export function cobrarPrueba(venta) {
   const estado = leer();
   if (!estado.caja) throw new ErrorPrueba(409, 'Abre la caja para poder cobrar.', { codigo: 'CAJA_CERRADA' });
@@ -130,6 +139,8 @@ export function cobrarPrueba(venta) {
   if (venta.idCita) atenderCitaPrueba(venta.idCita, estado.ultimaVenta + 1);
   const dte = dtePrueba(tipoDte, ++estado.correlativo);
   const idVenta = ++estado.ultimaVenta;
+  // Aparece en Facturación
+  Object.assign(dte, registrarVentaPrueba({ idVenta, dte, cliente, lineas, descuento, pagos, cobradoPor: estado.caja.usuarioApertura }));
   estado.ventas.push({
     idVenta, idCaja: estado.caja.idCaja, total: calculo.total,
     pagos: pagos.map((p) => ({ idFormaPago: Number(p.idFormaPago), monto: Number(p.monto) })),

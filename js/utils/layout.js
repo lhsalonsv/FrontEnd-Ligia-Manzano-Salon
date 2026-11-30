@@ -36,7 +36,7 @@ const MENU = [
     { id: 'comisiones', texto: 'Comisiones y planilla', href: 'comisiones.html', listo: false },
   ],
   [
-    { id: 'facturacion', texto: 'Facturación', href: 'facturacion.html', listo: false },
+    { id: 'facturacion', texto: 'Facturación', href: 'facturacion.html', listo: true, roles: ['ADMINISTRADOR', 'RECEPCIONISTA', 'CONTADOR', 'AUDITOR'] },
     { id: 'reportes', texto: 'Reportes', href: 'reportes.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
     { id: 'libros-iva', texto: 'Libros de IVA', href: 'libros-iva.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
     { id: 'registro-inventario', texto: 'Registro de inventarios', href: 'registro-inventario.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },

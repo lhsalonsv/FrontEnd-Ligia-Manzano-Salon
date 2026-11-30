@@ -232,3 +232,22 @@
 }
 
 @page { size: letter landscape; margin: 10mm; }
+
+/* Hoja del DTE (dte-imprimir.html): carta vertical, con su propia página con nombre para no tocar la de los libros */
+@page dte { size: letter portrait; margin: 10mm; }
+@layer components {
+  .dte-hoja { @apply mx-auto mb-6 overflow-hidden bg-fondo-superficie text-[10px] leading-snug shadow-md; page: dte; width: 215.9mm; min-height: 279.4mm; padding: 10mm; }
+  .dte-seccion { @apply mt-2 border-b border-borde-default pb-1; }
+  .dte-seccion h2 { @apply mb-0.5 font-sans text-[10px] font-semibold uppercase text-texto-secundario; }
+  .dte-tabla { @apply w-full table-fixed border-collapse tabular-nums; }
+  .dte-tabla th, .dte-tabla td { @apply border border-borde-default px-1 py-0.5 text-right align-top break-words; }
+  .dte-tabla th { @apply bg-fondo-sutil text-center font-semibold; }
+  .dte-tabla th:nth-child(1) { width: 6mm; }
+  .dte-tabla th:nth-child(5) { width: 38mm; }
+  .dte-resumen { @apply w-full tabular-nums; }
+  .dte-resumen td { @apply border-b border-borde-default px-1 py-0.5 text-right; }
+  .dte-resumen td:first-child { @apply text-left; }
+  @media print {
+    .dte-hoja { @apply m-0 shadow-none; width: auto; min-height: 0; padding: 0; }
+  }
+}
