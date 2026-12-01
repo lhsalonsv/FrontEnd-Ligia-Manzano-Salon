@@ -137,7 +137,8 @@ function pintarVenta() {
           <input id="buscar" type="search" autocomplete="off" placeholder="Buscar servicio, producto o código" value="${escapar(estado.buscar)}">
           <kbd class="rounded-[4px] border border-borde-default px-1.5 text-xs text-texto-secundario max-sm:hidden" aria-hidden="true">F2</kbd>
         </label>
-        <div id="grilla" class="grid min-h-48 grid-cols-2 content-start gap-3 overflow-y-auto sm:grid-cols-3 xl:min-h-0 xl:flex-1"></div>
+        <!-- -m-1 p-1: el scroll recorta lo que sale de la caja; sin ese margen se cortaba el anillo de la tarjeta elegida y el del foco -->
+        <div id="grilla" class="-m-1 grid min-h-48 grid-cols-2 content-start gap-3 overflow-y-auto p-1 sm:grid-cols-3 xl:min-h-0 xl:flex-1"></div>
         <p class="text-sm text-texto-secundario">Los precios incluyen IVA.</p>
       </section>
       <form id="form-venta" class="flex min-h-0 flex-col border-t border-borde-default bg-fondo-superficie xl:border-t-0 xl:border-l" aria-label="Venta actual" novalidate>
