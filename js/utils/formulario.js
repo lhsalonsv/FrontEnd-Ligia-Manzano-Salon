@@ -58,3 +58,47 @@ function abrirPlegable(control) {
   const plegable = control?.closest('details');
   if (plegable) plegable.open = true;
 }
+
+/**
+ * "+ Agregar … que no está" debajo de un select (marca, especialidad, categoría): un enlace que abre una caja con
+ * el nombre y "Agregar". `nombre` es el name del input (nombreMarca, nombreEspecialidad…): su error va en #error-<nombre>.
+ */
+export const htmlAgregarOpcion = (nombre, texto, placeholder, largo = 60) => `
+  <button type="button" class="mt-1 cursor-pointer text-sm font-semibold underline underline-offset-2" data-abrir-agregar="${nombre}">+ ${escapar(texto)}</button>
+  <div id="caja-${nombre}" class="mt-2 hidden">
+    <div class="flex gap-2">
+      <div class="campo-caja flex-1"><input id="f-${nombre}" name="${nombre}" maxlength="${largo}" autocomplete="off" aria-label="${escapar(placeholder)}" placeholder="${escapar(placeholder)}"></div>
+      <button type="button" class="btn btn-secundario" data-agregar="${nombre}">Agregar</button>
+    </div>
+    <p class="campo-error hidden" id="error-${nombre}"></p>
+  </div>`;
+
+/**
+ * Activa la caja de htmlAgregarOpcion dentro de `form`. `crear(texto)` llama a la API y devuelve el registro nuevo;
+ * `alAgregar(nuevo)` lo pone en el estado y en el select (y lo deja elegido). Enter en la caja agrega, no envía el formulario.
+ */
+export function activarAgregarOpcion(form, nombre, { crear, alAgregar }) {
+  const input = form.elements[nombre];
+  const caja = form.querySelector(`#caja-${nombre}`);
+  const error = form.querySelector(`#error-${nombre}`);
+  const mostrar = (mensaje) => {
+    error.textContent = mensaje;
+    error.classList.toggle('hidden', !mensaje);
+    input.toggleAttribute('aria-invalid', Boolean(mensaje));
+  };
+  async function agregar() {
+    const texto = input.value.trim().replace(/\s+/g, ' ');
+    if (!texto) { mostrar('Escriba el nombre.'); return; }
+    try {
+      alAgregar(await crear(texto));
+      input.value = '';
+      mostrar('');
+      caja.classList.add('hidden');
+    } catch (e) {
+      mostrar(e.detalle?.campos?.[nombre] ?? e.message);
+    }
+  }
+  form.querySelector(`[data-abrir-agregar="${nombre}"]`).addEventListener('click', () => { caja.classList.remove('hidden'); input.focus(); });
+  form.querySelector(`[data-agregar="${nombre}"]`).addEventListener('click', agregar);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); agregar(); } });
+}

@@ -236,6 +236,10 @@ Respuesta: 201 / 200 con el servicio como en el GET por id. Cambiar el precio no
 
 Solo empleados activos. La usan Servicios (y después Agenda y Empleados).
 
+### `POST /api/especialidades`
+
+`{ "nombreEspecialidad": "Maquillaje" }` → 201 `{ "idEspecialidad": 5, "nombreEspecialidad": "Maquillaje", "empleados": [] }`. Se agrega desde el formulario del servicio ("+ Agregar una especialidad"), por si el salón abre otra área. Roles: los que editan servicios (Administradora). 400 `campos.nombreEspecialidad` si viene vacío o pasa de 40 caracteres; 409 `ESPECIALIDAD_DUPLICADA` si ya existe (sin importar mayúsculas ni tildes), con `campos.nombreEspecialidad`. Bitácora: `SERVICIOS` · `CREAR`.
+
 ## Empleados (`tb_empleados`, `tb_empleado_especialidad`, `tb_horarios_empleado`)
 
 ### `GET /api/empleados`
@@ -396,9 +400,10 @@ Todas las columnas de `tb_productos` en camelCase, más lo calculado para el det
 - 200 con el producto actualizado (igual que `GET /api/productos/{id}`).
 - 409 `STOCK_INSUFICIENTE` si se pide sacar más de lo que hay. 400 con `campos.cantidad` si el conteo es igual a la existencia, o si es mayor y el producto nunca se compró (no hay costo para la entrada).
 
-### `GET /api/categorias` · `GET /api/marcas` · `POST /api/marcas`
+### `GET /api/categorias` · `POST /api/categorias` · `GET /api/marcas` · `POST /api/marcas`
 
 - `GET /api/categorias` → `[{ "idCategoria": 1, "nombreCategoria": "Cabello" }]`
+- `POST /api/categorias` `{ "nombreCategoria": "Maquillaje" }` → 201 `{ "idCategoria": 4, "nombreCategoria": "Maquillaje" }`. Igual que la marca: se agrega desde el formulario del producto. 400 `campos.nombreCategoria` si viene vacío o pasa de 40 caracteres; 409 `CATEGORIA_DUPLICADA` (sin importar mayúsculas ni tildes), con `campos.nombreCategoria`.
 - `GET /api/marcas` → `[{ "idMarca": 1, "nombreMarca": "Aurora Pro" }]`, por nombre.
 - `POST /api/marcas` `{ "nombreMarca": "Aurora Pro" }` → 201 `{ "idMarca": 5, "nombreMarca": "Aurora Pro" }`. Se agrega desde el formulario de producto. 409 `MARCA_DUPLICADA` si ya existe (sin importar mayúsculas ni tildes), con `campos.nombreMarca` e `idMarcaExistente`.
 

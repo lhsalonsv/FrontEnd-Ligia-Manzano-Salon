@@ -294,6 +294,7 @@ function mostrarFormulario(empleado = null) {
         <fieldset data-campo="id_especialidad">
           <legend class="panel-titulo mb-1 w-full">Especialidades</legend>
           <p class="campo-ayuda mt-0 mb-3">Deciden qué servicios puede hacer: al agendar solo aparece en los de sus especialidades.</p>
+          ${estado.especialidades.length ? '' : '<p class="aviso aviso-aviso">Todavía no hay especialidades. Se agregan en Servicios → Nuevo servicio, con «+ Agregar una especialidad».</p>'}
           <div class="grid grid-cols-2 gap-2">
             ${estado.especialidades.map((x) => `
               <label class="flex cursor-pointer items-center gap-2 rounded-medio border border-borde-fuerte p-3 text-sm has-checked:border-neutro-900 has-checked:bg-fondo-sutil">

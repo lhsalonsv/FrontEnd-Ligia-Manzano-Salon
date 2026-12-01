@@ -88,7 +88,7 @@ async function cargarLista({ mas = false } = {}) {
     }
     $('resumen').textContent = estado.buscar
       ? `${numero(conteos.todos)} ${conteos.todos === 1 ? 'resultado' : 'resultados'}`
-      : `${numero(conteos.todos)} clientes registrados`;
+      : `${numero(conteos.todos)} ${conteos.todos === 1 ? 'cliente registrado' : 'clientes registrados'}`;
 
     const vacia = lista.children.length === 0;
     estadoLista.classList.toggle('hidden', !vacia);

@@ -286,7 +286,7 @@ function pintarPeriodos() {
     ${puedeEditar ? `<form id="form-ejercicio" class="flex flex-wrap items-end gap-3" novalidate>
       <label><span class="campo-etiqueta">Año del ejercicio</span><span class="campo-caja w-32"><input name="anio" type="number" min="2000" max="2100" step="1" value="${siguiente}" class="w-full tabular-nums"></span></label>
       <button type="submit" class="btn btn-primario">${icono('mas')}Nuevo ejercicio</button></form>` : ''}
-    ${tarjetas}</div>`;
+    ${tarjetas || aviso('aviso-aviso', 'alerta', `Todavía no hay ejercicios contables. Sin uno abierto no se pueden registrar partidas${puedeEditar ? ': crea el del año en curso' : ''}.`)}</div>`;
 }
 
 /** Por ejercicio abierto: su partida de cierre vigente (sin anulación) y la utilidad antes del cierre. Si falla, el panel lo avisa. */
@@ -514,6 +514,9 @@ if (sesion && !ROLES.includes(sesion.usuario.rol)) {
   $('chips').innerHTML = CHIPS.map(([v, t]) => `<label class="chip"><input type="radio" name="tipo" value="${v}" ${v === 'TODOS' ? 'checked' : ''}>${t}</label>`).join('');
 
   $('pestanas').addEventListener('click', (e) => { const b = e.target.closest('[data-pestana]'); if (b) cambiarPestana(b.dataset.pestana); });
+  // ?pestana=periodos: Partidas manda aquí cuando todavía no hay ejercicios
+  const pestanaInicial = new URLSearchParams(location.search).get('pestana');
+  if (['periodos', 'tipos', 'config'].includes(pestanaInicial)) cambiarPestana(pestanaInicial);
   $('chips').addEventListener('change', (e) => { estado.tipo = e.target.value; pintarCuentas(); });
   $('cuentas-cabecera').innerHTML = CABECERA_CUENTAS.map((t) => `<span>${t}</span>`).join('');
   $('buscar').addEventListener('input', (e) => { estado.buscar = e.target.value; pintarCuentas(); });

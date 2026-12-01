@@ -225,6 +225,7 @@ async function iniciar() {
   try {
     const [ejercicios, tipos, cuentas] = await Promise.all([listarEjercicios(), listarTiposPartida(), listarCuentas()]);
     estado.anios = ejercicios.map((e) => e.anio).reverse();
+    if (!estado.anios.length) estado.anios = [estado.f.anio]; // sin ejercicios el select de año quedaba vacío
     estado.tipos = tipos;
     estado.cuentas = cuentas;
     const f = estado.f;

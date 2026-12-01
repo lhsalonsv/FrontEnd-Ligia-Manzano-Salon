@@ -111,15 +111,17 @@ async function verLista() {
   }
   const f = lista.filtros;
   const mensaje = { eliminada: 'Borrador eliminado.' }[params.get('aviso')];
+  if (!anios.length) anios.push(actual); // sin ejercicios el select de año quedaba vacío
   vista.innerHTML = `
     ${mensaje ? aviso('aviso-exito', 'info', mensaje) : ''}
+    ${ejercicios.length ? '' : `<div class="aviso aviso-aviso" role="status">${icono('alerta')}<p>Todavía no hay ejercicios contables, así que no se pueden registrar partidas. <a href="contabilidad-parametros.html?pestana=periodos" class="font-semibold underline">Créalo en Parámetros → Ejercicios y períodos</a>.</p></div>`}
     <form id="filtros" class="flex flex-col gap-3" role="search" aria-label="Filtrar partidas" novalidate>
       <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
         ${filtro('anio', 'Año', anios.map((a) => [a, a]), f.anio)}
         ${filtro('mes', 'Mes', [['', 'Todos los meses'], ...MESES.map((m, i) => [i + 1, m[0].toUpperCase() + m.slice(1)])], f.mes)}
         ${filtro('tipo', 'Tipo', [['', 'Todos los tipos'], ...tipos.map((t) => [t.codigo, `${t.codigo} — ${t.nombre}`])], f.tipo)}
         ${filtro('estado', 'Estado', [['', 'Todos los estados'], ['BORRADOR', 'Borrador'], ['APLICADA', 'Aplicada']], f.estado)}
-        ${puedeEditar ? `<a href="partidas.html?nueva=1" class="${BOTON} btn-primario col-span-2 sm:ml-auto">${icono('mas')}Nueva partida</a>` : ''}
+        ${puedeEditar && ejercicios.length ? `<a href="partidas.html?nueva=1" class="${BOTON} btn-primario col-span-2 sm:ml-auto">${icono('mas')}Nueva partida</a>` : ''}
       </div>
       <label class="campo-caja h-9 min-h-0 w-full text-sm sm:w-96">
         <span class="sr-only">Buscar por número o concepto</span>${icono('buscar')}

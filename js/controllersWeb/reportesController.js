@@ -80,7 +80,7 @@ function htmlDias(r) {
       <span class="flex items-center gap-1.5"><i class="size-2.5 rounded-sm bg-neutro-200"></i>Día cerrado</span>
       <span class="flex items-center gap-1.5"><i class="size-2.5 rounded-sm bg-rojo-600"></i>Hoy, hasta ahora</span>
     </div>
-    <table class="sr-only"><caption>Ventas por día, con IVA</caption><thead><tr><th>Día</th><th>Total</th></tr></thead><tbody>${tabla}</tbody></table>
+    <div class="sr-only"><table><caption>Ventas por día, con IVA</caption><thead><tr><th>Día</th><th>Total</th></tr></thead><tbody>${tabla}</tbody></table></div>
   </div>`;
 }
 

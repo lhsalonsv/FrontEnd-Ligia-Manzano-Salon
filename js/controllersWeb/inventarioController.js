@@ -8,11 +8,11 @@ import { icono } from '../utils/icons.js';
 import { escapar, dinero, numero, fechaCorta, fechaLarga } from '../utils/formato.js';
 import { sinIva } from '../utils/calculos.js';
 import { salidaPeps } from '../utils/peps.js';
-import { campo, entrada, mostrarErrores } from '../utils/formulario.js';
+import { campo, entrada, mostrarErrores, htmlAgregarOpcion, activarAgregarOpcion } from '../utils/formulario.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
 import { listarUnidadesMedida } from '../services/catalogosService.js';
 import {
-  listarProductos, obtenerProducto, guardarProducto, ajustarExistencia, listarCategorias, listarMarcas, crearMarca,
+  listarProductos, obtenerProducto, guardarProducto, ajustarExistencia, listarCategorias, listarMarcas, crearMarca, crearCategoria,
 } from '../services/inventarioService.js';
 
 const sesion = montarLayout({ accion: { id: 'btn-nuevo', texto: 'Nuevo producto', icono: 'mas' } });
@@ -369,18 +369,16 @@ function mostrarFormulario(producto = null) {
           <label class="campo-etiqueta" for="f-idMarca">Marca <span class="text-estado-error" aria-hidden="true">*</span></label>
           <div class="campo-caja"><select id="f-idMarca" name="idMarca"><option value="">Elegir…</option>${opciones(estado.marcas, 'idMarca', 'nombreMarca', p.idMarca)}</select></div>
           <p class="campo-error hidden" id="error-idMarca"></p>
-          <button type="button" class="mt-1 cursor-pointer text-sm font-semibold underline underline-offset-2" data-accion="marca-nueva">+ Agregar una marca que no está</button>
-          <div id="caja-marca" class="mt-2 hidden">
-            <div class="flex gap-2">
-              <div class="campo-caja flex-1"><input id="f-nombreMarca" name="nombreMarca" maxlength="60" autocomplete="off" aria-label="Nombre de la marca nueva" placeholder="Nombre de la marca"></div>
-              <button type="button" class="btn btn-secundario" data-accion="agregar-marca">Agregar</button>
-            </div>
-            <p class="campo-error hidden" id="error-nombreMarca"></p>
-          </div>
+          ${htmlAgregarOpcion('nombreMarca', 'Agregar una marca que no está', 'Nombre de la marca')}
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
-          ${campo({ nombre: 'idCategoria', columna: 'id_categoria', etiqueta: 'Categoría', obligatorio: true, control: `<select id="f-idCategoria" name="idCategoria"><option value="">Elegir…</option>${opciones(estado.categorias, 'idCategoria', 'nombreCategoria', p.idCategoria)}</select>` })}
+          <div data-campo="id_categoria" class="min-w-0">
+            <label class="campo-etiqueta" for="f-idCategoria">Categoría <span class="text-estado-error" aria-hidden="true">*</span></label>
+            <div class="campo-caja"><select id="f-idCategoria" name="idCategoria"><option value="">Elegir…</option>${opciones(estado.categorias, 'idCategoria', 'nombreCategoria', p.idCategoria)}</select></div>
+            <p class="campo-error hidden" id="error-idCategoria"></p>
+            ${htmlAgregarOpcion('nombreCategoria', 'Agregar una categoría', 'Nombre de la categoría', 40)}
+          </div>
           ${campo({ nombre: 'codUnidadMedida', columna: 'cod_unidad_medida', etiqueta: 'Unidad de medida', obligatorio: true, ayuda: 'Cómo se cuenta en el inventario.', control: `<select id="f-codUnidadMedida" name="codUnidadMedida" aria-describedby="ayuda-codUnidadMedida"><option value="">Elegir…</option>${opciones(estado.unidades, 'codUnidadMedida', 'nombre', p.codUnidadMedida)}</select>` })}
         </div>
 
@@ -409,42 +407,22 @@ function mostrarFormulario(producto = null) {
 
   const form = $('form-producto');
   form.addEventListener('input', (e) => {
-    if (e.target.name === 'nombreMarca') return; // la marca nueva se guarda aparte
+    if (e.target.name === 'nombreMarca' || e.target.name === 'nombreCategoria') return; // la marca o categoría nueva se guarda aparte
     estado.formularioSucio = true;
     if (e.target.name === 'precioVenta') $('ayuda-precioVenta').textContent = ayudaPrecio(e.target.value);
     if (e.target.name === 'stockMinimo') $('ayuda-stockMinimo').textContent = ayudaMinimo(e.target.value);
   });
-  // Enter en "marca nueva" agrega la marca en vez de enviar el formulario
-  form.elements.nombreMarca.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); agregarMarca(form); }
-  });
+  const agregada = (lista, clave, nombre, select) => (nueva) => {
+    estado[lista] = [...estado[lista], nueva].sort((a, b) => a[nombre].localeCompare(b[nombre], 'es'));
+    form.elements[select].innerHTML = `<option value="">Elegir…</option>${opciones(estado[lista], clave, nombre, nueva[clave])}`;
+    estado.formularioSucio = true;
+    form.elements[select].focus();
+  };
+  activarAgregarOpcion(form, 'nombreMarca', { crear: crearMarca, alAgregar: agregada('marcas', 'idMarca', 'nombreMarca', 'idMarca') });
+  activarAgregarOpcion(form, 'nombreCategoria', { crear: crearCategoria, alAgregar: agregada('categorias', 'idCategoria', 'nombreCategoria', 'idCategoria') });
   form.addEventListener('submit', (e) => enviarProducto(e, producto));
   panel.enfocarTitulo();
   form.elements.nombreProducto.focus();
-}
-
-async function agregarMarca(form) {
-  const nombreMarca = form.elements.nombreMarca.value.trim().replace(/\s+/g, ' ');
-  const error = $('error-nombreMarca');
-  const mostrar = (mensaje) => {
-    error.textContent = mensaje;
-    error.classList.toggle('hidden', !mensaje);
-    form.elements.nombreMarca.toggleAttribute('aria-invalid', Boolean(mensaje));
-  };
-  if (!nombreMarca) { mostrar('Escriba el nombre de la marca.'); return; }
-  try {
-    const nueva = await crearMarca(nombreMarca);
-    estado.marcas = [...estado.marcas, nueva].sort((a, b) => a.nombreMarca.localeCompare(b.nombreMarca, 'es'));
-    const select = form.elements.idMarca;
-    select.innerHTML = `<option value="">Elegir…</option>${opciones(estado.marcas, 'idMarca', 'nombreMarca', nueva.idMarca)}`;
-    form.elements.nombreMarca.value = '';
-    mostrar('');
-    $('caja-marca').classList.add('hidden');
-    estado.formularioSucio = true;
-    select.focus();
-  } catch (e) {
-    mostrar(e.detalle?.campos?.nombreMarca ?? e.message);
-  }
 }
 
 /** Lee el formulario y lo valida. Devuelve { datos, errores }. */
@@ -569,11 +547,6 @@ if (sesion) {
         if (estado.idSeleccionado) mostrarDetalle(estado.idSeleccionado);
         else panel.cerrar();
         break;
-      case 'marca-nueva':
-        $('caja-marca').classList.remove('hidden');
-        $('f-nombreMarca').focus();
-        break;
-      case 'agregar-marca': agregarMarca($('form-producto')); break;
       case 'ver-existente':
         if (!sePuedeSalir()) return;
         mostrarDetalle(boton.dataset.id);

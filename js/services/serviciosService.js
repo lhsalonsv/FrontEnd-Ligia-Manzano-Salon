@@ -7,6 +7,7 @@
  *   POST  /api/servicios | PUT /api/servicios/{id}
  *   PATCH /api/servicios/{id}/activo     { activo }
  *   GET   /api/especialidades            → [{ idEspecialidad, nombreEspecialidad, empleados }]
+ *   POST  /api/especialidades            { nombreEspecialidad } → 201 { idEspecialidad, nombreEspecialidad, empleados: [] }
  */
 import { DATOS_PRUEBA } from '../config.js';
 import { authFetch, ApiError } from '../utils/authFetch.js';
@@ -44,13 +45,29 @@ export async function cambiarActivo(idServicio, activo) {
 }
 
 export async function listarEspecialidades() {
-  if (DATOS_PRUEBA.servicios) return structuredClone(ESPECIALIDADES_PRUEBA);
+  if (DATOS_PRUEBA.servicios) return structuredClone(especialidades);
   return authFetch('/especialidades');
+}
+
+/** Si el salón abre otra área (p. ej. Maquillaje), se agrega desde el formulario del servicio. 409 si ya existe. */
+export async function crearEspecialidad(nombreEspecialidad) {
+  if (DATOS_PRUEBA.servicios) {
+    await esperar();
+    const sinAcentos = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    if (especialidades.some((e) => sinAcentos(e.nombreEspecialidad) === sinAcentos(nombreEspecialidad))) {
+      throw new ApiError(409, 'Esa especialidad ya existe.', { campos: { nombreEspecialidad: 'Esa especialidad ya existe.' } });
+    }
+    const nueva = { idEspecialidad: Math.max(0, ...especialidades.map((e) => e.idEspecialidad)) + 1, nombreEspecialidad, empleados: [] };
+    especialidades.push(nueva);
+    return structuredClone(nueva);
+  }
+  return authFetch('/especialidades', { method: 'POST', cuerpo: { nombreEspecialidad } });
 }
 
 // --- Datos de prueba ---------------------------------------------------------
 const esperar = () => new Promise((r) => setTimeout(r, 200));
 const servicios = structuredClone(SERVICIOS_PRUEBA);
+const especialidades = structuredClone(ESPECIALIDADES_PRUEBA);
 
 function buscar(idServicio) {
   const encontrado = servicios.find((x) => x.idServicio === Number(idServicio));
@@ -61,7 +78,7 @@ function buscar(idServicio) {
 async function obtenerPrueba(idServicio) {
   await esperar();
   const servicio = structuredClone(buscar(idServicio));
-  const especialidad = ESPECIALIDADES_PRUEBA.find((e) => e.idEspecialidad === servicio.idEspecialidad);
+  const especialidad = especialidades.find((e) => e.idEspecialidad === servicio.idEspecialidad);
   // quién lo hace: los de la especialidad, con cuántas veces lo hicieron este mes
   servicio.quienes = (especialidad?.empleados ?? []).map((e, i) => ({
     ...e, vecesEsteMes: Math.max(servicio.vecesEsteMes - i * 2, 0),

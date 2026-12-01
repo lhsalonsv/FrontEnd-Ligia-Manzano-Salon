@@ -46,8 +46,14 @@ export async function ajustarExistencia(idProducto, ajuste) {
 }
 
 export async function listarCategorias() {
-  if (DATOS_PRUEBA.inventario) return structuredClone(CATEGORIAS_PRUEBA);
+  if (DATOS_PRUEBA.inventario) return structuredClone(categorias);
   return authFetch('/categorias');
+}
+
+/** Como la marca: si la categoría no está, se agrega desde el formulario del producto. */
+export async function crearCategoria(nombreCategoria) {
+  if (DATOS_PRUEBA.inventario) return crearPrueba(categorias, 'idCategoria', 'nombreCategoria', nombreCategoria, 'Esa categoría ya existe.');
+  return authFetch('/categorias', { method: 'POST', cuerpo: { nombreCategoria } });
 }
 
 export async function listarMarcas() {
@@ -65,8 +71,9 @@ export async function crearMarca(nombreMarca) {
 const esperar = () => new Promise((r) => setTimeout(r, 250));
 const productos = PRODUCTOS_PRUEBA; // sin copiar: comprasService le agrega lotes al registrar una compra
 const marcas = structuredClone(MARCAS_PRUEBA);
+const categorias = structuredClone(CATEGORIAS_PRUEBA);
 const sinAcentos = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const categoria = (id) => CATEGORIAS_PRUEBA.find((c) => c.idCategoria === id)?.nombreCategoria ?? '';
+const categoria = (id) => categorias.find((c) => c.idCategoria === id)?.nombreCategoria ?? '';
 
 function buscarProducto(idProducto) {
   const p = productos.find((x) => x.idProducto === Number(idProducto));
@@ -178,12 +185,13 @@ async function ajustarPrueba(idProducto, { tipo, cantidad, motivo }) {
   return fichaPrueba(idProducto);
 }
 
-async function crearMarcaPrueba(nombreMarca) {
+const crearMarcaPrueba = (nombreMarca) => crearPrueba(marcas, 'idMarca', 'nombreMarca', nombreMarca, 'Esa marca ya existe.');
+
+/** Agrega a una lista de prueba (marcas o categorías); 409 si el nombre ya está, sin importar mayúsculas ni tildes. */
+async function crearPrueba(lista, clave, campoNombre, nombre, yaExiste) {
   await esperar();
-  if (marcas.some((m) => sinAcentos(m.nombreMarca) === sinAcentos(nombreMarca))) {
-    throw new ApiError(409, 'Esa marca ya existe.', { campos: { nombreMarca: 'Esa marca ya existe.' } });
-  }
-  const nueva = { idMarca: Math.max(...marcas.map((m) => m.idMarca)) + 1, nombreMarca };
-  marcas.push(nueva);
+  if (lista.some((x) => sinAcentos(x[campoNombre]) === sinAcentos(nombre))) throw new ApiError(409, yaExiste, { campos: { [campoNombre]: yaExiste } });
+  const nueva = { [clave]: Math.max(0, ...lista.map((x) => x[clave])) + 1, [campoNombre]: nombre };
+  lista.push(nueva);
   return nueva;
 }

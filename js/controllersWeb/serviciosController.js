@@ -7,10 +7,10 @@ import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
 import { escapar, iniciales, dinero, duracion } from '../utils/formato.js';
 import { sinIva, comisionServicio } from '../utils/calculos.js';
-import { campo, entrada, mostrarErrores } from '../utils/formulario.js';
+import { campo, entrada, mostrarErrores, htmlAgregarOpcion, activarAgregarOpcion } from '../utils/formulario.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
 import {
-  listarServicios, obtenerServicio, guardarServicio, cambiarActivo, listarEspecialidades,
+  listarServicios, obtenerServicio, guardarServicio, cambiarActivo, listarEspecialidades, crearEspecialidad,
 } from '../services/serviciosService.js';
 
 const sesion = montarLayout({ accion: { id: 'btn-nuevo', texto: 'Nuevo servicio', icono: 'mas' } });
@@ -210,7 +210,8 @@ function mostrarFormulario(servicio = null) {
       <div id="form-error" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
       <div class="flex flex-col gap-4 px-6">
         ${campo({ nombre: 'nombreServicio', columna: 'nombre_servicio', etiqueta: 'Nombre', obligatorio: true, control: entrada('nombreServicio', s.nombreServicio, 'maxlength="80" autocomplete="off"') })}
-        ${campo({ nombre: 'idEspecialidad', columna: 'id_especialidad', etiqueta: 'Especialidad', obligatorio: true, ayuda: 'Decide quién puede hacerlo.', control: `<select id="f-idEspecialidad" name="idEspecialidad" aria-describedby="ayuda-idEspecialidad"><option value="">Elegir…</option>${estado.especialidades.map((e) => `<option value="${e.idEspecialidad}" ${s.idEspecialidad === e.idEspecialidad ? 'selected' : ''}>${escapar(e.nombreEspecialidad)}</option>`).join('')}</select>` })}
+        ${campo({ nombre: 'idEspecialidad', columna: 'id_especialidad', etiqueta: 'Especialidad', obligatorio: true, ayuda: 'Decide quién puede hacerlo.', control: `<select id="f-idEspecialidad" name="idEspecialidad" aria-describedby="ayuda-idEspecialidad">${opcionesEspecialidad(s.idEspecialidad)}</select>` })}
+        <div class="-mt-3">${htmlAgregarOpcion('nombreEspecialidad', 'Agregar una especialidad', 'Nombre, p. ej. Maquillaje', 40)}</div>
         ${campo({ nombre: 'descripcion', columna: 'descripcion', etiqueta: 'Descripción', control: `<textarea id="f-descripcion" name="descripcion" maxlength="300" rows="2" placeholder="Ej.: alisado temporal con plancha y sérum">${escapar(s.descripcion ?? '')}</textarea>` })}
 
         <fieldset data-campo="duracion_min">
@@ -260,7 +261,18 @@ function mostrarFormulario(servicio = null) {
     </form>`;
 
   const form = $('form-servicio');
+  activarAgregarOpcion(form, 'nombreEspecialidad', {
+    crear: crearEspecialidad,
+    alAgregar: (nueva) => {
+      estado.especialidades = [...estado.especialidades, nueva];
+      form.elements.idEspecialidad.innerHTML = opcionesEspecialidad(nueva.idEspecialidad);
+      form.elements.idEspecialidad.dispatchEvent(new Event('change', { bubbles: true })); // actualiza "Quién lo hace"
+      estado.formularioSucio = true;
+      form.elements.idEspecialidad.focus();
+    },
+  });
   form.addEventListener('input', (e) => {
+    if (e.target.name === 'nombreEspecialidad') return; // la especialidad nueva se guarda aparte
     estado.formularioSucio = true;
     if (e.target.name === 'precio') $('comision-calc').textContent = dinero(comision(Number(e.target.value) || 0));
   });
@@ -275,6 +287,8 @@ function mostrarFormulario(servicio = null) {
   form.addEventListener('submit', (e) => enviarFormulario(e, servicio));
   $('f-nombreServicio').focus();
 }
+
+const opcionesEspecialidad = (elegida) => `<option value="">Elegir…</option>${estado.especialidades.map((e) => `<option value="${e.idEspecialidad}" ${elegida === e.idEspecialidad ? 'selected' : ''}>${escapar(e.nombreEspecialidad)}</option>`).join('')}`;
 
 /** Lee el formulario y lo valida. Devuelve { datos, errores }. */
 function leerFormulario(form) {

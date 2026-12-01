@@ -424,7 +424,7 @@ function htmlMatriz() {
   };
   return `
     <div class="tarjeta overflow-hidden rounded-grande">
-      <div class="aviso aviso-aviso rounded-none">${icono('advertencia')}<p><b class="font-semibold">Pendiente:</b> el salón aún no define qué ve cada rol. Esta tabla es un borrador para revisarlo con ellos. Mientras tanto, todos los roles ven todos los módulos, menos Configuración.</p></div>
+      <div class="aviso aviso-aviso rounded-none">${icono('advertencia')}<p><b class="font-semibold">Pendiente:</b> el salón aún no define qué ve cada rol. Esta tabla es un borrador para revisarlo con ellos. Mientras tanto, el menú ya limita la Agenda, el Punto de venta, Facturación, Reportes, los libros, la Contabilidad y Configuración; los demás módulos los ven todos los roles.</p></div>
       <div class="overflow-x-auto">
         <table class="w-full min-w-[640px] text-sm">
           <caption class="sr-only">Borrador: qué ve cada rol en cada módulo</caption>
