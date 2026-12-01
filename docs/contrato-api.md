@@ -739,7 +739,7 @@ Body `{ "observaciones": "..." }` (opcional). Una sola llamada a `fn_cerrar_inve
 
 ## Contabilidad: parámetros (`tb_cuentas_contables`, `tb_ejercicios`, `tb_periodos_contables`, `tb_tipos_partida`, `tb_config_contable`, migración 1.6)
 
-Todo `/api/contabilidad/*`: **Administrador y Contador** leen y escriben; **Auditor** solo lee (GET); los demás roles, 403. El plan de cuentas del salón (718 cuentas) se carga con `modelo/catalogo_cuentas_salon.sql`. Los errores de los triggers y funciones de la base llegan como 400 (con `campos` si se sabe cuál) o 409 (con el mensaje de la función).
+Todo `/api/contabilidad/*`: **Administrador, Contador y Auditor** leen y escriben (decisión del 1 dic: el auditor externo también es contador y lleva casi toda la contabilidad); los demás roles, 403. El plan de cuentas del salón (718 cuentas) se carga con `modelo/catalogo_cuentas_salon.sql`. Los errores de los triggers y funciones de la base llegan como 400 (con `campos` si se sabe cuál) o 409 (con el mensaje de la función).
 
 ### `GET /api/contabilidad/cuentas`
 Lista plana ordenada por `codigo` (el árbol lo arma el frontend con `codigoPadre`; la hija va después de su padre).
@@ -789,7 +789,7 @@ Las cuentas arrancan en `null` hasta que la contadora las confirme. En el PUT, c
 **Campos de la fase 3 (migración 1.10)**, en el mismo objeto: `fechaInicio` (fecha, no se contabiliza nada anterior), `ctaCaja`, `ctaIngresoVentas`, `ctaComprasProductos`, `ctaIvaDebitoCcf`, `ctaIvaDebitoCf`, `ctaIvaCredito`, `ctaIvaPercibido`, `ctaIvaRetenido`, `ctaAnticipoIva`, `ctaRemanenteIva`, `ctaIvaPorPagar`, `ctaPagoCuenta`, `ctaPagoCuentaPorPagar`, `ctaSueldos`, `ctaComisiones`, `ctaIsssLaboral`, `ctaAfpLaboral`, `ctaRentaRetenida`, `ctaOtrosDescuentos`, `ctaSalariosPorPagar`, `ctaCapitalSocial` y `ctaGastoIsr`. Las columnas son las mismas en snake_case (`cta_caja`…). **`ctaCapitalSocial` y `ctaGastoIsr` aceptan agrupadoras** (3101 y 53); las demás, solo cuentas con movimiento. `config_contable_salon.sql` ya llenó las que confirmó el auditor.
 
 ### Contabilidad: cierre del ejercicio (migración 1.8)
-Roles: **Administrador y Contador**; el Auditor no (403). Orden: 1) la contadora aplica sus ajustes de diciembre (depreciación, provisiones, impuesto sobre la renta; el sistema no los calcula). **La reserva legal sí** (migración 1.10): `partida-cierre` agrega el 7 % de la utilidad antes del ISR, hasta la quinta parte del capital social, si están configuradas `ctaReservaLegal` y `ctaCapitalSocial`; 2) `partida-cierre`; 3) se cierran los 12 meses; 4) `cerrar`. Fuentes: Código de Comercio arts. 435-446, 123 y 295.
+Roles: **Administrador, Contador y Auditor** (1 dic); los demás, 403. Orden: 1) la contadora aplica sus ajustes de diciembre (depreciación, provisiones, impuesto sobre la renta; el sistema no los calcula). **La reserva legal sí** (migración 1.10): `partida-cierre` agrega el 7 % de la utilidad antes del ISR, hasta la quinta parte del capital social, si están configuradas `ctaReservaLegal` y `ctaCapitalSocial`; 2) `partida-cierre`; 3) se cierran los 12 meses; 4) `cerrar`. Fuentes: Código de Comercio arts. 435-446, 123 y 295.
 
 #### `POST /api/contabilidad/ejercicios/{anio}/partida-cierre`
 Sin body. Llama a `fn_generar_partida_cierre(anio, usuario)`: crea en **BORRADOR**, al 31 de diciembre, tipo `PDA`, origen `CIERRE`, la partida que deja en cero cada cuenta de resultado (ingresos, costos y gastos) contra Pérdidas y Ganancias y lleva el resultado a la utilidad (haber) o pérdida (debe) del ejercicio. Responde 201 con la partida (formato de `GET /partidas/{id}`); la contadora la revisa y la aplica con `POST /partidas/{id}/aplicar`. 409 con el mensaje de la función:
@@ -807,7 +807,7 @@ Sin body. Llama a `fn_cerrar_ejercicio(anio, usuario)`: marca el ejercicio `CERR
 
 ## Contabilidad: partidas (`tb_partidas`, `tb_partida_detalle`, vista `v_libro_diario`, migración 1.6)
 
-Mismos roles que "Contabilidad: parámetros": **Administrador y Contador** leen y escriben; **Auditor** solo lee (GET); los demás, 403. **Todo cambio va en una sola transacción** (encabezado + líneas) y la API **nunca hace UPDATE ni DELETE sobre una partida APLICADA**: la base lo impide con `fn_partida_valida` y `fn_partida_detalle_valida` (art. 139 del Código Tributario); se corrige anulándola con su inversa. Los errores de esos triggers y de las funciones llegan como 409 con el mensaje (o 400 con `campos` si es de un campo). Los montos van en dólares con 2 decimales.
+Mismos roles que "Contabilidad: parámetros": **Administrador, Contador y Auditor** leen y escriben; los demás, 403. **Todo cambio va en una sola transacción** (encabezado + líneas) y la API **nunca hace UPDATE ni DELETE sobre una partida APLICADA**: la base lo impide con `fn_partida_valida` y `fn_partida_detalle_valida` (art. 139 del Código Tributario); se corrige anulándola con su inversa. Los errores de esos triggers y de las funciones llegan como 409 con el mensaje (o 400 con `campos` si es de un campo). Los montos van en dólares con 2 decimales.
 
 Reglas de la base que el frontend repite para avisar antes: el mes de la `fecha` debe estar ABIERTO (`El mes 10/2026 está cerrado o no existe`); las líneas solo usan cuentas activas que aceptan movimiento (`La cuenta 1101 no acepta movimiento o está inactiva`); cada línea lleva el monto en el `debe` o en el `haber`, no en los dos ni en cero; aplicar exige 2 o más líneas y `debe = haber` al centavo (`La partida no cuadra: debe 10.00, haber 9.00 (2 líneas)`). El `numero` (`char(6)`) es **MM + correlativo de 4 dígitos por tipo y mes** (`110001`: la primera de noviembre de ese tipo) y se asigna al aplicar, no al crear: un borrador tiene `numero: null`.
 
@@ -938,7 +938,7 @@ Casillas del F-07: 161 = `anticipoIva`, 162 = `ivaRetenido`, 163 = `ivaPercibido
     "idCompraComision": null, "contabilizada": true }
 ] }
 ```
-`contabilizada` = `fn_contabilizado('LIQUIDACION_TARJETA', id)`. Roles: Administrador, Contador y Auditor (solo lee).
+`contabilizada` = `fn_contabilizado('LIQUIDACION_TARJETA', id)`. Roles: Administrador, Contador y Auditor, los tres leen y escriben (1 dic).
 
 ### `POST /api/liquidaciones-tarjeta` · `PUT /api/liquidaciones-tarjeta/{id}` · `DELETE /api/liquidaciones-tarjeta/{id}`
 Cuerpo: `fecha`, `idProveedor`, `numeroDocumento`, `codigoGeneracion` (uuid u omitido), `periodoIva` (`AAAA-MM-01`), `montoLiquidado` (> 0), `anticipoIva`, `comisionTotal`, `montoDepositado` (≥ 0, 2 decimales), `codigoCuentaBanco` (cuenta con movimiento), `idCompraComision` (opcional). La pantalla propone el anticipo = 2 % de lo cobrado sin IVA y calcula el depositado.
@@ -1161,18 +1161,18 @@ Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobr
 **Lo que hace el backend, en una transacción:**
 1. Revisa que haya caja abierta (409 `CAJA_CERRADA` si no) y guarda la venta con `id_caja`, sus líneas y sus pagos.
 2. Productos: sale de los lotes por PEPS (`SELECT … FOR UPDATE`, `SALIDA_VENTA` en el kardex, `costo_peps` en la línea; MODELO_DATOS.md → "PEPS en el modelo"). Sin existencia: **409 `STOCK_INSUFICIENTE`** con "De <producto> solo quedan N unidades" y nada se guarda.
-3. Comisiones: servicio = `COMISION_SERVICIO_PCT` sobre el subtotal sin IVA de la línea; producto = `comision_fija` del producto × cantidad (`tb_comisiones`, motivo `VENTA`).
+3. Comisiones: servicio = `COMISION_SERVICIO_PCT` sobre el subtotal sin IVA de la línea; producto = `comision_fija` del producto × cantidad (`tb_comisiones`, motivo `VENTA`). **Solo si el empleado de la línea tiene `tb_empleados.recibe_comision = true`**: con `false` (la dueña) la línea se guarda con su `id_empleado`, pero sin comisión.
 4. Emite el DTE (correlativo con bloqueo, firma, transmisión; MODELO_DTE.md). Si Hacienda no responde, queda en contingencia: la venta igual se cobra.
 5. Con `idCita`: guarda `tb_ventas.id_cita` y pone la cita en `ATENDIDA`, en la misma transacción.
-6. Bitácora: `VENTA` · `CREAR`; `DTE` · `EMITIR`.
+6. Bitácora (los módulos de la tabla de "Bitácora", que son los que filtra la pantalla): `VENTAS` · `COBRAR`; y con la respuesta de Hacienda, `HACIENDA` · `ACEPTADO`, `RECHAZADO` o `CONTINGENCIA`.
 
 **201:**
 ```json
-{ "idVenta": 158, "tipoDte": "01", "subtotalSinIva": 44.25, "iva": 5.75, "descuento": 5.00, "total": 55.00, "cambio": 5.00,
+{ "idVenta": 158, "tipoDte": "01", "subtotalSinIva": 48.67, "iva": 6.33, "descuento": 5.00, "total": 55.00, "cambio": 5.00,
   "dte": { "idDte": 158, "tipoDte": "01", "numeroControl": "DTE-01-M001P001-000000000000158", "codigoGeneracion": "8F2C…", "estado": "PROCESADO",
            "selloRecibido": "2026B5C8…", "fecEmi": "2026-11-29", "horEmi": "10:42:15" } }
 ```
-Errores: 400 con `campos` (`lineas`, `empleado-<i>`, `cliente`, `descuento`, `motivoDescuento`, `pago-<i>` por cada pago con error, `pagos` si no suman el total; `<i>` = posición en el arreglo, desde 0); 409 `CAJA_CERRADA`; 409 `STOCK_INSUFICIENTE`; 409 `CITA_COBRADA` · `ESTADO_INVALIDO` (con `idCita`).
+Errores: 400 con `campos` (`lineas` = el arreglo `detalle` del cuerpo, `empleado-<i>`, `cliente`, `descuento`, `motivoDescuento`, `pago-<i>` por cada pago con error, `pagos` si no suman el total; `<i>` = posición en el arreglo, desde 0); 409 `CAJA_CERRADA`; 409 `STOCK_INSUFICIENTE`; 409 `CITA_COBRADA` · `ESTADO_INVALIDO` (con `idCita`).
 
 ## Agenda (`tb_citas`, `tb_cita_servicios`, vista `v_citas`, `tb_horarios`, `tb_horarios_empleado`)
 
@@ -1273,7 +1273,7 @@ Todo el resumen en una llamada (fechas en hora de El Salvador, `hasta` incluido)
 | `gananciaProductos` | Σ (`subtotal_sin_iva` − `costo_peps`) de las líneas de producto (`costo_peps` = costo total de los lotes que consumió la línea) |
 | `numeroVentas` · `ticketPromedio` | cuántas ventas; (`servicios` + `productos`) ÷ `numeroVentas` a 2 decimales (0 si no hubo) |
 | `comparacion` | el mismo tramo de días del mes anterior, recortado al último día si no existe (31 mar → 28 feb), con su `ventas` calculado igual. Misma regla que `periodoComparacion` del frontend |
-| `porDia` | **todos** los días del rango, también los de total 0; `total` = Σ `tb_ventas.total` de ese día; `abierto` = `tb_horarios` de ese día de la semana |
+| `porDia` | **todos** los días del rango, también los de total 0; `total` = Σ `tb_ventas.total` de ese día; `abierto` = `tb_horarios` de ese día de la semana. **A propósito no resta los reembolsos**: la gráfica muestra lo cobrado cada día (un reembolso no es una venta de ese día y daría barras negativas). Por eso Σ `porDia.total` − `reembolsos` = `ventas` |
 | `formasPago` | Σ `tb_pagos.monto` por forma, solo las que tienen monto; mayor primero |
 | `porPersona` | por `tb_detalle_ventas.id_empleado`: cuántas líneas (`servicios`) y Σ `cantidad` (`productos`), con su monto neto con IVA; mayor `montoServicios` primero. Incluye a quien no recibe comisión (Ligia) |
 | `masVendidos` | top 5 por monto; `veces` = Σ `cantidad` |
@@ -1345,7 +1345,7 @@ Un documento con todo lo que pide el panel y la hoja impresa: lo de la lista má
 | `totalGravada`, `totalIva`, `ivaRetenido` | columnas de `tb_dtes`. En factura `totalGravada` incluye el IVA; en CCF y NC no |
 | `lineas` | `cuerpoDocumento` del JSON más `tb_detalle_ventas` (`id_detalle_venta`, `id_empleado` → `empleado`). En la NC, sus líneas de `tb_nc_detalle`. `precioUni` y `venta` como en el DTE: con IVA en factura, sin IVA en CCF y NC. **`acreditada`** (solo CCF): Σ `tb_nc_detalle.cantidad` de sus NC que no estén `INVALIDADO` ni `RECHAZADO` |
 | `pagos` | `tb_pagos` de la venta con su forma (`pide_referencia`); `[]` en la NC |
-| `anulacion.hasta` | **factura: 3 meses desde la fecha del sello; CCF y NC: el 10.º día hábil del mes siguiente al del sello** (días hábiles = lunes a viernes sin asuetos, Semana Santa incluida). `null` si no tiene sello |
+| `anulacion.hasta` | **factura: 3 meses desde la fecha del sello; CCF y NC: el 10.º día hábil del mes siguiente al del sello** (días hábiles = lunes a viernes sin asuetos, Semana Santa incluida). **La API los calcula, sin tabla:** los asuetos nacionales del art. 190 del Código de Trabajo (1 ene, jueves y viernes santos, 1 may, 10 may, 17 jun, 6 ago, 15 sep, 2 nov, 25 dic), con la Semana Santa sacada de la fecha de Pascua. Si faltara algún asueto (por ejemplo, las fiestas locales de agosto), el plazo calculado cae antes que el real, nunca después: el salón tiene menos tiempo, pero nunca anula fuera de plazo. `null` si no tiene sello |
 | `anulacion.bloqueo` | `FUERA_DE_PLAZO` · `TIENE_NC` (CCF con una NC `PROCESADO` o `CONTINGENCIA`) · `SIN_SELLO` (no está `PROCESADO`) · `ANULADO` (ya hay una invalidación viva, `ux_invalidacion_viva`) · `NOTA_CREDITO` (la NC no se anula desde la pantalla, por ahora) · `null` si se puede |
 | `notaCredito` | solo en CCF: `hasta` = **fecha de emisión del CCF + 3 meses** (Normativa V2.0, Anexo IV); `bloqueo`: `FUERA_DE_PLAZO`, `SIN_SELLO`, `ANULADO`, `TODO_ACREDITADO` o `null` |
 | `notasCredito` | solo en CCF: sus NC (`id_dte_relacionado`) con `idDte`, `numeroControl`, `estado`, `fecEmi`, `totalPagar` |

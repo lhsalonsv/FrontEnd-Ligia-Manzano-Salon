@@ -22,7 +22,8 @@ const $ = (id) => document.getElementById(id);
 const dialogo = $('dialogo');
 
 const ROLES = ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'];
-const puedeEditar = Boolean(sesion && ['ADMINISTRADOR', 'CONTADOR'].includes(sesion.usuario.rol));
+// Decisión del 1 dic: el auditor (también contador) gestiona toda la contabilidad, igual que la contadora
+const puedeEditar = Boolean(sesion && ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'].includes(sesion.usuario.rol));
 
 const estado = {
   pestana: 'cuentas', cuentas: [], filas: [], conHijas: new Set(), contraidas: new Set(), tipo: 'TODOS', buscar: '',

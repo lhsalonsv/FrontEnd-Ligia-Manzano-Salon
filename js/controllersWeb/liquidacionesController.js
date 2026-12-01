@@ -15,7 +15,7 @@ import { listarCuentas } from '../services/contabilidadService.js';
 import { listarLiquidaciones, guardarLiquidacion, borrarLiquidacion } from '../services/liquidacionesService.js';
 import { anticipoPropuesto, depositadoDe, UUID } from '../mocks/liquidaciones.js';
 
-const EDITAN = ['ADMINISTRADOR', 'CONTADOR']; // el auditor solo ve (la API también responde 403)
+const EDITAN = ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR']; // el auditor también registra (decisión del 1 dic)
 const puedeEditar = EDITAN.includes(obtenerSesion()?.usuario.rol);
 const sesion = montarLayout(puedeEditar ? { accion: { id: 'btn-nuevo', texto: 'Nueva liquidación', icono: 'mas' } } : {});
 

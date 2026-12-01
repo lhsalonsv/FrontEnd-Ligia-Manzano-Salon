@@ -148,7 +148,7 @@ async function pintarF07(id, mensaje = '') {
   const aPagar = centavos(r.debitoCcf + r.debitoCf - r.creditoFiscal - r.ivaPercibido - r.ivaRetenido - r.anticipoIva - r.remanenteAnterior);
   const fila = (casilla, texto, monto) => `<li class="flex justify-between gap-3 border-b border-neutro-100 py-1.5 tabular-nums">
       <span>${casilla ? `<b class="mr-2 font-mono text-13 text-texto-secundario">${casilla}</b>` : ''}${texto}</span><span>${dinero(monto)}</span></li>`;
-  const puede = ['ADMINISTRADOR', 'CONTADOR'].includes(sesion.usuario.rol);
+  const puede = ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'].includes(sesion.usuario.rol);
   caja.innerHTML = `
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <h3 class="font-semibold">Para el F-07 de ${tituloMes(estado.periodo)}</h3>

@@ -22,7 +22,8 @@ const $ = (id) => document.getElementById(id);
 const vista = $('vista');
 
 const ROLES = ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'];
-const puedeEditar = Boolean(sesion && ['ADMINISTRADOR', 'CONTADOR'].includes(sesion.usuario.rol));
+// Decisión del 1 dic: el auditor (también contador) gestiona toda la contabilidad, igual que la contadora
+const puedeEditar = Boolean(sesion && ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'].includes(sesion.usuario.rol));
 const params = new URLSearchParams(location.search);
 
 const nombreMes = (anio, mes) => `${MESES[mes - 1]} de ${anio}`;

@@ -16,7 +16,7 @@ const $ = (id) => document.getElementById(id);
 const vista = $('vista');
 
 const ROLES = ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'];
-const puedeEditar = Boolean(sesion && ['ADMINISTRADOR', 'CONTADOR'].includes(sesion.usuario.rol));
+const puedeEditar = Boolean(sesion && ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'].includes(sesion.usuario.rol)); // el auditor también (1 dic)
 
 const ORIGENES = [['VENTAS', 'Ventas'], ['COMPRAS', 'Compras'], ['PLANILLA', 'Planilla'], ['TARJETAS', 'Tarjetas']];
 const AYUDA = {
