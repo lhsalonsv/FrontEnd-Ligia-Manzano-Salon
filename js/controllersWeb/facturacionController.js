@@ -91,7 +91,7 @@ function marcarSeleccion() {
 function htmlFila(d) {
   const anulado = d.estado === 'INVALIDADO';
   return `<li><button type="button" data-accion="doc" data-id="${d.idDte}"
-    class="grid min-h-[56px] w-full cursor-pointer grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-neutro-100 py-2 text-left text-15 leading-tight tabular-nums hover:bg-fondo-sutil aria-[current=true]:bg-fondo-sutil aria-[current=true]:shadow-[inset_3px_0_0_var(--color-neutro-900)]">
+    class="grid min-h-[56px] w-full cursor-pointer grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-neutro-100 px-4 py-2 text-left text-15 leading-tight tabular-nums hover:bg-fondo-sutil aria-[current=true]:bg-fondo-sutil aria-[current=true]:shadow-[inset_3px_0_0_var(--color-neutro-900)]">
     <span class="whitespace-nowrap text-sm text-texto-secundario">${buscando() ? `${fechaCorta(d.fecEmi)}<br>` : ''}${hora12(d.horEmi)}</span>
     <span class="min-w-0"><b class="block truncate font-semibold">${nombreReceptor(d)}</b>
       <small class="block truncate text-13 text-texto-secundario">${NOMBRE_DTE[d.tipoDte]} · <span class="font-mono">${escapar(numeroCorto(d.numeroControl))}</span></small></span>
@@ -246,8 +246,10 @@ const cabeceraDoc = (d, titulo = null) => htmlCabecera(titulo ?? d.receptorNombr
 
 const enlaceDoc = (r, texto) => `<button type="button" class="cursor-pointer text-left font-semibold underline underline-offset-2" data-accion="abrir" data-id="${r.idDte}">${texto ?? escapar(numeroCorto(r.numeroControl))}</button>`;
 
-const copiable = (etiqueta, valor) => `<dt>${etiqueta}</dt><dd class="flex items-start gap-2">${mono(valor)}
-  <button type="button" class="shrink-0 cursor-pointer text-13 font-semibold underline underline-offset-2" data-accion="copiar" data-valor="${escapar(valor)}" aria-label="Copiar ${etiqueta.toLowerCase()}">Copiar</button></dd>`;
+// Números de 31 a 40 caracteres: van a todo el ancho del panel (en la columna de 1fr se partían a la mitad)
+const copiable = (etiqueta, valor) => `<dt class="col-span-2 flex items-baseline justify-between gap-2">${etiqueta}
+  <button type="button" class="cursor-pointer text-13 font-semibold text-texto-principal underline underline-offset-2" data-accion="copiar" data-valor="${escapar(valor)}" aria-label="Copiar ${etiqueta.toLowerCase()}">Copiar</button></dt>
+  <dd class="col-span-2 -mt-2 text-13 break-all">${mono(valor)}</dd>`;
 
 function htmlRelaciones(d) {
   const filas = [];

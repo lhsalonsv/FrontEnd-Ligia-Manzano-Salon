@@ -27,7 +27,9 @@ const estado = { vista: 'resumen', mes: MES_ACTUAL, tab: 'servicios', datos: nul
 const dia = (iso) => Number(iso.slice(8, 10));
 const nombreMes = (iso) => MESES[Number(iso.slice(5, 7)) - 1];
 /** '1 al 12 de noviembre' */
-const rango = (desde, hasta) => `${dia(desde)} al ${dia(hasta)} de ${nombreMes(hasta)}`;
+const rango = (desde, hasta) => (desde === hasta ? `${dia(desde)} de ${nombreMes(hasta)}` : `${dia(desde)} al ${dia(hasta)} de ${nombreMes(hasta)}`);
+/** "el 1 de noviembre" o "del 1 al 15 de noviembre". */
+const elRango = (desde, hasta) => `${desde === hasta ? 'el' : 'del'} ${rango(desde, hasta)}`;
 const porciento = (parte, total) => (total > 0 ? Math.round((parte / total) * 100) : 0);
 
 // --- Resumen -----------------------------------------------------------------
@@ -44,7 +46,7 @@ function htmlKpis(r) {
   const v = variacion(r.ventas, r.comparacion.ventas);
   const contra = `vs. ${rango(r.comparacion.desde, r.comparacion.hasta)}`;
   const cambio = v === null
-    ? `sin ventas ${contra}`
+    ? `No hubo ventas ${elRango(r.comparacion.desde, r.comparacion.hasta)} para comparar`
     : `<span class="font-semibold ${v < 0 ? 'text-estado-error' : 'text-estado-exito'}">${v < 0 ? '↓' : '↑'} ${numero(Math.abs(v))} %</span> ${contra}`;
   const reembolsos = r.reembolsos > 0 ? `<br>Descontados ${dinero(r.reembolsos)} de reembolsos` : '';
   const bruto = r.servicios + r.productos;
@@ -59,10 +61,14 @@ function htmlKpis(r) {
 
 /** Barras con CSS: la altura va en data-estilo. Cada día también está en una tabla para lectores de pantalla. */
 function htmlDias(r) {
-  const dias = alturas(r.porDia);
+  // El mes en curso llega hasta hoy: los días que faltan se dibujan vacíos, para que la gráfica tenga siempre el mes entero
+  const fin = new Date(Date.UTC(Number(r.hasta.slice(0, 4)), Number(r.hasta.slice(5, 7)), 0)).getUTCDate();
+  const faltan = Array.from({ length: fin - dia(r.hasta) }, (_, i) => ({ fecha: `${r.hasta.slice(0, 8)}${String(dia(r.hasta) + i + 1).padStart(2, '0')}`, total: 0, futuro: true }));
+  const dias = [...alturas(r.porDia), ...faltan];
   const barras = dias.map((d, i) => {
     const hoy = d.fecha === HOY;
     const color = hoy ? 'bg-rojo-600' : d.abierto ? 'bg-neutro-400' : 'bg-neutro-200';
+    if (d.futuro) return '<div class="min-w-0 flex-1"></div>';
     const alto = d.abierto ? Math.max(d.pct, 1) : 2;
     return `<div class="relative flex h-full min-w-0 flex-1 items-end justify-center">
       ${d.maximo || hoy ? `<b class="absolute ${i >= dias.length - 2 ? 'right-0' : i < 2 ? 'left-0' : 'left-1/2 -translate-x-1/2'} text-xs font-semibold whitespace-nowrap tabular-nums" data-estilo="bottom:calc(${alto}% + 2px)">${dinero(d.total)}</b>` : ''}
@@ -71,7 +77,7 @@ function htmlDias(r) {
   }).join('');
   // En el celular no caben 31 números: quedan el 1, cada 5 y hoy
   const numeros = dias.map((d) => `<span class="min-w-0 flex-1 text-center text-xs tabular-nums ${d.fecha === HOY ? 'font-semibold text-rojo-600' : `text-texto-secundario ${dia(d.fecha) % 5 && dia(d.fecha) != 1 ? 'max-sm:invisible' : ''}`}">${dia(d.fecha)}</span>`).join('');
-  const tabla = dias.map((d) => `<tr><td>${fechaCorta(d.fecha)}</td><td>${d.abierto ? dinero(d.total) : 'Cerrado'}</td></tr>`).join('');
+  const tabla = dias.filter((d) => !d.futuro).map((d) => `<tr><td>${fechaCorta(d.fecha)}</td><td>${d.abierto ? dinero(d.total) : 'Cerrado'}</td></tr>`).join('');
   return `<div class="tarjeta rounded-grande p-4">
     <div class="flex flex-wrap items-baseline justify-between gap-2"><h3 class="font-semibold">Ventas por día</h3><span class="text-13 text-texto-secundario">con IVA · los domingos está cerrado</span></div>
     <div class="mt-6 flex h-48 gap-1 border-b border-borde-default" aria-hidden="true">${barras}</div>
