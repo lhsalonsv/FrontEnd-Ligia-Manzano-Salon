@@ -46,13 +46,18 @@ const ubicacionDe = (idDistrito) => {
 const actividadDe = (cod) => ACTIVIDADES_PRUEBA.find((a) => a.codActividad === cod)?.descripcion ?? null;
 
 /** Receptor como va en el json: factura sin cliente = todo null; crédito fiscal y nota llevan NIT. */
+/** Dirección con distrito (división territorial vigente). ponytail: códigos fijos de ejemplo; la API los saca de tb_cat_distritos. */
+const direccionDe = (complemento) => ({ departamento: '06', municipio: '23', distrito: '14', complemento });
+
 function receptorDe(tipoDte, c) {
   if (!c) return { tipoDocumento: null, numDocumento: null, nrc: null, nombre: null, codActividad: null, descActividad: null, direccion: null, telefono: null, correo: null };
   const comun = {
     nrc: c.nrc, nombre: nombreCliente(c), codActividad: c.codActividad, descActividad: actividadDe(c.codActividad),
-    direccion: c.complemento ? { departamento: '06', municipio: '14', complemento: c.complemento } : null, telefono: c.telefono, correo: c.correo,
+    direccion: c.complemento ? direccionDe(c.complemento) : null, telefono: c.telefono, correo: c.correo,
   };
-  if (tipoDte !== '01') return { nit: c.nit, ...comun, nombreComercial: c.nombreComercial };
+  // CCF: receptor.nit · NC: tipoDocumento 36 (NIT) + numDocumento, como pide fe-nc-v4
+  if (tipoDte === '03') return { nit: c.nit, ...comun, nombreComercial: c.nombreComercial };
+  if (tipoDte === '05') return { tipoDocumento: '36', numDocumento: c.nit, ...comun, nombreComercial: c.nombreComercial };
   return { tipoDocumento: c.tipoDocumento ?? (c.nit ? '36' : null), numDocumento: c.numDocumento ?? c.nit, ...comun };
 }
 
@@ -109,6 +114,8 @@ function nuevaNota(e, ccf, seleccion, motivo, d, numero) {
     ...structuredClone(ccf), idDte: ++e.ultimoDte, tipoDte: '05', numeroControl: numeroDe('05', numero), codigoGeneracion: crypto.randomUUID().toUpperCase(),
     estado: 'PROCESADO', fecEmi: fecha, horEmi: hora, idVenta: null, idDteRelacionado: ccf.idDte, correoEnviadoEn: null,
     selloRecibido: sello(), fhProcesamiento: isoLocal(fecha, hora), pagos: [], invalidacion: null, reemplazaA: null, rechazo: null, observaciones: motivo,
+    // fe-nc-v4 identifica al receptor con tipoDocumento 36 + numDocumento (el CCF usa nit)
+    receptor: (({ nit, ...resto }) => ({ tipoDocumento: '36', numDocumento: nit, ...resto }))(ccf.receptor),
     lineas: calculo.lineas.map(({ idDetalleVenta, tipo, codigo, descripcion, cantidad, precioUni, empleado, monto }) =>
       ({ idDetalleVenta, tipo, codigo, descripcion, cantidad, precioUni, montoDescu: 0, venta: monto, empleado })),
     totales: { gravada: calculo.subtotal, iva: calculo.iva, total: calculo.total },
@@ -219,6 +226,10 @@ function notaCreditoDe(e, doc) {
   return { hasta, bloqueo };
 }
 
+/**
+ * El documento como lo piden los esquemas oficiales (svfe-json-schemas, jul 2026): fe-f-v2, fe-ccf-v4 y fe-nc-v4.
+ * Validado con scratchpad/validar/validar_dte.mjs. Lo que se entrega agrega firmaElectronica y selloRecibido (fuera del esquema).
+ */
 function jsonDe(doc, ccf) {
   const esFactura = doc.tipoDte === '01';
   const esNota = doc.tipoDte === '05';
@@ -226,32 +237,38 @@ function jsonDe(doc, ccf) {
   const cuerpoDocumento = doc.lineas.map((l, i) => ({
     numItem: i + 1, tipoItem: l.tipo === 'SERVICIO' ? 2 : 1, numeroDocumento: esNota ? ccf.codigoGeneracion : null, cantidad: l.cantidad,
     codigo: l.codigo, codTributo: null, uniMedida: l.tipo === 'SERVICIO' ? 99 : 59, descripcion: l.descripcion, precioUni: l.precioUni,
-    montoDescu: l.montoDescu, ventaNoSuj: 0, ventaExenta: 0, ventaGravada: l.venta, tributos: esFactura ? null : ['20'], psv: 0, noGravado: 0,
-    ...(esFactura && { ivaItem: centavos(l.venta - sinIva(l.venta, IVA_PCT)) }),
+    montoDescu: l.montoDescu, ventaNoSuj: 0, ventaExenta: 0, ventaGravada: l.venta, tributos: esFactura ? null : ['20'], noGravado: 0,
+    ...(esFactura && { psv: 0, ivaItem: centavos(l.venta - sinIva(l.venta, IVA_PCT)) }),
+    ...(doc.tipoDte === '03' && { psv: 0 }),
+    ...(esNota && { ivaPerci: 0, totalIva: centavos(l.venta * IVA_PCT / 100), ivaRete: 0 }),
   }));
-  const resumen = {
-    totalNoSuj: 0, totalExenta: 0, totalGravada: gravada, subTotalVentas: gravada, descuNoSuj: 0, descuExenta: 0, descuGravada: 0, porcentajeDescuento: 0,
-    totalDescu: 0, tributos: esFactura ? null : [{ codigo: '20', descripcion: 'Impuesto al Valor Agregado 13%', valor: iva }],
-    subTotal: gravada, ivaRete1: 0, reteRenta: 0, montoTotalOperacion: total, totalNoGravado: 0, totalPagar: total, totalLetras: enLetras(total),
-    ...(esFactura && { totalIva: iva }), saldoFavor: 0, condicionOperacion: 1,
-    ...(!esNota && { pagos: doc.pagos.map((p) => ({ codigo: formaDe(p.idFormaPago).codFormaPagoMh, montoPago: p.monto, referencia: null, plazo: null, periodo: null })) }),
-  };
+  const tributos = esFactura ? null : [{ codigo: '20', descripcion: 'Impuesto al Valor Agregado 13%', valor: iva }];
+  const comunes = { totalNoSuj: 0, totalExenta: 0, totalGravada: gravada, subTotalVentas: gravada, totalDescu: 0, tributos };
+  const pagos = doc.pagos.map((p) => ({ codigo: formaDe(p.idFormaPago).codFormaPagoMh, montoPago: p.monto, referencia: null, plazo: null, periodo: null }));
+  const resumen = esNota
+    ? { ...comunes, montoTotalOperacion: total, ivaPerci: 0, totalIva: iva, ivaRete: 0, totalNoGravado: 0, totalPagar: total, totalLetras: enLetras(total),
+      condicionOperacion: 1, observaciones: doc.observaciones ?? null, codigoRetencionMH: null }
+    : { ...comunes, descuNoSuj: 0, descuExenta: 0, descuGravada: 0, porcentajeDescuento: 0, subTotal: gravada,
+      ...(esFactura ? { ivaRete: 0 } : { ivaPerci: 0, ivaRete: 0 }), montoTotalOperacion: total, totalNoGravado: 0, totalPagar: total,
+      totalLetras: enLetras(total), ...(esFactura && { totalIva: iva }), saldoFavor: 0, condicionOperacion: 1, pagos, numPagoElectronico: null,
+      observaciones: doc.observaciones ?? null };
   const emisor = NEGOCIO_PRUEBA;
   return {
     identificacion: {
       version: esFactura ? 2 : 4, ambiente: emisor.ambiente, tipoDte: doc.tipoDte, numeroControl: doc.numeroControl, codigoGeneracion: doc.codigoGeneracion,
       tipoModelo: doc.estado === 'CONTINGENCIA' ? 2 : 1, tipoOperacion: doc.estado === 'CONTINGENCIA' ? 2 : 1,
       tipoContingencia: doc.estado === 'CONTINGENCIA' ? 1 : null, motivoContin: null, fecEmi: doc.fecEmi, horEmi: doc.horEmi, tipoMoneda: 'USD',
+      ...(esNota && { fusion: null }),
     },
-    ...(esNota && { documentoRelacionado: [{ tipoDocumento: '03', tipoGeneracion: 2, numeroDocumento: ccf.codigoGeneracion, fechaEmision: ccf.fecEmi }] }),
+    documentoRelacionado: esNota ? [{ tipoDocumento: '03', tipoGeneracion: 2, numeroDocumento: ccf.codigoGeneracion, fechaEmision: ccf.fecEmi }] : null,
     emisor: {
       nit: emisor.nit, nrc: emisor.nrc, nombre: emisor.nombre, codActividad: emisor.codActividad, descActividad: actividadDe(emisor.codActividad),
-      nombreComercial: emisor.nombreComercial, tipoEstablecimiento: emisor.tipoEstablecimiento,
-      direccion: { departamento: '06', municipio: '14', complemento: emisor.complemento }, telefono: emisor.telefono, correo: emisor.correo,
-      codEstableMH: null, codEstable: emisor.codEstable, codPuntoVentaMH: null, codPuntoVenta: emisor.codPuntoVenta,
+      nombreComercial: emisor.nombreComercial, direccion: direccionDe(emisor.complemento), telefono: emisor.telefono, correo: emisor.correo,
+      ...(!esNota && { codEstable: emisor.codEstable, codPuntoVenta: emisor.codPuntoVenta }),
     },
-    receptor: doc.receptor, cuerpoDocumento, resumen,
-    extension: { nombEntrega: null, docuEntrega: null, nombRecibe: null, docuRecibe: null, observaciones: doc.observaciones, placaVehiculo: null },
+    receptor: doc.receptor,
+    ...(!esNota && { otrosDocumentos: null }),
+    ventaTercero: null, cuerpoDocumento, resumen, apendice: null,
     firmaElectronica: `eyJhbGciOiJSUzUxMiJ9.${doc.codigoGeneracion}`, selloRecibido: doc.selloRecibido,
   };
 }

@@ -43,9 +43,10 @@ function htmlEmisor(e, ubicacion) {
 
 function htmlReceptor(r, ubicacion, tipoDte) {
   r = r ?? {};
-  const documento = tipoDte === '01'
-    ? par(`${escapar(TIPO_DOCUMENTO[r.tipoDocumento] ?? 'Documento')}`, vacio(r.numDocumento))
-    : par('NIT', r.nit ? escapar(nitConGuiones(r.nit)) : '—');
+  // CCF: receptor.nit · factura y NC (fe-nc-v4): tipoDocumento + numDocumento (36 = NIT)
+  const documento = r.nit || r.tipoDocumento === '36'
+    ? par('NIT', r.nit || r.numDocumento ? escapar(nitConGuiones(r.nit ?? r.numDocumento)) : '—')
+    : par(`${escapar(TIPO_DOCUMENTO[r.tipoDocumento] ?? 'Documento')}`, vacio(r.numDocumento));
   const dir = [r.direccion?.complemento, ubicacion].filter(Boolean).join(', ');
   return seccion('Receptor', `<div class="grid grid-cols-2 gap-x-4">
     ${par('Nombre', vacio(r.nombre))}${documento}
@@ -76,10 +77,11 @@ function htmlResumen(res, tipoDte, json) {
   const tributos = (res.tributos ?? []).map((t) => fila(escapar(t.descripcion), t.valor)).join('');
   const lineas = [
     fila('Suma de ventas', res.subTotalVentas),
-    fila('Descuento ventas no sujetas', res.descuNoSuj), fila('Descuento ventas exentas', res.descuExenta), fila('Descuento ventas gravadas', res.descuGravada),
+    tipoDte === '05' ? '' : fila('Descuento ventas no sujetas', res.descuNoSuj) + fila('Descuento ventas exentas', res.descuExenta) + fila('Descuento ventas gravadas', res.descuGravada),
     fila('Total descuentos', res.totalDescu),
-    tipoDte === '01' ? '' : `${tributos}${fila('Sub-total', res.subTotal)}`,
-    fila('IVA retenido', res.ivaRete1),
+    tipoDte === '01' ? '' : `${tributos}${tipoDte === '05' ? '' : fila('Sub-total', res.subTotal)}`,
+    tipoDte === '01' ? '' : fila('IVA percibido', res.ivaPerci),
+    fila('IVA retenido', res.ivaRete),
     fila('Monto total de la operación', res.montoTotalOperacion),
     fila('Total otros montos no afectos', res.totalNoGravado),
     tipoDte === '01' ? fila('IVA incluido', res.totalIva) : '',
@@ -87,7 +89,7 @@ function htmlResumen(res, tipoDte, json) {
   ].join('');
   return `<div class="mt-2 grid grid-cols-[1fr_72mm] gap-4">
     <div>${par('Valor en letras', vacio(res.totalLetras))}${par('Condición de la operación', escapar(CONDICION[res.condicionOperacion] ?? '—'))}
-      ${par('Observaciones', vacio(json.extension?.observaciones))}</div>
+      ${par('Observaciones', vacio(res.observaciones))}</div>
     <table class="dte-resumen"><tbody>${lineas}</tbody></table></div>`;
 }
 

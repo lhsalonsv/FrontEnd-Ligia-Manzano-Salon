@@ -1335,7 +1335,7 @@ Un documento con todo lo que pide el panel y la hoja impresa: lo de la lista má
   "responsable": { "nombre": "Ligia Manzano", "tipoDocumento": "13", "numDocumento": "00000000-0" },
   "ubicacion": { "emisor": "San Salvador Centro, San Salvador, San Salvador", "receptor": null },
   "json": { "identificacion": { "version": 2, "ambiente": "00", "tipoDte": "01", "…": "…" }, "emisor": { "…": "…" }, "receptor": { "…": "…" },
-            "cuerpoDocumento": [ "…" ], "resumen": { "…": "…" }, "extension": null, "apendice": null,
+            "otrosDocumentos": null, "ventaTercero": null, "cuerpoDocumento": [ "…" ], "resumen": { "…": "…" }, "apendice": null,
             "firmaElectronica": "eyJhbGciOi…", "selloRecibido": "2026B41F…" }
 }
 ```
@@ -1381,7 +1381,7 @@ Errores: 400 con `campos` (`motivo`, `solicitante-nombre`, `solicitante-tipo`, `
 ```
 - Solo sobre un **CCF `PROCESADO`**, **dentro de 3 meses desde su fecha de emisión** (409 `FUERA_DE_PLAZO`; Normativa V2.0, Anexo IV). Nunca sobre una factura (la factura se corrige anulándola).
 - Por línea: `cantidad` entera, de 1 a lo vendido − lo ya acreditado (400 `linea-<i>`). Monto sin IVA = `venta` de la línea × cantidad ÷ cantidad vendida, a 2 decimales; **IVA = 13 % del subtotal**; total = subtotal + IVA. Puede ser parcial.
-- JSON `fe-nc-v4`, versión 4: `documentoRelacionado` = `[{ "tipoDocumento": "03", "tipoGeneracion": 2, "numeroDocumento": <código de generación del CCF>, "fechaEmision": <fecEmi del CCF> }]`; cada línea repite ese código en `cuerpoDocumento[].numeroDocumento`; `motivo` va en `extension.observaciones`. El número de control sale del mismo consecutivo que las facturas.
+- JSON `fe-nc-v4`, versión 4: `documentoRelacionado` = `[{ "tipoDocumento": "03", "tipoGeneracion": 2, "numeroDocumento": <código de generación del CCF>, "fechaEmision": <fecEmi del CCF> }]`; cada línea repite ese código en `cuerpoDocumento[].numeroDocumento`; `motivo` va en `resumen.observaciones` (los esquemas de 2026 ya no tienen `extension`); el receptor va con `tipoDocumento` `36` y `numDocumento` = NIT (no `nit`, como en el CCF); `identificacion.fusion` = `null`. El número de control sale del mismo consecutivo que las facturas.
 - En la misma transacción: `tb_dtes` (`tipo_dte = '05'`, `id_dte_relacionado`, `id_venta` nulo), `tb_nc_detalle`, productos de vuelta a su lote (`DEVOLUCION_NC`), comisión negativa proporcional y **un** `tb_reembolsos` con `id_dte_nc` por el total, con la forma elegida (una de las de la venta), `referencia` si la pide y la caja abierta (409 `CAJA_CERRADA`).
 - Mientras la NC esté vigente, el CCF no se puede anular (`anulacion.bloqueo = TIENE_NC`).
 
