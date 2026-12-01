@@ -1146,7 +1146,7 @@ Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobr
 ```
 | Campo | Regla |
 |---|---|
-| `tipoDte` | `01` factura o `03` crédito fiscal. **`03` exige `idCliente` con NIT y NRC** (el check de `tb_dtes` pide `receptor_nrc`) |
+| `tipoDte` | `01` factura o `03` crédito fiscal. **`03` exige `idCliente` con los datos de crédito fiscal completos**: `razon_social`, `nit`, `nrc`, `cod_actividad`, `id_distrito` y `complemento`, porque el esquema `fe-ccf-v4` pide del receptor nombre, NIT, NRC, actividad y dirección con distrito (teléfono, correo y nombre comercial pueden ir `null`). Si falta alguno: 400 `campos.cliente` con los que faltan. La ficha de Clientes ya los exige juntos, pero la base no lo impide (datos cargados a mano o importados), así que el POS lo revisa otra vez |
 | `idCliente` | opcional en factura (consumidor final) |
 | `idCita` | opcional: la cita que se cobra (Agenda → "Cobrar cita", `pos.html?idCita=`). Tiene que estar `AGENDADA` o `EN_CURSO` y sin venta; si no, 409 `ESTADO_INVALIDO`, y 409 `CITA_COBRADA` si ya tiene una (`tb_ventas.id_cita` es UNIQUE). Las líneas no tienen que ser iguales a los servicios de la cita: en el salón se agregan o se quitan cosas |
 | `detalle` | al menos una línea; cada una con `idServicio` **o** `idProducto` activos. `precioUnitario` **con IVA**: el del catálogo o, en un servicio con precio "desde", uno mayor (nunca menor). `idEmpleado` obligatorio: quien realizó el servicio o vendió el producto (de ahí sale su comisión) |

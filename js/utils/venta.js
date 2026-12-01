@@ -75,9 +75,12 @@ export function revisarPagos(total, pagos, formas) {
   return { errores, falta: Math.max(0, falta), cambio };
 }
 
+/** Datos del cliente que el crédito fiscal necesita (fe-ccf-v4, receptor), con su nombre en pantalla. */
+const DATOS_CCF = [['razonSocial', 'razón social'], ['nit', 'NIT'], ['nrc', 'NRC'], ['codActividad', 'actividad económica'], ['idDistrito', 'distrito'], ['complemento', 'dirección']];
+
 /**
  * Revisa la venta antes de cobrar.
- * @param {{tipoDte: string, cliente?: {nit?: string, nrc?: string}|null, lineas: object[], descuento?: number, motivoDescuento?: string, ivaPct?: number}} venta
+ * @param {{tipoDte: string, cliente?: {razonSocial?: string, nit?: string, nrc?: string, codActividad?: string, idDistrito?: number, complemento?: string}|null, lineas: object[], descuento?: number, motivoDescuento?: string, ivaPct?: number}} venta
  * @returns {{campos: Object<string,string>}} clave → texto; vacío si todo está bien
  */
 export function revisarVenta({ tipoDte, cliente, lineas, descuento = 0, motivoDescuento = '', ivaPct = 13 }) {
@@ -86,7 +89,12 @@ export function revisarVenta({ tipoDte, cliente, lineas, descuento = 0, motivoDe
   lineas.forEach((l, i) => {
     if (!l.idEmpleado) campos[`empleado-${i}`] = l.idProducto ? 'Elige quién lo vendió' : 'Elige quién lo realizó';
   });
-  if (tipoDte === '03' && !(cliente?.nit && cliente?.nrc)) campos.cliente = 'El crédito fiscal necesita un cliente con NIT y NRC.';
+  if (tipoDte === '03') {
+    // El esquema del CCF (fe-ccf-v4) exige del receptor nombre, NIT, NRC, actividad y dirección con distrito
+    const faltan = DATOS_CCF.filter(([k]) => !cliente?.[k]).map(([, nombre]) => nombre);
+    if (!cliente) campos.cliente = 'El crédito fiscal necesita un cliente con NIT y NRC.';
+    else if (faltan.length) campos.cliente = `Para emitir crédito fiscal le falta: ${faltan.join(', ')}. Complétalo en su ficha de Clientes.`;
+  }
   if (descuento > 0) {
     if (!String(motivoDescuento ?? '').trim()) campos.motivoDescuento = 'Escribe el motivo del descuento.';
     if (centavos(descuento) > suma(brutos(tipoDte, lineas, ivaPct))) campos.descuento = 'El descuento no puede ser mayor que la venta.';

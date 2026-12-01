@@ -44,10 +44,17 @@ test('revisarVenta: CCF sin NRC, línea sin empleado, descuento sin motivo', () 
     tipoDte: '03', cliente: { nit: '1', nrc: null }, descuento: 5,
     lineas: [{ idServicio: 1, precioUnitario: 10, cantidad: 1 }, { idProducto: 1, idEmpleado: 2, precioUnitario: 10, cantidad: 1 }],
   });
-  assert.equal(campos.cliente, 'El crédito fiscal necesita un cliente con NIT y NRC.');
+  assert.equal(campos.cliente, 'Para emitir crédito fiscal le falta: razón social, NRC, actividad económica, distrito, dirección. Complétalo en su ficha de Clientes.');
   assert.equal(campos['empleado-0'], 'Elige quién lo realizó');
   assert.equal(campos['empleado-1'], undefined);
   assert.ok(campos.motivoDescuento);
+});
+
+test('revisarVenta: CCF sin cliente, y con la ficha completa no pide nada del cliente', () => {
+  const lineas = [{ idServicio: 1, idEmpleado: 1, precioUnitario: 10, cantidad: 1 }];
+  assert.equal(revisarVenta({ tipoDte: '03', cliente: null, lineas }).campos.cliente, 'El crédito fiscal necesita un cliente con NIT y NRC.');
+  const completo = { razonSocial: 'Empresa, S.A.', nit: '1', nrc: '2', codActividad: '82300', idDistrito: 1, complemento: 'Calle 1' };
+  assert.equal(revisarVenta({ tipoDte: '03', cliente: completo, lineas }).campos.cliente, undefined);
 });
 
 test('mock: cobrar sin caja falla; con caja da DTE y suma a la caja', () => {
