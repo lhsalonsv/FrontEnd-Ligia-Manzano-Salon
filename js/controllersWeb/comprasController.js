@@ -10,7 +10,8 @@ import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
 import { escapar, dinero, numero, fechaCorta, fechaLarga, fechaHora, fechaIso, mesAnio, MESES, nitConGuiones, nrcConGuion } from '../utils/formato.js';
 import { centavos, totalesCompra, DOCUMENTOS_CON_IVA, PERCEPCION_PCT } from '../utils/calculos.js';
-import { campo, entrada, mostrarErrores } from '../utils/formulario.js';
+import { campo, entrada, mostrarErrores, aviso } from '../utils/formulario.js';
+import { leerArchivoDte, datosDeDte, emparejar } from '../utils/dteCompra.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
 import { listarProductos, obtenerProducto } from '../services/inventarioService.js';
 import {
@@ -51,6 +52,11 @@ const estado = {
   relacionada: null, // NC: la compra que corrige (con su detalle): de ahí salen los productos que se pueden devolver
   modoLineas: 'compra', // 'compra' (productos que llegan) o 'devolucion' (NC: productos que salen)
   idLineaActual: null,
+  dtePendientes: [], // registrar: líneas del JSON sin producto: { id, descripcion, cantidad, costoUnitario, monto }
+  dtePorAplicar: null, // el JSON leído mientras se pregunta si reemplaza lo escrito
+  productosDte: [], // productos activos para el select "Es el producto…"
+  dteTotal: null, // total a pagar del JSON cargado: se compara con la compra cada vez que cambia
+  dteActual: null, // el último JSON aplicado: de aquí sale "Crear proveedor con estos datos"
 };
 
 const panel = crearPanel({
@@ -664,12 +670,12 @@ function pintarGastos() {
   pintarResumen();
 }
 
-function agregarGasto() {
+function agregarGasto({ descripcion = '', monto = '', enfocar = true } = {}) {
   const clave = `g${estado.siguienteGasto++}`;
-  estado.gastos.push({ clave, descripcion: '', monto: '', codigoCuenta: estado.cuentaProveedor, cuentaTocada: false });
+  estado.gastos.push({ clave, descripcion, monto, codigoCuenta: estado.cuentaProveedor, cuentaTocada: false });
   estado.sucio = true;
   pintarGastos();
-  $(`f-descripcion-${clave}`).focus();
+  if (enfocar) $(`f-descripcion-${clave}`).focus();
 }
 
 /** Al elegir proveedor: propone la última cuenta que se usó con él en los gastos que la persona no ha tocado. */
@@ -752,6 +758,10 @@ function pintarResumen() {
     </ul>`;
   pintarRenta();
   pintarLotes();
+  const cuadre = $('dte-total'); // solo existe mientras se ve el aviso de un JSON cargado
+  if (cuadre) cuadre.innerHTML = Math.abs(total - estado.dteTotal) > 0.02
+    ? aviso('aviso-aviso', 'advertencia', `El total del JSON es ${dinero(estado.dteTotal)} y la compra suma ${dinero(total)}: revise las líneas.`)
+    : '';
 }
 
 /** "Así quedan los lotes" del producto de la línea en la que se está escribiendo. */
@@ -880,16 +890,17 @@ function pintarDevolvibles() {
   $('devolvibles').innerHTML = html;
 }
 
-function agregarDevolucion(idProducto) {
+function agregarDevolucion(idProducto, { cantidad = '', costo, enfocar = true } = {}) {
   const d = estado.relacionada?.detalle.find((x) => x.idProducto === Number(idProducto));
-  if (!d || estado.lineas.some((l) => l.producto.idProducto === d.idProducto)) return;
+  if (!d || estado.lineas.some((l) => l.producto.idProducto === d.idProducto)) return false;
   // La devolución sale al costo del lote: se propone el de la compra
-  estado.lineas.push({ producto: { idProducto: d.idProducto, nombreProducto: d.nombreProducto, ultimoCosto: null }, cantidad: '', costo: textoCosto(d.costoUnitario), comprada: d });
+  estado.lineas.push({ producto: { idProducto: d.idProducto, nombreProducto: d.nombreProducto, ultimoCosto: null }, cantidad, costo: costo ?? textoCosto(d.costoUnitario), comprada: d });
   estado.idLineaActual = d.idProducto;
   estado.sucio = true;
   pintarLineas();
   pintarDevolvibles();
-  $(`f-cantidad-${d.idProducto}`).focus();
+  if (enfocar) $(`f-cantidad-${d.idProducto}`).focus();
+  return true;
 }
 
 /** Muestra solo los campos que pide el tipo de documento elegido. */
@@ -937,6 +948,7 @@ async function abrirRegistrar({ idProveedor = null, idProductos = [] } = {}) {
 
   estado.lineas = [];
   estado.gastos = [];
+  estado.dtePendientes = [];
   estado.siguienteGasto = 1;
   estado.cuentaProveedor = null;
   await cargarCuentas();
@@ -960,9 +972,14 @@ async function abrirRegistrar({ idProveedor = null, idProductos = [] } = {}) {
           <h2 id="titulo-registrar" class="text-xl outline-none" tabindex="-1">Registrar compra</h2>
         </div>
         <div id="form-error" class="aviso aviso-error hidden" role="alert"></div>
+        <div id="carga-dte" class="flex flex-col gap-2 empty:hidden"></div>
 
         <div class="tarjeta rounded-grande p-4 sm:px-6">
-          <h3 class="mb-3 font-semibold">Documento del proveedor</h3>
+          <div class="mb-3 flex items-center justify-between gap-3">
+            <h3 class="font-semibold">Documento del proveedor</h3>
+            <button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="cargar-json">Cargar JSON</button>
+            <input type="file" id="archivo-dte" accept=".json,application/json" class="hidden" tabindex="-1" aria-label="Archivo JSON de la factura electrónica">
+          </div>
           <div class="grid gap-4 sm:grid-cols-2">
             ${campo({ nombre: 'idProveedor', columna: 'id_proveedor', etiqueta: 'Proveedor', obligatorio: true, ayuda: activos.length ? 'Solo salen los activos.' : 'Todavía no hay proveedores activos: créalo en la pestaña Proveedores.', control: `<select id="f-idProveedor" name="idProveedor" aria-describedby="ayuda-idProveedor"><option value="">Elegir…</option>${activos.map((p) => `<option value="${p.idProveedor}" ${p.idProveedor === Number(idProveedor) ? 'selected' : ''}>${escapar(p.nombreComercial)}</option>`).join('')}</select>` })}
             ${campo({ nombre: 'fechaCompra', columna: 'fecha_compra', etiqueta: 'Fecha de la compra', obligatorio: true, control: entrada('fechaCompra', hoy, `type="date" max="${hoy}"`) })}
@@ -989,6 +1006,7 @@ async function abrirRegistrar({ idProveedor = null, idProductos = [] } = {}) {
         </div>
 
         <div class="tarjeta rounded-grande p-4 sm:px-6" id="tarjeta-productos">
+          <div id="dte-pendientes" class="mb-4 empty:hidden"></div>
           <h3 class="mb-3 font-semibold" id="titulo-productos">Productos que llegaron</h3>
           <div id="cabecera-lineas" class="hidden grid-cols-[minmax(0,1fr)_88px_136px_96px_32px] gap-x-3 border-b border-borde-default pb-2 text-13 font-semibold text-texto-secundario" aria-hidden="true">
             <span>Producto</span><span>Cantidad</span><span>Costo c/u sin IVA</span><span class="text-right">Subtotal</span><span></span>
@@ -1061,22 +1079,25 @@ async function abrirRegistrar({ idProveedor = null, idProductos = [] } = {}) {
   estado.sucio = false; // lo que llegó por la URL o el aviso no cuenta como cambio
 }
 
-async function agregarLinea(idProducto, { enfocar = true } = {}) {
+/** Devuelve true si la línea entró (la carga del JSON necesita saberlo). */
+async function agregarLinea(idProducto, { enfocar = true, cantidad = '', costo } = {}) {
   const existente = estado.lineas.find((l) => l.producto.idProducto === Number(idProducto));
   if (existente) {
-    $(`f-cantidad-${existente.producto.idProducto}`)?.focus();
-    return;
+    if (enfocar) $(`f-cantidad-${existente.producto.idProducto}`)?.focus();
+    return false;
   }
   try {
     const producto = await obtenerProducto(idProducto);
-    if (!producto.activo || estado.lineas.some((l) => l.producto.idProducto === producto.idProducto)) return;
-    estado.lineas.push({ producto, cantidad: '', costo: producto.ultimoCosto === null ? '' : textoCosto(producto.ultimoCosto) });
+    if (!producto.activo || estado.lineas.some((l) => l.producto.idProducto === producto.idProducto)) return false;
+    estado.lineas.push({ producto, cantidad, costo: costo ?? (producto.ultimoCosto === null ? '' : textoCosto(producto.ultimoCosto)) });
     estado.idLineaActual = producto.idProducto;
     estado.sucio = true;
     pintarLineas();
     if (enfocar) $(`f-cantidad-${producto.idProducto}`).focus();
+    return true;
   } catch (error) {
     mostrarErrores($('form-compra'), { agregar: error.message });
+    return false;
   }
 }
 
@@ -1225,6 +1246,182 @@ async function enviarCompra(evento) {
   }
 }
 
+// --- Cargar el JSON (DTE) del proveedor ---------------------------------------
+
+/** Todos los productos activos, para emparejar por código o nombre. */
+async function productosActivos() {
+  const todos = [];
+  for (let pagina = 0; ; pagina++) {
+    const { contenido, totalElementos } = await listarProductos({ pagina });
+    todos.push(...contenido);
+    if (!contenido.length || todos.length >= totalElementos) break;
+  }
+  return todos.filter((p) => p.activo !== false);
+}
+
+async function leerJson(input) {
+  const archivo = input.files[0];
+  input.value = ''; // así se puede volver a elegir el mismo archivo
+  if (!archivo) return;
+  const caja = $('carga-dte');
+  let datos;
+  try {
+    datos = datosDeDte(leerArchivoDte(await archivo.text()));
+  } catch (error) {
+    caja.innerHTML = aviso('aviso-error', 'alerta', error.message);
+    return;
+  }
+  const form = $('form-compra');
+  const conDatos = estado.lineas.length || estado.gastos.length || estado.dtePendientes.length || form.elements.numeroDocumentoProveedor.value || form.elements.codigoGeneracionProveedor.value;
+  if (!conDatos) return aplicarDte(datos);
+  estado.dtePorAplicar = datos;
+  caja.innerHTML = `<div class="aviso aviso-aviso" role="alert">${icono('advertencia')}<div><p>¿Reemplazar lo que ya escribió con el JSON?</p>
+    <div class="mt-2 flex gap-2"><button type="button" class="btn btn-primario h-9 px-3 text-sm" data-accion="dte-reemplazar">Reemplazar</button><button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="dte-cancelar">Cancelar</button></div></div></div>`;
+}
+
+/** Pone un valor y avisa como si la persona lo hubiera escrito: así se recalcula todo lo demás. */
+function ponerCampo(nombre, valor) {
+  const control = $('form-compra').elements[nombre];
+  if (control.type === 'checkbox') control.checked = valor;
+  else control.value = valor;
+  control.dispatchEvent(new Event('input', { bubbles: true }));
+  control.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+/** NC/ND: elige la compra del proveedor cuyo código de generación es el del documento relacionado. */
+async function elegirRelacionada(codigo) {
+  await cargarRelacionadas();
+  const select = $('form-compra').elements.idCompraRelacionada;
+  for (const o of [...select.options].filter((x) => x.value)) {
+    const c = await obtenerCompra(o.value).catch(() => null);
+    if (c?.codigoGeneracionProveedor?.toUpperCase() === codigo.toUpperCase()) {
+      select.value = o.value;
+      await rentaDeRelacionada(o.value);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Mete una línea de producto: en una NC solo entran los que trajo la compra que corrige. */
+const entrarProducto = (idProducto, cantidad, costo) => (estado.modoLineas === 'devolucion'
+  ? agregarDevolucion(idProducto, { cantidad: String(cantidad), costo: textoCosto(costo), enfocar: false })
+  : agregarLinea(idProducto, { enfocar: false, cantidad: String(cantidad), costo: textoCosto(costo) }));
+
+async function aplicarDte(d) {
+  estado.dtePorAplicar = null;
+  const form = $('form-compra');
+  const avisos = d.avisos.map((t) => ['aviso-aviso', t]);
+  estado.lineas = [];
+  estado.gastos = [];
+  estado.dtePendientes = [];
+  pintarLineas();
+  pintarGastos();
+  mostrarErrores(form, {});
+
+  ponerCampo('tipoDocumentoProveedor', d.tipoDocumentoProveedor);
+  ponerCampo('claseImpreso', false);
+  ponerCampo('numeroDocumentoProveedor', d.numeroDocumentoProveedor);
+  ponerCampo('codigoGeneracionProveedor', d.codigoGeneracionProveedor);
+  ponerCampo('fechaCompra', d.fechaCompra);
+  ponerCampo('comprasExentas', d.exentas ? d.exentas.toFixed(2) : '');
+  ponerCampo('percepcion', d.percepcion);
+
+  const { nit, nrc } = d.emisor;
+  const activos = estado.proveedores.filter((p) => p.activo);
+  const proveedor = (nit && activos.find((p) => p.nit === nit)) || (nrc && activos.find((p) => p.nrc?.replace(/^0+/, '') === nrc.replace(/^0+/, ''))) || null;
+  const nombreProveedor = proveedor?.nombreComercial ?? d.emisor.nombreComercial ?? d.emisor.nombre;
+  if (proveedor) {
+    ponerCampo('idProveedor', String(proveedor.idProveedor));
+    if (esNota(d.tipoDocumentoProveedor) && d.relacionado && !await elegirRelacionada(d.relacionado)) {
+      avisos.push(['aviso-aviso', `No se encontró la compra que corrige esta nota (${d.relacionado}). Elíjala usted.`]);
+    }
+  }
+
+  estado.productosDte = await productosActivos();
+  const items = emparejar(d.items.filter((i) => !i.exento), estado.productosDte); // lo exento ya va en "Exento o no sujeto"
+  for (const [n, item] of items.entries()) {
+    if (d.tipoDocumentoProveedor === 'ND') agregarGasto({ descripcion: item.descripcion.slice(0, 200), monto: item.monto.toFixed(2), enfocar: false });
+    else if (!item.idProducto || !await entrarProducto(item.idProducto, item.cantidad, item.costoUnitario)) estado.dtePendientes.push({ id: `p${n}`, ...item });
+  }
+  pintarPendientes();
+
+  // ponytail: no se revisa el NIT del receptor porque esta pantalla no conoce el del salón; d.receptorNit ya viene listo
+  estado.sucio = true;
+  $('carga-dte').innerHTML = [
+    aviso('aviso-exito', 'info', `Se cargó el ${d.tipoDocumentoProveedor} ${d.numeroDocumentoProveedor} de ${nombreProveedor}. Revise y guarde.`),
+    `<div id="dte-proveedor" class="empty:hidden">${proveedor ? '' : `<div class="aviso aviso-aviso" role="alert">${icono('advertencia')}<div>
+      <p>El proveedor ${escapar(nombreProveedor)} (NIT ${nitConGuiones(nit)}) no está registrado.</p>
+      <button type="button" class="btn btn-primario mt-2 h-9 px-3 text-sm" data-accion="dte-crear-proveedor">Crear proveedor con estos datos</button></div></div>`}</div>`,
+    ...avisos.map(([clase, texto]) => aviso(clase, 'advertencia', texto)),
+    '<div id="dte-total" class="empty:hidden"></div>',
+  ].join('');
+  estado.dteActual = d;
+  estado.dteTotal = d.totalPagar;
+  pintarResumen(); // pinta el aviso del total si no cuadra; se borra solo cuando cuadra
+}
+
+/** Crea el proveedor con lo que trae el emisor del JSON y lo deja elegido; lo demás (contacto, crédito) se completa después en Proveedores. */
+async function crearProveedorDte(boton) {
+  const { emisor } = estado.dteActual;
+  const caja = $('dte-proveedor');
+  boton.disabled = true;
+  boton.textContent = 'Creando…';
+  try {
+    const guardado = await guardarProveedor({
+      nombreComercial: (emisor.nombreComercial || emisor.nombre).slice(0, 150),
+      razonSocial: emisor.nombre.slice(0, 250),
+      nit: emisor.nit,
+      nrc: emisor.nrc,
+      nacionalidad: 'El Salvador', // el DTE solo lo emite un contribuyente inscrito aquí
+      contactoNombre: null,
+      telefono: emisor.telefono?.slice(0, 30) || null,
+      correo: emisor.correo?.slice(0, 100) || null,
+      direccion: emisor.direccion?.slice(0, 200) || null,
+      diasCredito: 30,
+      notas: null,
+    });
+    await recargarProveedores();
+    const select = $('form-compra').elements.idProveedor;
+    select.insertAdjacentHTML('beforeend', `<option value="${guardado.idProveedor}">${escapar(guardado.nombreComercial)}</option>`);
+    ponerCampo('idProveedor', String(guardado.idProveedor));
+    caja.innerHTML = aviso('aviso-exito', 'info', `Proveedor ${guardado.nombreComercial} creado con 30 días de crédito. Puede completar el contacto en Proveedores.`);
+  } catch (error) {
+    const campos = Object.values(error.detalle?.campos ?? {});
+    caja.innerHTML = aviso('aviso-error', 'alerta', `${error.message}${campos.length ? ` ${campos.join(' ')}` : ''} Créelo a mano en Proveedores.`);
+  }
+}
+
+/** Líneas del JSON que no coinciden con ningún producto: la persona decide qué son. */
+function pintarPendientes() {
+  const lista = estado.dtePendientes;
+  $('dte-pendientes').innerHTML = lista.length ? `
+    <div class="aviso aviso-aviso">${icono('advertencia')}<div class="min-w-0 flex-1"><p>Estas líneas no coinciden con ningún producto de Inventario:</p>
+      <ul class="mt-2 flex flex-col gap-3">${lista.map((p) => `
+        <li class="border-t border-borde-default pt-2"><b class="block font-semibold">${escapar(p.descripcion)}</b>
+          <small class="text-13 tabular-nums">${numero(p.cantidad)} × ${dinero(p.costoUnitario)} = ${dinero(p.monto)}</small>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <div class="campo-caja h-9 min-h-0 sm:max-w-xs"><select data-pendiente="${p.id}" aria-label="Es el producto de ${escapar(p.descripcion)}"><option value="">Es el producto…</option>${estado.productosDte.map((x) => `<option value="${x.idProducto}">${escapar(x.nombreProducto)}</option>`).join('')}</select></div>
+            <button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="dte-gasto" data-id="${p.id}">Es un gasto</button>
+            <button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="dte-quitar" data-id="${p.id}">Quitar</button>
+          </div></li>`).join('')}</ul></div></div>` : '';
+}
+
+function quitarPendiente(id) {
+  const p = estado.dtePendientes.find((x) => x.id === id);
+  estado.dtePendientes = estado.dtePendientes.filter((x) => x.id !== id);
+  estado.sucio = true;
+  pintarPendientes();
+  return p;
+}
+
+async function elegirProductoPendiente(id, idProducto) {
+  const p = estado.dtePendientes.find((x) => x.id === id);
+  if (!p) return;
+  if (await entrarProducto(idProducto, p.cantidad, p.costoUnitario)) quitarPendiente(id);
+  else $('carga-dte').innerHTML = aviso('aviso-aviso', 'advertencia', estado.modoLineas === 'devolucion' ? 'Ese producto no viene en la compra que corrige la nota.' : 'Ese producto ya está en la lista.');
+}
+
 function eventosRegistrar() {
   const vista = $('vista-registrar');
   vista.addEventListener('input', (e) => {
@@ -1235,6 +1432,7 @@ function eventosRegistrar() {
       esperaSugerencias = setTimeout(() => buscarSugerencias(e.target.value.trim()).catch(() => {}), 200);
       return;
     }
+    if (e.target.id === 'archivo-dte' || e.target.dataset.pendiente) return;
     estado.sucio = true;
     const nombre = e.target.name;
     if ((campoLinea === 'cantidad' || campoLinea === 'costo') && id) {
@@ -1284,6 +1482,10 @@ function eventosRegistrar() {
     }
   });
   vista.addEventListener('submit', enviarCompra);
+  vista.addEventListener('change', (e) => {
+    if (e.target.id === 'archivo-dte') leerJson(e.target).catch((error) => { $('carga-dte').innerHTML = aviso('aviso-error', 'alerta', error.message); });
+    else if (e.target.dataset.pendiente && e.target.value) elegirProductoPendiente(e.target.dataset.pendiente, e.target.value).catch(() => {});
+  });
   vista.addEventListener('click', (e) => {
     const boton = e.target.closest('[data-accion]');
     if (!e.target.closest('[data-campo="detalle"]')) cerrarSugerencias();
@@ -1305,6 +1507,27 @@ function eventosRegistrar() {
         break;
       case 'agregar-gasto':
         agregarGasto();
+        break;
+      case 'cargar-json':
+        $('archivo-dte').click();
+        break;
+      case 'dte-reemplazar':
+        aplicarDte(estado.dtePorAplicar).catch((error) => { $('carga-dte').innerHTML = aviso('aviso-error', 'alerta', error.message); });
+        break;
+      case 'dte-crear-proveedor':
+        crearProveedorDte(boton);
+        break;
+      case 'dte-cancelar':
+        estado.dtePorAplicar = null;
+        $('carga-dte').innerHTML = '';
+        break;
+      case 'dte-gasto': {
+        const p = quitarPendiente(boton.dataset.id);
+        if (p) agregarGasto({ descripcion: p.descripcion.slice(0, 200), monto: p.monto.toFixed(2), enfocar: false });
+        break;
+      }
+      case 'dte-quitar':
+        quitarPendiente(boton.dataset.id);
         break;
       case 'quitar-gasto':
         estado.gastos = estado.gastos.filter((g) => g.clave !== boton.dataset.id);
