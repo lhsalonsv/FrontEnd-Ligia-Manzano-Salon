@@ -65,6 +65,9 @@ const panel = crearPanel({
   },
 });
 
+/** Código de tipo de DTE de Hacienda (CAT-002) de cada documento de compra electrónico. */
+const TIPO_DTE = { CCF: '03', NC: '05', ND: '06' };
+
 function sePuedeSalir() {
   if (estado.sucio && !confirm(SIN_CAMBIOS)) return false;
   estado.sucio = false;
@@ -969,10 +972,10 @@ async function abrirRegistrar({ idProveedor = null, idProductos = [] } = {}) {
             </div>
             <div data-campo="numero_documento_proveedor">
               <label class="campo-etiqueta" for="f-numeroDocumentoProveedor" id="etiqueta-documento"></label>
-              <div class="campo-caja"><input id="f-numeroDocumentoProveedor" name="numeroDocumentoProveedor" maxlength="40" autocomplete="off" spellcheck="false" class="font-mono text-sm" placeholder="DTE-03-…"></div>
+              <div class="campo-caja"><input id="f-numeroDocumentoProveedor" name="numeroDocumentoProveedor" maxlength="40" autocomplete="off" spellcheck="false" class="font-mono text-sm uppercase" placeholder="DTE-03-M001P001-000000000000123"></div>
               <p class="campo-error hidden" id="error-numeroDocumentoProveedor"></p>
             </div>
-            ${campo({ nombre: 'codigoGeneracionProveedor', columna: 'codigo_generacion_proveedor', etiqueta: 'Código de generación', obligatorio: true, ayuda: 'Viene en el documento, con guiones. Es lo que pide el libro de compras.', control: entrada('codigoGeneracionProveedor', '', 'maxlength="36" autocomplete="off" spellcheck="false" class="font-mono text-sm uppercase" placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" aria-describedby="ayuda-codigoGeneracionProveedor"') })}
+            ${campo({ nombre: 'codigoGeneracionProveedor', columna: 'codigo_generacion_proveedor', etiqueta: 'Código de generación', obligatorio: true, ayuda: 'Está arriba en el PDF del proveedor, junto al número de control; también al final del enlace del código QR (codGen=…). Es lo que pide el libro de compras.', control: entrada('codigoGeneracionProveedor', '', 'maxlength="36" autocomplete="off" spellcheck="false" class="font-mono text-sm uppercase" placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" aria-describedby="ayuda-codigoGeneracionProveedor"') })}
             <div class="sm:col-span-2" data-campo="id_compra_relacionada">
               ${campo({ nombre: 'idCompraRelacionada', columna: 'id_compra_relacionada', etiqueta: 'Compra que corrige', obligatorio: true, control: '<select id="f-idCompraRelacionada" name="idCompraRelacionada"><option value="">Primero elija el proveedor</option></select>' }).replace(' data-campo="id_compra_relacionada"', '')}
             </div>
@@ -1136,7 +1139,7 @@ function leerCompra(form) {
     idProveedor: Number(v('idProveedor')) || null,
     fechaCompra: v('fechaCompra'),
     tipoDocumentoProveedor: tipo,
-    numeroDocumentoProveedor: v('numeroDocumentoProveedor').replace(/\s+/g, '') || null,
+    numeroDocumentoProveedor: v('numeroDocumentoProveedor').replace(/\s+/g, '').toUpperCase() || null,
     claseDocumento: impreso ? 1 : 4,
     codigoGeneracionProveedor: pideCodigo ? normalizarCodigo(v('codigoGeneracionProveedor')) : null,
     idCompraRelacionada: nota ? Number(v('idCompraRelacionada')) || null : null,
@@ -1156,6 +1159,10 @@ function leerCompra(form) {
   if (!datos.fechaCompra) errores.fechaCompra = 'Escriba la fecha del documento.';
   else if (datos.fechaCompra > fechaIso()) errores.fechaCompra = 'No puede ser una fecha futura.';
   if (!datos.numeroDocumentoProveedor && tipo !== 'OTRO') errores.numeroDocumentoProveedor = 'Escriba el número que viene en el documento.';
+  // Documento electrónico: el número de control tiene forma fija (31 caracteres) y su tipo va en el prefijo
+  else if (pideCodigo && !new RegExp(`^DTE-${TIPO_DTE[tipo]}-[A-Z0-9]{8}-[0-9]{15}$`, 'i').test(datos.numeroDocumentoProveedor)) {
+    errores.numeroDocumentoProveedor = `Revise el número: es como DTE-${TIPO_DTE[tipo]}-M001P001-000000000000123 (31 caracteres), arriba en el documento.`;
+  }
   if (pideCodigo && !datos.codigoGeneracionProveedor) {
     errores.codigoGeneracionProveedor = v('codigoGeneracionProveedor') ? 'Revise el código: son 32 letras y números (A a F, 0 a 9) con 4 guiones.' : 'Copie el código de generación del documento.';
   }
