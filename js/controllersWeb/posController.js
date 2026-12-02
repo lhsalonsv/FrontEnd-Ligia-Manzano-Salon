@@ -8,6 +8,7 @@
  *      pos.html?idCita=12   (carga la clienta, los servicios y las estilistas de la cita; lo usa Agenda → "Cobrar cita").
  *      Al cobrar con idCita la API deja la cita ATENDIDA y ligada a la venta.
  */
+import { DATOS_PRUEBA } from '../config.js';
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
 import { escapar, dinero, fechaHora, iniciales, duracion } from '../utils/formato.js';
@@ -516,6 +517,7 @@ function pintarCobrada() {
         ${fila('Estado en Hacienda', escapar(ESTADO_DTE[d.estado] ?? d.estado ?? '—'))}
         ${d.fecEmi ? fila('Emitido', escapar(fechaHora(`${d.fecEmi}T${d.horEmi ?? '00:00:00'}`))) : ''}
       </ul>
+      ${DATOS_PRUEBA.ventas && !DATOS_PRUEBA.inventario ? aviso('aviso-aviso', 'advertencia', 'Venta de prueba: no se guardó en la base ni descontó inventario. Eso empieza cuando el servidor tenga el cobro (POST /api/ventas).') : ''}
       ${d.estado === 'PENDIENTE' ? '<p class="text-sm text-texto-secundario">Todavía no se transmite a Hacienda: se podrá imprimir cuando tenga sello.</p>' : ''}
       ${d.idDte ? `<div class="mt-auto grid ${imprimible ? 'grid-cols-2' : ''} gap-3">${imprimible ? `<a class="btn btn-secundario" href="dte-imprimir.html?id=${encodeURIComponent(d.idDte)}" target="_blank" rel="noopener">Imprimir ${escapar((NOMBRE_DTE[r.tipoDte ?? d.tipoDte] ?? 'documento').toLowerCase())}</a>` : ''}<a class="btn btn-secundario" href="facturacion.html?id=${encodeURIComponent(d.idDte)}">Ver en Facturación</a></div>` : ''}
       <button type="button" class="btn btn-primario btn-grande ${d.idDte ? '' : 'mt-auto '}w-full" data-accion="nueva-venta" id="btn-nueva-venta">Nueva venta</button>
