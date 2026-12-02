@@ -22,7 +22,7 @@ export const TIPOS_PARTIDA_PRUEBA = [
 export const CONFIG_PRUEBA = {
   ctaUtilidadEjercicio: null, ctaUtilidadesAnteriores: null, ctaPerdidaEjercicio: null, ctaPerdidasAnteriores: null,
   ctaPerdidasGanancias: null, ctaReservaLegal: null, ctaClientes: '11020101', ctaProveedores: '21020101',
-  fechaInicio: '2026-11-01', ctaCaja: '110101', ctaIngresoVentas: '61010107', ctaComprasProductos: null,
+  fechaInicio: '2026-11-01', ctaCaja: '110101', ctaIngresoVentas: '61010107', ctaComprasProductos: '410101',
   ctaIvaDebitoCcf: '210701', ctaIvaDebitoCf: '210702', ctaIvaCredito: '110401', ctaIvaPercibido: '11040801', ctaIvaRetenido: '11040802',
   ctaAnticipoIva: '110409', ctaRemanenteIva: '110407', ctaIvaPorPagar: '211002', ctaPagoCuenta: '11080101', ctaPagoCuentaPorPagar: '211001',
   ctaSueldos: '51010101', ctaComisiones: '51010102', ctaIsssLaboral: '210601', ctaAfpLaboral: '210602', ctaRentaRetenida: '21060301',
