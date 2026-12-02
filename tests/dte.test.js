@@ -41,7 +41,7 @@ const docs = [
 ];
 
 test('conteos y filtrar', () => {
-  assert.deepEqual(conteos(docs), { todas: 3, PROCESADO: 2, RECHAZADO: 1, CONTINGENCIA: 0, INVALIDADO: 0 });
+  assert.deepEqual(conteos(docs), { todas: 3, PENDIENTE: 0, PROCESADO: 2, RECHAZADO: 1, CONTINGENCIA: 0, INVALIDADO: 0 });
   assert.equal(filtrar(docs, { estado: 'PROCESADO' }).length, 2);
   assert.equal(filtrar(docs, { tipo: '03' }).length, 1);
   assert.equal(filtrar(docs, { texto: 'AGUILAR' }).length, 1);
@@ -193,5 +193,6 @@ test('mock: lo cobrado en el POS aparece en Facturación', () => {
   const d = detalleDtePrueba(dte.idDte, usuario);
   assert.equal(d.numeroControl, dte.numeroControl);
   assert.equal(d.totalPagar, 12);
-  assert.equal(d.estado, 'PROCESADO');
+  assert.equal(d.estado, 'PENDIENTE');
+  assert.equal(d.selloRecibido, null);
 });

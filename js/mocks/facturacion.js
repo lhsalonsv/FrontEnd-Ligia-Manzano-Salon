@@ -433,12 +433,12 @@ export function reintentarPrueba() {
   return structuredClone({ hacienda: e.hacienda, contingencia: null });
 }
 
-/** Lo cobrado en el POS (cobrarPrueba): queda como documento aceptado del día. Devuelve el idDte para la respuesta. */
+/** Lo cobrado en el POS (cobrarPrueba): queda como documento del día, PENDIENTE hasta que se transmita. Devuelve el idDte para la respuesta. */
 export function registrarVentaPrueba({ idVenta, dte, cliente: receptor, lineas, descuento, pagos, cobradoPor }) {
   const e = leer();
   const doc = nuevoDoc(e, {
     tipoDte: dte.tipoDte, fecha: dte.fecEmi, hora: dte.horEmi, cliente: receptor, entradas: lineas, descuento, pagos, idVenta, cobradoPor,
-    numeroControl: dte.numeroControl, codigoGeneracion: dte.codigoGeneracion, sello: dte.selloRecibido,
+    numeroControl: dte.numeroControl, codigoGeneracion: dte.codigoGeneracion, sello: dte.selloRecibido, estado: dte.estado,
   });
   guardar(e);
   return { idDte: doc.idDte };

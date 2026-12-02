@@ -64,7 +64,8 @@ test('mock: cobrar sin caja falla; con caja da DTE y suma a la caja', () => {
   const r = cobrarPrueba(venta);
   assert.equal(r.cambio, 5);
   assert.match(r.dte.numeroControl, /^DTE-01-M001P001-\d{15}$/);
-  assert.equal(r.dte.selloRecibido.length, 40);
+  assert.equal(r.dte.estado, 'PENDIENTE'); // sin transmitir no hay sello
+  assert.equal(r.dte.selloRecibido, null);
   assert.equal(cajaActualPrueba().caja.efectivoEsperado, 35);
   assert.equal(cerrarCajaPrueba(caja.idCaja, { efectivoContado: 34 }).diferencia, -1);
 });

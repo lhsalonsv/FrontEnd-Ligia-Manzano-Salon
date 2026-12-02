@@ -94,14 +94,13 @@ const existencia = (idProducto) => {
   return p ? { nombre: p.nombreProducto, cantidad: p.lotes.reduce((s, l) => s + l.cantidadDisponible, 0) } : { nombre: 'ese producto', cantidad: 0 };
 };
 
-/** Falso DTE: mismo formato que el real, sin hablar con Hacienda. */
+/** Falso DTE: mismo formato que el real. Como no se habla con Hacienda, queda PENDIENTE y sin sello (igual que la API mientras no transmita). */
 function dtePrueba(tipoDte, correlativo) {
   const ahora = new Date();
   const dos = (n) => String(n).padStart(2, '0');
   return {
     tipoDte, numeroControl: `DTE-${tipoDte}-M001P001-${String(correlativo).padStart(15, '0')}`,
-    codigoGeneracion: crypto.randomUUID().toUpperCase(), estado: 'PROCESADO',
-    selloRecibido: Array.from({ length: 40 }, () => 'ABCDEF0123456789'[Math.floor(Math.random() * 16)]).join(''),
+    codigoGeneracion: crypto.randomUUID().toUpperCase(), estado: 'PENDIENTE', selloRecibido: null,
     fecEmi: `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}`,
     horEmi: `${dos(ahora.getHours())}:${dos(ahora.getMinutes())}:${dos(ahora.getSeconds())}`,
   };

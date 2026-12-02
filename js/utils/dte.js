@@ -64,7 +64,7 @@ export function plazoAnulacion(tipoDte, fechaSello) {
 export const plazoNotaCredito = (fecEmiCcf) => sumarMeses(fecEmiCcf, 3);
 
 export function conteos(documentos) {
-  const c = { todas: documentos.length, PROCESADO: 0, RECHAZADO: 0, CONTINGENCIA: 0, INVALIDADO: 0 };
+  const c = { todas: documentos.length, PENDIENTE: 0, PROCESADO: 0, RECHAZADO: 0, CONTINGENCIA: 0, INVALIDADO: 0 };
   for (const d of documentos) if (d.estado in c) c[d.estado]++;
   return c;
 }

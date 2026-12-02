@@ -500,7 +500,8 @@ async function errorDeCobro(error) {
 function pintarCobrada() {
   const r = estado.cobrada;
   const d = r.dte ?? {};
-  const fila = (titulo, texto) => `<li class="px-4 py-3 text-15 leading-snug"><span class="text-sm text-texto-secundario">${titulo}</span><span class="block break-all font-semibold">${texto}</span></li>`;
+  const imprimible = d.estado === 'PROCESADO' || d.estado === 'CONTINGENCIA'; // lo mismo que Facturación
+  const fila =(titulo, texto) => `<li class="px-4 py-3 text-15 leading-snug"><span class="text-sm text-texto-secundario">${titulo}</span><span class="block break-all font-semibold">${texto}</span></li>`;
   $('catalogo').inert = true;
   $('catalogo').classList.add('opacity-55');
   $('form-venta').innerHTML = `
@@ -515,7 +516,8 @@ function pintarCobrada() {
         ${fila('Estado en Hacienda', escapar(ESTADO_DTE[d.estado] ?? d.estado ?? '—'))}
         ${d.fecEmi ? fila('Emitido', escapar(fechaHora(`${d.fecEmi}T${d.horEmi ?? '00:00:00'}`))) : ''}
       </ul>
-      ${d.idDte ? `<div class="mt-auto grid grid-cols-2 gap-3"><a class="btn btn-secundario" href="dte-imprimir.html?id=${encodeURIComponent(d.idDte)}" target="_blank" rel="noopener">Imprimir ${escapar((NOMBRE_DTE[r.tipoDte ?? d.tipoDte] ?? 'documento').toLowerCase())}</a><a class="btn btn-secundario" href="facturacion.html?id=${encodeURIComponent(d.idDte)}">Ver en Facturación</a></div>` : ''}
+      ${d.estado === 'PENDIENTE' ? '<p class="text-sm text-texto-secundario">Todavía no se transmite a Hacienda: se podrá imprimir cuando tenga sello.</p>' : ''}
+      ${d.idDte ? `<div class="mt-auto grid ${imprimible ? 'grid-cols-2' : ''} gap-3">${imprimible ? `<a class="btn btn-secundario" href="dte-imprimir.html?id=${encodeURIComponent(d.idDte)}" target="_blank" rel="noopener">Imprimir ${escapar((NOMBRE_DTE[r.tipoDte ?? d.tipoDte] ?? 'documento').toLowerCase())}</a>` : ''}<a class="btn btn-secundario" href="facturacion.html?id=${encodeURIComponent(d.idDte)}">Ver en Facturación</a></div>` : ''}
       <button type="button" class="btn btn-primario btn-grande ${d.idDte ? '' : 'mt-auto '}w-full" data-accion="nueva-venta" id="btn-nueva-venta">Nueva venta</button>
     </div>`;
   $('btn-nueva-venta').focus();

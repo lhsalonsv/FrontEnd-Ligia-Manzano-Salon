@@ -100,7 +100,7 @@ function htmlFila(d) {
   </button></li>`;
 }
 
-const FILTROS = [['', 'Todas', 'todas'], ['PROCESADO', 'Aceptadas'], ['RECHAZADO', 'Rechazadas'], ['CONTINGENCIA', 'En contingencia'], ['INVALIDADO', 'Anuladas']];
+const FILTROS = [['', 'Todas', 'todas'], ['PENDIENTE', 'Pendientes'], ['PROCESADO', 'Aceptadas'], ['RECHAZADO', 'Rechazadas'], ['CONTINGENCIA', 'En contingencia'], ['INVALIDADO', 'Anuladas']];
 
 function pintar() {
   const { documentos, hacienda, contingencia, rechazados } = estado.datos;

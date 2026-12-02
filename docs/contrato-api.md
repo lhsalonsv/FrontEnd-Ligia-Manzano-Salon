@@ -552,7 +552,7 @@ Una línea es un **producto** (crea un lote PEPS y una entrada en el kardex `ENT
 | `idProveedor` | `id_proveedor` | obligatorio, activo |
 | `fechaCompra` | `fecha_compra` | obligatoria, no en el futuro. Es la fecha del documento del proveedor |
 | `tipoDocumentoProveedor` | `tipo_documento_proveedor` | `CCF` · `FACTURA` · `NC` · `ND` · `OTRO` |
-| `numeroDocumentoProveedor` | `numero_documento_proveedor` | número de control del DTE (o número impreso); obligatorio salvo en `OTRO`; hasta 40 |
+| `numeroDocumentoProveedor` | `numero_documento_proveedor` | número de control del DTE (o número impreso); obligatorio salvo en `OTRO`; hasta 40. **En `CCF`, `NC` y `ND` electrónicos** (2 dic): `^DTE-(03\|05\|06)-[A-Z0-9]{8}-[0-9]{15}$` (31 caracteres) con el tipo que corresponde (CCF → `03`, NC → `05`, ND → `06`); si no, 400 `campos.numeroDocumentoProveedor`. Se guarda en mayúsculas |
 | `claseDocumento` | `clase_documento` | `4` DTE (normal) · `1` impreso |
 | `codigoGeneracionProveedor` | `codigo_generacion_proveedor` | UUID de 36 caracteres; **obligatorio en `CCF`, `NC` y `ND` electrónicos** (lo pide el anexo de compras). Único entre las compras no anuladas |
 | `idCompraRelacionada` | `id_compra_relacionada` | obligatorio en `NC` y `ND` (el CCF que corrigen); nulo en los demás |
@@ -1176,7 +1176,7 @@ Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobr
 1. Revisa que haya caja abierta (409 `CAJA_CERRADA` si no) y guarda la venta con `id_caja`, sus líneas y sus pagos.
 2. Productos: sale de los lotes por PEPS (`SELECT … FOR UPDATE`, `SALIDA_VENTA` en el kardex, `costo_peps` en la línea; MODELO_DATOS.md → "PEPS en el modelo"). Sin existencia: **409 `STOCK_INSUFICIENTE`** con "De <producto> solo quedan N unidades" y nada se guarda.
 3. Comisiones: servicio = `COMISION_SERVICIO_PCT` sobre el subtotal sin IVA de la línea; producto = `comision_fija` del producto × cantidad (`tb_comisiones`, motivo `VENTA`). **Solo si el empleado de la línea tiene `tb_empleados.recibe_comision = true`**: con `false` (la dueña) la línea se guarda con su `id_empleado`, pero sin comisión.
-4. Emite el DTE (correlativo con bloqueo, firma, transmisión; MODELO_DTE.md). Si Hacienda no responde, queda en contingencia: la venta igual se cobra.
+4. Emite el DTE (correlativo con bloqueo, firma, transmisión; MODELO_DTE.md). Si Hacienda no responde, queda en contingencia: la venta igual se cobra. **Mientras no se transmita de verdad** (sin emisor, certificado o credenciales de Hacienda), el DTE queda `PENDIENTE` con `selloRecibido` y `fhProcesamiento` en `null`; nunca `PROCESADO` sin un sello real (2 dic).
 5. Con `idCita`: guarda `tb_ventas.id_cita` y pone la cita en `ATENDIDA`, en la misma transacción.
 6. Bitácora (los módulos de la tabla de "Bitácora", que son los que filtra la pantalla): `VENTAS` · `COBRAR`; y con la respuesta de Hacienda, `HACIENDA` · `ACEPTADO`, `RECHAZADO` o `CONTINGENCIA`.
 
