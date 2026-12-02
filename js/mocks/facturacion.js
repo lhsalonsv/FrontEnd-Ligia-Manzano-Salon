@@ -69,8 +69,9 @@ function armarTotales(tipoDte, entradas, descuento) {
     const servicio = e.idServicio ? SERVICIOS_PRUEBA.find((s) => s.idServicio === e.idServicio) : null;
     const producto = e.idProducto ? PRODUCTOS_PRUEBA.find((p) => p.idProducto === e.idProducto) : null;
     return {
-      tipo: servicio ? 'SERVICIO' : 'PRODUCTO', codigo: servicio ? `S${String(servicio.idServicio).padStart(3, '0')}` : producto.codigo,
-      descripcion: servicio ? servicio.nombreServicio : producto.nombreProducto, cantidad: e.cantidad,
+      // codigo/descripcion vienen en la entrada cuando el producto o servicio es de la API (ventas de prueba en Vercel)
+      tipo: e.idServicio ? 'SERVICIO' : 'PRODUCTO', codigo: e.codigo ?? (servicio ? `S${String(servicio.idServicio).padStart(3, '0')}` : producto.codigo),
+      descripcion: e.descripcion ?? (servicio ? servicio.nombreServicio : producto.nombreProducto), cantidad: e.cantidad,
       precioUni: tipoDte === '03' ? sinIva(e.precioUnitario, IVA_PCT) : e.precioUnitario, montoDescu: f.descuento,
       venta: tipoDte === '03' ? f.subtotalSinIva : f.total, empleado: nombreEmpleada(e.idEmpleado),
     };

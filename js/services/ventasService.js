@@ -14,6 +14,9 @@
 import { DATOS_PRUEBA } from '../config.js';
 import { authFetch, ApiError } from '../utils/authFetch.js';
 import { obtenerSesion } from '../utils/session.js';
+import { obtenerProducto } from './inventarioService.js';
+import { obtenerCliente } from './clientesService.js';
+import { obtenerServicio } from './serviciosService.js';
 import { ErrorPrueba, FORMAS_PAGO_PRUEBA, cajaActualPrueba, abrirCajaPrueba, cerrarCajaPrueba, cobrarPrueba } from '../mocks/ventas.js';
 
 const esperar = () => new Promise((r) => setTimeout(r, 250));
@@ -51,6 +54,19 @@ export async function listarFormasPago() {
 
 /** Cobra la venta: la API calcula los totales, emite el DTE y descuenta el inventario. */
 export async function cobrarVenta(venta) {
-  if (DATOS_PRUEBA.ventas) return prueba(() => cobrarPrueba(venta));
-  return authFetch('/ventas', { method: 'POST', cuerpo: venta });
+  if (!DATOS_PRUEBA.ventas) return authFetch('/ventas', { method: 'POST', cuerpo: venta });
+  // En Vercel la venta sigue de prueba (falta POST /api/ventas), pero productos y clientes ya vienen de la API:
+  // el stock y la clienta se revisan con esos datos, no con los de js/mocks/ (si no, todo producto real tiene 0).
+  const real = { renglones: {} }; // renglones: código y descripción para el documento que queda en Facturación
+  if (!DATOS_PRUEBA.inventario) {
+    const fichas = await Promise.all(venta.detalle.filter((l) => l.idProducto).map((l) => obtenerProducto(l.idProducto)));
+    real.existencias = Object.fromEntries(fichas.map((p) => [p.idProducto, { nombre: p.nombreProducto, cantidad: p.existencia }]));
+    for (const p of fichas) real.renglones[`P${p.idProducto}`] = { codigo: p.codigo, descripcion: p.nombreProducto };
+  }
+  if (!DATOS_PRUEBA.servicios) {
+    const fichas = await Promise.all(venta.detalle.filter((l) => l.idServicio).map((l) => obtenerServicio(l.idServicio)));
+    for (const s of fichas) real.renglones[`S${s.idServicio}`] = { codigo: `S${String(s.idServicio).padStart(3, '0')}`, descripcion: s.nombreServicio };
+  }
+  if (!DATOS_PRUEBA.clientes && venta.idCliente) real.cliente = await obtenerCliente(venta.idCliente);
+  return prueba(() => cobrarPrueba(venta, real));
 }

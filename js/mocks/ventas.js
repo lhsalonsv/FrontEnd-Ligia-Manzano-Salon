@@ -115,12 +115,16 @@ export function tomarCorrelativoPrueba() {
   return numero;
 }
 
-export function cobrarPrueba(venta) {
+/**
+ * `real`, cuando productos, servicios o clientes vienen de la API (Vercel):
+ * { existencias: { [idProducto]: { nombre, cantidad } }, cliente, renglones: { P3 | S2: { codigo, descripcion } } }
+ */
+export function cobrarPrueba(venta, real = {}) {
   const estado = leer();
   if (!estado.caja) throw new ErrorPrueba(409, 'Abre la caja para poder cobrar.', { codigo: 'CAJA_CERRADA' });
   const { tipoDte, idCliente, detalle, pagos } = venta;
   const descuento = Number(venta.descuento) || 0;
-  const cliente = idCliente ? CLIENTES_PRUEBA.find((c) => c.idCliente === Number(idCliente)) : null;
+  const cliente = real.cliente ?? (idCliente ? CLIENTES_PRUEBA.find((c) => c.idCliente === Number(idCliente)) : null);
   const lineas = detalle.map((l) => ({ ...l, cantidad: Number(l.cantidad), precioUnitario: Number(l.precioUnitario) }));
   const { campos } = revisarVenta({ tipoDte, cliente, lineas, descuento, motivoDescuento: venta.motivoDescuento, ivaPct: IVA_PCT });
   if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revisa los datos de la venta.', { campos });
@@ -132,7 +136,7 @@ export function cobrarPrueba(venta) {
     throw new ErrorPrueba(400, 'Revisa los pagos.', { campos: porPago });
   }
   for (const l of lineas.filter((x) => x.idProducto)) {
-    const { nombre, cantidad } = existencia(l.idProducto);
+    const { nombre, cantidad } = real.existencias?.[l.idProducto] ?? existencia(l.idProducto);
     if (l.cantidad > cantidad) throw new ErrorPrueba(409, `De ${nombre} solo quedan ${cantidad} unidades`, { codigo: 'STOCK_INSUFICIENTE' });
   }
   // Antes de anotar nada: si la cita no se puede cobrar, falla (409) sin dejar la venta a medias
@@ -140,7 +144,8 @@ export function cobrarPrueba(venta) {
   const dte = dtePrueba(tipoDte, ++estado.correlativo);
   const idVenta = ++estado.ultimaVenta;
   // Aparece en Facturación
-  Object.assign(dte, registrarVentaPrueba({ idVenta, dte, cliente, lineas, descuento, pagos, cobradoPor: estado.caja.usuarioApertura }));
+  const entradas = lineas.map((l) => ({ ...l, ...real.renglones?.[l.idServicio ? `S${l.idServicio}` : `P${l.idProducto}`] }));
+  Object.assign(dte, registrarVentaPrueba({ idVenta, dte, cliente, lineas: entradas, descuento, pagos, cobradoPor: estado.caja.usuarioApertura }));
   estado.ventas.push({
     idVenta, idCaja: estado.caja.idCaja, total: calculo.total,
     pagos: pagos.map((p) => ({ idFormaPago: Number(p.idFormaPago), monto: Number(p.monto) })),
