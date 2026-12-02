@@ -95,7 +95,9 @@ export function activarAgregarOpcion(form, nombre, { crear, alAgregar }) {
       mostrar('');
       caja.classList.add('hidden');
     } catch (e) {
-      mostrar(e.detalle?.campos?.[nombre] ?? e.message);
+      mostrar(e.estado === 404 || e.estado === 405
+        ? 'Agregar todavía no está disponible en el servidor. Pídeselo a sistemas.'
+        : e.detalle?.campos?.[nombre] ?? e.message);
     }
   }
   form.querySelector(`[data-abrir-agregar="${nombre}"]`).addEventListener('click', () => { caja.classList.remove('hidden'); input.focus(); });

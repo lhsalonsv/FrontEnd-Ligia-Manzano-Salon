@@ -236,11 +236,14 @@ Respuesta: 201 / 200 con el servicio como en el GET por id. Cambiar el precio no
 
 Solo empleados activos. La usan Servicios (y después Agenda y Empleados).
 
-### `POST /api/especialidades`
+### `POST /api/especialidades` · `PUT` y `DELETE /api/especialidades/{id}`
 
 `{ "nombreEspecialidad": "Maquillaje" }` → 201 `{ "idEspecialidad": 5, "nombreEspecialidad": "Maquillaje", "empleados": [] }`. Se agrega desde el formulario del servicio ("+ Agregar una especialidad"), por si el salón abre otra área. Roles: los que editan servicios (Administradora). 400 `campos.nombreEspecialidad` si viene vacío o pasa de 40 caracteres; 409 `ESPECIALIDAD_DUPLICADA` si ya existe (sin importar mayúsculas ni tildes), con `campos.nombreEspecialidad`. Bitácora: `SERVICIOS` · `CREAR`.
 
 ## Empleados (`tb_empleados`, `tb_empleado_especialidad`, `tb_horarios_empleado`)
+
+
+**Renombrar y borrar** (2 dic, Servicios → "Especialidades"): `PUT /api/especialidades/{id}` `{ "nombreEspecialidad": "Uñas y pedicura" }` → 200 con el mismo objeto del `GET`; 400 `campos.nombreEspecialidad`, 404, 409 `ESPECIALIDAD_DUPLICADA`. `DELETE /api/especialidades/{id}` → 204; 409 `ESPECIALIDAD_EN_USO` si la usa algún servicio (también los inactivos) o empleado (`mensaje`: "La usan 6 servicios (con los inactivos) y 2 empleadas: cámbiales la especialidad antes de borrarla."). Bitácora: `SERVICIOS` · `EDITAR` / `BORRAR`.
 
 ### `GET /api/empleados`
 
@@ -372,7 +375,7 @@ Todas las columnas de `tb_productos` en camelCase, más lo calculado para el det
 | Campo | Regla |
 |---|---|
 | `nombreProducto` | obligatorio, hasta 100 |
-| `codigo` | obligatorio, hasta 25, letras, números y guiones; **único** |
+| `codigo` | **opcional** (decisión del 2 dic: el salón no usa códigos de barra). Si viene vacío o `null`, la API pone el siguiente `P-0001`, `P-0002`… (el mayor `P-####` existente + 1, en la misma transacción). Si viene: hasta 25, letras, números y guiones; **único** (409 si se repite). En la base sigue `not null unique` porque va en `cuerpoDocumento[].codigo` del DTE: no hace falta migración |
 | `idMarca`, `idCategoria`, `codUnidadMedida` | obligatorios; que existan |
 | `precioVenta` | obligatorio, con IVA, ≥ 0, 2 decimales |
 | `comisionFija` | obligatoria, ≥ 0, 2 decimales, no mayor que el precio sin IVA |
@@ -400,12 +403,23 @@ Todas las columnas de `tb_productos` en camelCase, más lo calculado para el det
 - 200 con el producto actualizado (igual que `GET /api/productos/{id}`).
 - 409 `STOCK_INSUFICIENTE` si se pide sacar más de lo que hay. 400 con `campos.cantidad` si el conteo es igual a la existencia, o si es mayor y el producto nunca se compró (no hay costo para la entrada).
 
-### `GET /api/categorias` · `POST /api/categorias` · `GET /api/marcas` · `POST /api/marcas`
+### `GET /api/categorias` · `POST /api/categorias` · `GET /api/marcas` · `POST /api/marcas` · renombrar y borrar
 
 - `GET /api/categorias` → `[{ "idCategoria": 1, "nombreCategoria": "Cabello" }]`
 - `POST /api/categorias` `{ "nombreCategoria": "Maquillaje" }` → 201 `{ "idCategoria": 4, "nombreCategoria": "Maquillaje" }`. Igual que la marca: se agrega desde el formulario del producto. 400 `campos.nombreCategoria` si viene vacío o pasa de 40 caracteres; 409 `CATEGORIA_DUPLICADA` (sin importar mayúsculas ni tildes), con `campos.nombreCategoria`.
 - `GET /api/marcas` → `[{ "idMarca": 1, "nombreMarca": "Aurora Pro" }]`, por nombre.
 - `POST /api/marcas` `{ "nombreMarca": "Aurora Pro" }` → 201 `{ "idMarca": 5, "nombreMarca": "Aurora Pro" }`. Se agrega desde el formulario de producto. 409 `MARCA_DUPLICADA` si ya existe (sin importar mayúsculas ni tildes), con `campos.nombreMarca` e `idMarcaExistente`.
+
+**Renombrar y borrar** (decisión del 2 dic: submódulo Inventario → "Marcas y categorías", para corregir lo que se creó mal). Mismos roles que editar productos:
+
+| Endpoint | Cuerpo → respuesta | Errores |
+|---|---|---|
+| `PUT /api/marcas/{id}` | `{ "nombreMarca": "Aurora Professional" }` → 200 `{ idMarca, nombreMarca }` | 400 `campos.nombreMarca`; 404; 409 `MARCA_DUPLICADA` |
+| `DELETE /api/marcas/{id}` | → 204 | 404; 409 `MARCA_EN_USO` si algún producto la usa (`mensaje`: "La usan N productos: cámbiales la marca antes de borrarla.") |
+| `PUT /api/categorias/{id}` | `{ "nombreCategoria": "Cuidado capilar" }` → 200 `{ idCategoria, nombreCategoria }` | 400 `campos.nombreCategoria`; 404; 409 `CATEGORIA_DUPLICADA` |
+| `DELETE /api/categorias/{id}` | → 204 | 404; 409 `CATEGORIA_EN_USO` si algún producto la usa |
+
+El duplicado se compara sin mayúsculas ni tildes, como al crear. Borrar solo se permite sin productos (la llave foránea ya lo impide; la API lo revisa antes para dar el mensaje). Renombrar no cambia ventas ni compras pasadas: guardan el `id`. Bitácora: `INVENTARIO` · `EDITAR` / `BORRAR`.
 
 ## Proveedores (`tb_proveedores`)
 

@@ -10,9 +10,11 @@ import { sinIva } from '../utils/calculos.js';
 import { salidaPeps } from '../utils/peps.js';
 import { campo, entrada, mostrarErrores, htmlAgregarOpcion, activarAgregarOpcion } from '../utils/formulario.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
+import { htmlCatalogo, activarCatalogo } from '../utils/catalogoEditable.js';
 import { listarUnidadesMedida } from '../services/catalogosService.js';
 import {
   listarProductos, obtenerProducto, guardarProducto, ajustarExistencia, listarCategorias, listarMarcas, crearMarca, crearCategoria,
+  renombrarMarca, borrarMarca, renombrarCategoria, borrarCategoria,
 } from '../services/inventarioService.js';
 
 const sesion = montarLayout({ accion: { id: 'btn-nuevo', texto: 'Nuevo producto', icono: 'mas' } });
@@ -21,6 +23,10 @@ const $ = (id) => document.getElementById(id);
 const lista = $('lista');
 const panelEl = $('panel');
 const SIN_CAMBIOS = 'Hay cambios sin guardar. ¿Salir sin guardar?';
+
+// Las unidades son el catálogo oficial CAT-014 de Hacienda (no se pueden crear nuevas); estas son las que un salón usa, van primero.
+const UNIDADES_SALON = [59, 26, 23, 39, 34, 38, 24, 58, 99];
+const puedeEditar = sesion?.usuario.rol !== 'AUDITOR'; // el Auditor solo ve
 
 const estado = {
   filtro: 'todos',
@@ -346,6 +352,13 @@ async function enviarAjuste(evento, p) {
 const opciones = (items, clave, texto, elegido) => items
   .map((x) => `<option value="${x[clave]}" ${x[clave] === elegido ? 'selected' : ''}>${escapar(x[texto])}</option>`).join('');
 
+function opcionesUnidades(elegida) {
+  const deSalon = UNIDADES_SALON.map((c) => estado.unidades.find((u) => u.codUnidadMedida === c)).filter(Boolean);
+  const otras = estado.unidades.filter((u) => !UNIDADES_SALON.includes(u.codUnidadMedida));
+  const grupo = (titulo, lista) => (lista.length ? `<optgroup label="${titulo}">${opciones(lista, 'codUnidadMedida', 'nombre', elegida)}</optgroup>` : '');
+  return `<option value="">Elegir…</option>${grupo('Las de un salón', deSalon)}${grupo('Otras de Hacienda', otras)}`;
+}
+
 const ayudaPrecio = (precio) => `Con IVA. Sin IVA: ${dinero(sinIva(Number(precio) || 0, estado.parametros.ivaPct))}`;
 const ayudaMinimo = (n) => (Number(n) > 0 ? `Avisa cuando queden menos de ${Number(n)}.` : 'Con 0 nunca avisa.');
 
@@ -362,7 +375,7 @@ function mostrarFormulario(producto = null) {
       <div id="form-error" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
       <div class="flex flex-col gap-4 px-6">
         ${campo({ nombre: 'nombreProducto', columna: 'nombre_producto', etiqueta: 'Nombre', obligatorio: true, ayuda: 'Incluye el tamaño, así se distingue en el punto de venta.', control: entrada('nombreProducto', p.nombreProducto, 'maxlength="100" autocomplete="off" placeholder="Ej.: Shampoo matizador 400 ml" aria-describedby="ayuda-nombreProducto"') })}
-        ${campo({ nombre: 'codigo', columna: 'codigo', etiqueta: 'Código de barras', obligatorio: true, ayuda: 'Escanéalo con el lector o escríbelo.', control: entrada('codigo', p.codigo, 'maxlength="25" autocomplete="off" spellcheck="false" class="font-mono" aria-describedby="ayuda-codigo"') })}
+        ${campo({ nombre: 'codigo', columna: 'codigo', etiqueta: 'Código', ayuda: 'Si no tiene código de barras, déjalo vacío: el sistema le pone uno (P-0001, P-0002…).', control: entrada('codigo', p.codigo, 'maxlength="25" autocomplete="off" spellcheck="false" class="font-mono" aria-describedby="ayuda-codigo"') })}
         ${campo({ nombre: 'descripcion', columna: 'descripcion', etiqueta: 'Descripción', control: `<textarea id="f-descripcion" name="descripcion" maxlength="300" rows="2">${escapar(p.descripcion ?? '')}</textarea>` })}
 
         <div data-campo="id_marca">
@@ -372,21 +385,22 @@ function mostrarFormulario(producto = null) {
           ${htmlAgregarOpcion('nombreMarca', 'Agregar una marca que no está', 'Nombre de la marca')}
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div data-campo="id_categoria" class="min-w-0">
+        <div data-campo="id_categoria">
             <label class="campo-etiqueta" for="f-idCategoria">Categoría <span class="text-estado-error" aria-hidden="true">*</span></label>
             <div class="campo-caja"><select id="f-idCategoria" name="idCategoria"><option value="">Elegir…</option>${opciones(estado.categorias, 'idCategoria', 'nombreCategoria', p.idCategoria)}</select></div>
             <p class="campo-error hidden" id="error-idCategoria"></p>
             ${htmlAgregarOpcion('nombreCategoria', 'Agregar una categoría', 'Nombre de la categoría', 40)}
-          </div>
-          ${campo({ nombre: 'codUnidadMedida', columna: 'cod_unidad_medida', etiqueta: 'Unidad de medida', obligatorio: true, ayuda: 'Cómo se cuenta en el inventario.', control: `<select id="f-codUnidadMedida" name="codUnidadMedida" aria-describedby="ayuda-codUnidadMedida"><option value="">Elegir…</option>${opciones(estado.unidades, 'codUnidadMedida', 'nombre', p.codUnidadMedida)}</select>` })}
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+          ${campo({ nombre: 'codUnidadMedida', columna: 'cod_unidad_medida', etiqueta: 'Unidad de medida', obligatorio: true, ayuda: 'Cómo se cuenta en el inventario. Es el catálogo de Hacienda: no se agregan unidades nuevas.', control: `<select id="f-codUnidadMedida" name="codUnidadMedida" aria-describedby="ayuda-codUnidadMedida">${opcionesUnidades(p.codUnidadMedida)}</select>` })}
+          ${campo({ nombre: 'stockMinimo', columna: 'stock_minimo', etiqueta: 'Existencia mínima', obligatorio: true, ayuda: ayudaMinimo(p.stockMinimo), control: entrada('stockMinimo', p.stockMinimo, 'type="number" inputmode="numeric" min="0" step="1" class="tabular-nums" aria-describedby="ayuda-stockMinimo"') })}
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
           ${campo({ nombre: 'precioVenta', columna: 'precio_venta', etiqueta: 'Precio de venta', obligatorio: true, ayuda: ayudaPrecio(p.precioVenta), control: `<span class="text-texto-secundario">$</span>${entrada('precioVenta', p.precioVenta, 'type="number" inputmode="decimal" min="0" max="9999.99" step="0.01" class="tabular-nums" aria-describedby="ayuda-precioVenta"')}` })}
           ${campo({ nombre: 'comisionFija', columna: 'comision_fija', etiqueta: 'Comisión por venta', obligatorio: true, ayuda: 'Para quien lo venda.', control: `<span class="text-texto-secundario">$</span>${entrada('comisionFija', p.comisionFija, 'type="number" inputmode="decimal" min="0" step="0.01" class="tabular-nums" aria-describedby="ayuda-comisionFija"')}` })}
         </div>
-        ${campo({ nombre: 'stockMinimo', columna: 'stock_minimo', etiqueta: 'Existencia mínima', obligatorio: true, ayuda: ayudaMinimo(p.stockMinimo), control: entrada('stockMinimo', p.stockMinimo, 'type="number" inputmode="numeric" min="0" step="1" class="tabular-nums" aria-describedby="ayuda-stockMinimo"') })}
 
         <label class="flex items-start gap-2 text-sm" data-campo="activo">
           <input type="checkbox" name="activo" class="mt-0.5 size-4 accent-neutro-900" ${p.activo ? 'checked' : ''}>
@@ -431,7 +445,7 @@ function leerProducto(form) {
   const numeroONulo = (nombre) => (v(nombre) === '' ? null : Number(v(nombre)));
   const datos = {
     nombreProducto: v('nombreProducto').replace(/\s+/g, ' '),
-    codigo: v('codigo').replace(/\s+/g, ''),
+    codigo: v('codigo').replace(/\s+/g, '') || null,
     descripcion: v('descripcion') || null,
     idMarca: Number(v('idMarca')) || null,
     idCategoria: Number(v('idCategoria')) || null,
@@ -444,8 +458,7 @@ function leerProducto(form) {
   const dosDecimales = (n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
   const errores = {};
   if (!datos.nombreProducto) errores.nombreProducto = 'Escriba el nombre del producto.';
-  if (!datos.codigo) errores.codigo = 'Escriba o escanee el código.';
-  else if (!/^[A-Za-z0-9-]+$/.test(datos.codigo)) errores.codigo = 'Solo letras, números y guiones.';
+  if (datos.codigo && !/^[A-Za-z0-9-]+$/.test(datos.codigo)) errores.codigo = 'Solo letras, números y guiones.';
   if (!datos.idMarca) errores.idMarca = 'Elija la marca.';
   if (!datos.idCategoria) errores.idCategoria = 'Elija la categoría.';
   if (!datos.codUnidadMedida) errores.codUnidadMedida = 'Elija la unidad.';
@@ -491,6 +504,36 @@ async function enviarProducto(evento, producto) {
   }
 }
 
+// --- Marcas y categorías -----------------------------------------------------
+
+/** Vuelve a pedir marcas y categorías (las usan el filtro y el formulario), repinta el filtro, la lista y el panel. */
+async function refrescarCatalogos() {
+  const [categorias, marcas] = await Promise.all([listarCategorias(), listarMarcas()]);
+  Object.assign(estado, { categorias, marcas });
+  if (!categorias.some((c) => String(c.idCategoria) === estado.idCategoria)) estado.idCategoria = '';
+  $('categoria').innerHTML = `<option value="">Todas</option>${opciones(categorias, 'idCategoria', 'nombreCategoria', Number(estado.idCategoria))}`;
+  cargarLista();
+  mostrarCatalogos();
+}
+
+function mostrarCatalogos() {
+  estado.idSeleccionado = null;
+  estado.formularioSucio = false;
+  marcarSeleccionado();
+  panel.abrir();
+  panelEl.setAttribute('aria-label', 'Marcas y categorías');
+  const secciones = [
+    { id: 'nombreMarca', titulo: 'Marcas', items: estado.marcas.map((m) => ({ id: m.idMarca, nombre: m.nombreMarca })), vacio: 'Todavía no hay marcas.',
+      agregar: { texto: 'Agregar una marca', placeholder: 'Nombre de la marca' }, crear: crearMarca, renombrar: renombrarMarca, borrar: borrarMarca },
+    { id: 'nombreCategoria', titulo: 'Categorías', items: estado.categorias.map((c) => ({ id: c.idCategoria, nombre: c.nombreCategoria })), vacio: 'Todavía no hay categorías.',
+      agregar: { texto: 'Agregar una categoría', placeholder: 'Nombre de la categoría', largo: 40 }, crear: crearCategoria, renombrar: renombrarCategoria, borrar: borrarCategoria },
+  ];
+  panelEl.innerHTML = `${htmlCabecera('Marcas y categorías', 'Renombra o borra las que no uses')}
+    ${secciones.map((s) => htmlCatalogo(s)).join('<div class="separa"></div>')}`;
+  for (const s of secciones) activarCatalogo($(`cat-${s.id}`), { ...s, alCambiar: refrescarCatalogos });
+  panel.enfocarTitulo();
+}
+
 // --- Eventos -----------------------------------------------------------------
 
 if (sesion) {
@@ -516,6 +559,13 @@ if (sesion) {
   $('categoria').addEventListener('change', (e) => {
     estado.idCategoria = e.target.value;
     cargarLista();
+  });
+
+  $('btn-catalogos').classList.toggle('hidden', !puedeEditar);
+  $('btn-catalogos').addEventListener('click', (e) => {
+    if (!sePuedeSalir()) return;
+    panel.abrir(e.currentTarget);
+    mostrarCatalogos();
   });
 
   $('cargar-mas').addEventListener('click', () => cargarLista({ mas: true }));

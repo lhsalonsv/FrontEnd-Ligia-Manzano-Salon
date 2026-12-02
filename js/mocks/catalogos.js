@@ -23,9 +23,16 @@ export const DISTRITOS_PRUEBA = [
   { idDistrito: 6, distrito: 'Santa Ana', municipio: 'Santa Ana Centro', departamento: 'Santa Ana' },
 ];
 
-/** CAT-014 unidades de medida. Solo dos de prueba; confirmar los códigos con el catálogo oficial V2.0.
+/** CAT-014 unidades de medida. Solo las de un salón de prueba; confirmar los códigos con el catálogo oficial V2.0.
  *  99 "Otra" es la que la Normativa obliga para servicios. */
 export const UNIDADES_PRUEBA = [
   { codUnidadMedida: 59, nombre: 'Unidad' },
+  { codUnidadMedida: 23, nombre: 'Litro' },
+  { codUnidadMedida: 24, nombre: 'Botella' },
+  { codUnidadMedida: 26, nombre: 'Mililitro' },
+  { codUnidadMedida: 34, nombre: 'Kilogramo' },
+  { codUnidadMedida: 38, nombre: 'Onza' },
+  { codUnidadMedida: 39, nombre: 'Gramo' },
+  { codUnidadMedida: 58, nombre: 'Docena' },
   { codUnidadMedida: 99, nombre: 'Otra' },
 ];

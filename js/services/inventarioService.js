@@ -8,6 +8,7 @@
  *   POST /api/productos | PUT /api/productos/{id}
  *   POST /api/productos/{id}/ajustes    { tipo: 'DANADO' | 'USO_SALON' | 'CONTEO', cantidad, motivo } → ficha
  *   GET  /api/categorias · GET /api/marcas · POST /api/marcas { nombreMarca }
+ *   PUT  /api/marcas/{id} { nombreMarca } · DELETE /api/marcas/{id} → 204 · igual con /api/categorias/{id}
  */
 import { DATOS_PRUEBA } from '../config.js';
 import { authFetch, ApiError } from '../utils/authFetch.js';
@@ -66,6 +67,23 @@ export async function crearMarca(nombreMarca) {
   if (DATOS_PRUEBA.inventario) return crearMarcaPrueba(nombreMarca);
   return authFetch('/marcas', { method: 'POST', cuerpo: { nombreMarca } });
 }
+
+/** Renombrar y borrar marcas y categorías (el borrado falla con 409 si algún producto la usa). */
+export const renombrarMarca = (id, nombreMarca) => (DATOS_PRUEBA.inventario
+  ? renombrarPrueba(marcas, 'idMarca', 'nombreMarca', id, nombreMarca, 'MARCA')
+  : authFetch(`/marcas/${id}`, { method: 'PUT', cuerpo: { nombreMarca } }));
+
+export const borrarMarca = (id) => (DATOS_PRUEBA.inventario
+  ? borrarPrueba(marcas, 'idMarca', id, 'MARCA')
+  : authFetch(`/marcas/${id}`, { method: 'DELETE' }));
+
+export const renombrarCategoria = (id, nombreCategoria) => (DATOS_PRUEBA.inventario
+  ? renombrarPrueba(categorias, 'idCategoria', 'nombreCategoria', id, nombreCategoria, 'CATEGORIA')
+  : authFetch(`/categorias/${id}`, { method: 'PUT', cuerpo: { nombreCategoria } }));
+
+export const borrarCategoria = (id) => (DATOS_PRUEBA.inventario
+  ? borrarPrueba(categorias, 'idCategoria', id, 'CATEGORIA')
+  : authFetch(`/categorias/${id}`, { method: 'DELETE' }));
 
 // --- Datos de prueba ---------------------------------------------------------
 const esperar = () => new Promise((r) => setTimeout(r, 250));
@@ -136,6 +154,10 @@ async function fichaPrueba(idProducto) {
 
 async function guardarPrueba(datos, idProducto) {
   await esperar();
+  if (!datos.codigo) { // sin código: P- y 4 dígitos, el mayor P-#### que hay + 1
+    const mayor = Math.max(0, ...productos.map((x) => Number(/^P-(\d{4})$/.exec(x.codigo ?? '')?.[1] ?? 0)));
+    datos = { ...datos, codigo: `P-${String(mayor + 1).padStart(4, '0')}` };
+  }
   const repetido = productos.find((x) => x.codigo === datos.codigo && x.idProducto !== Number(idProducto));
   if (repetido) {
     throw new ApiError(409, `Ese código ya es de “${repetido.nombreProducto}”.`, {
@@ -194,4 +216,26 @@ async function crearPrueba(lista, clave, campoNombre, nombre, yaExiste) {
   const nueva = { [clave]: Math.max(0, ...lista.map((x) => x[clave])) + 1, [campoNombre]: nombre };
   lista.push(nueva);
   return nueva;
+}
+
+const DUPLICADA = { MARCA: 'Esa marca ya existe.', CATEGORIA: 'Esa categoría ya existe.' };
+
+async function renombrarPrueba(lista, clave, campoNombre, id, nombre, tipo) {
+  await esperar();
+  const actual = lista.find((x) => x[clave] === Number(id));
+  if (!actual) throw new ApiError(404, 'No se encontró.');
+  if (lista.some((x) => x !== actual && sinAcentos(x[campoNombre]) === sinAcentos(nombre))) {
+    throw new ApiError(409, DUPLICADA[tipo], { codigo: `${tipo}_DUPLICADA`, campos: { [campoNombre]: DUPLICADA[tipo] } });
+  }
+  actual[campoNombre] = nombre; // los productos guardan el id: el nombre nuevo se ve en todos
+  return { ...actual };
+}
+
+async function borrarPrueba(lista, clave, id, tipo) {
+  await esperar();
+  const usan = productos.filter((p) => p[clave] === Number(id)).length;
+  if (usan) {
+    throw new ApiError(409, `La usan ${usan} productos: cámbiales ${tipo === 'MARCA' ? 'la marca' : 'la categoría'} antes de borrarla.`, { codigo: `${tipo}_EN_USO` });
+  }
+  lista.splice(lista.findIndex((x) => x[clave] === Number(id)), 1);
 }

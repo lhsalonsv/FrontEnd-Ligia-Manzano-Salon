@@ -8,6 +8,7 @@
  *   PATCH /api/servicios/{id}/activo     { activo }
  *   GET   /api/especialidades            → [{ idEspecialidad, nombreEspecialidad, empleados }]
  *   POST  /api/especialidades            { nombreEspecialidad } → 201 { idEspecialidad, nombreEspecialidad, empleados: [] }
+ *   PUT | DELETE /api/especialidades/{id}  → 200 | 204 (409 si la usa algún servicio o empleado)
  */
 import { DATOS_PRUEBA } from '../config.js';
 import { authFetch, ApiError } from '../utils/authFetch.js';
@@ -62,6 +63,36 @@ export async function crearEspecialidad(nombreEspecialidad) {
     return structuredClone(nueva);
   }
   return authFetch('/especialidades', { method: 'POST', cuerpo: { nombreEspecialidad } });
+}
+
+/** PUT /especialidades/{id} { nombreEspecialidad } → 200. 409 si el nombre ya existe. */
+export async function renombrarEspecialidad(idEspecialidad, nombreEspecialidad) {
+  if (!DATOS_PRUEBA.servicios) return authFetch(`/especialidades/${idEspecialidad}`, { method: 'PUT', cuerpo: { nombreEspecialidad } });
+  await esperar();
+  const actual = especialidades.find((e) => e.idEspecialidad === Number(idEspecialidad));
+  if (!actual) throw new ApiError(404, 'No se encontró la especialidad.');
+  const sinAcentos = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if (especialidades.some((e) => e !== actual && sinAcentos(e.nombreEspecialidad) === sinAcentos(nombreEspecialidad))) {
+    throw new ApiError(409, 'Esa especialidad ya existe.', { codigo: 'ESPECIALIDAD_DUPLICADA', campos: { nombreEspecialidad: 'Esa especialidad ya existe.' } });
+  }
+  actual.nombreEspecialidad = nombreEspecialidad;
+  return structuredClone(actual);
+}
+
+/** DELETE /especialidades/{id} → 204. 409 si algún servicio o empleado la usa. */
+export async function borrarEspecialidad(idEspecialidad) {
+  if (!DATOS_PRUEBA.servicios) return authFetch(`/especialidades/${idEspecialidad}`, { method: 'DELETE' });
+  await esperar();
+  const id = Number(idEspecialidad);
+  const actual = especialidades.find((e) => e.idEspecialidad === id);
+  const usan = servicios.filter((x) => x.idEspecialidad === id).length;
+  const personas = actual?.empleados.length ?? 0;
+  if (usan || personas) {
+    // Cuentan también los servicios inactivos: siguen apuntando a la especialidad
+    const quienes = [usan && `${usan} ${usan === 1 ? 'servicio' : 'servicios'} (con los inactivos)`, personas && `${personas} ${personas === 1 ? 'empleada' : 'empleadas'}`].filter(Boolean).join(' y ');
+    throw new ApiError(409, `La usan ${quienes}: cámbiales la especialidad antes de borrarla.`, { codigo: 'ESPECIALIDAD_EN_USO' });
+  }
+  especialidades.splice(especialidades.indexOf(actual), 1);
 }
 
 // --- Datos de prueba ---------------------------------------------------------

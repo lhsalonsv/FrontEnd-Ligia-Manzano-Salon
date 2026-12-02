@@ -9,8 +9,9 @@ import { escapar, iniciales, dinero, duracion } from '../utils/formato.js';
 import { sinIva, comisionServicio } from '../utils/calculos.js';
 import { campo, entrada, mostrarErrores, htmlAgregarOpcion, activarAgregarOpcion } from '../utils/formulario.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
+import { htmlCatalogo, activarCatalogo } from '../utils/catalogoEditable.js';
 import {
-  listarServicios, obtenerServicio, guardarServicio, cambiarActivo, listarEspecialidades, crearEspecialidad,
+  listarServicios, obtenerServicio, guardarServicio, cambiarActivo, listarEspecialidades, crearEspecialidad, renombrarEspecialidad, borrarEspecialidad,
 } from '../services/serviciosService.js';
 
 const sesion = montarLayout({ accion: { id: 'btn-nuevo', texto: 'Nuevo servicio', icono: 'mas' } });
@@ -343,6 +344,30 @@ async function enviarFormulario(evento, servicio) {
   }
 }
 
+// --- Especialidades ----------------------------------------------------------
+
+/** Vuelve a pedir servicios y especialidades (pestañas, lista y formulario las usan) y repinta el panel. */
+async function refrescarEspecialidades() {
+  await cargar();
+  mostrarEspecialidades();
+}
+
+function mostrarEspecialidades() {
+  estado.idSeleccionado = null;
+  estado.formularioSucio = false;
+  pintarLista();
+  panel.abrir();
+  panelEl.setAttribute('aria-label', 'Especialidades');
+  const seccion = {
+    id: 'nombreEspecialidad', titulo: 'Especialidades', items: estado.especialidades.map((e) => ({ id: e.idEspecialidad, nombre: e.nombreEspecialidad })),
+    vacio: 'Todavía no hay especialidades.', agregar: { texto: 'Agregar una especialidad', placeholder: 'Nombre, p. ej. Maquillaje', largo: 40 }, largo: 40,
+    crear: crearEspecialidad, renombrar: renombrarEspecialidad, borrar: borrarEspecialidad,
+  };
+  panelEl.innerHTML = `${htmlCabecera('Especialidades', 'Renombra o borra las que no uses')}${htmlCatalogo(seccion)}`;
+  activarCatalogo($('cat-nombreEspecialidad'), { ...seccion, alCambiar: refrescarEspecialidades });
+  panel.enfocarTitulo();
+}
+
 // --- Eventos -----------------------------------------------------------------
 
 if (sesion) {
@@ -366,6 +391,13 @@ if (sesion) {
     if (!fila || !sePuedeSalir()) return;
     panel.abrir(fila);
     mostrarDetalle(fila.dataset.id);
+  });
+
+  $('btn-catalogos').classList.toggle('hidden', sesion?.usuario.rol === 'AUDITOR'); // el Auditor solo consulta
+  $('btn-catalogos').addEventListener('click', (e) => {
+    if (!sePuedeSalir()) return;
+    panel.abrir(e.currentTarget);
+    mostrarEspecialidades();
   });
 
   $('btn-nuevo').addEventListener('click', (e) => {
