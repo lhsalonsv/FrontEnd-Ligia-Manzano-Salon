@@ -15,7 +15,7 @@ import { leerArchivoDte, datosDeDte, emparejar } from '../utils/dteCompra.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
 import { listarProductos, obtenerProducto } from '../services/inventarioService.js';
 import {
-  listarProveedores, obtenerProveedor, guardarProveedor, cambiarActivoProveedor, listarCompras, obtenerCompra, registrarCompra,
+  listarProveedores, obtenerProveedor, guardarProveedor, cambiarActivoProveedor, listarCompras, obtenerCompra, buscarCompraPorCodigo, registrarCompra,
   mesDe, RENTA_PRODUCTOS, RENTA_GASTOS, ultimaCuentaProveedor, asignarCuentasCompra,
 } from '../services/comprasService.js';
 import { listarCuentas } from '../services/contabilidadService.js';
@@ -1292,15 +1292,13 @@ function ponerCampo(nombre, valor) {
 async function elegirRelacionada(codigo) {
   await cargarRelacionadas();
   const select = $('form-compra').elements.idCompraRelacionada;
-  for (const o of [...select.options].filter((x) => x.value)) {
-    const c = await obtenerCompra(o.value).catch(() => null);
-    if (c?.codigoGeneracionProveedor?.toUpperCase() === codigo.toUpperCase()) {
-      select.value = o.value;
-      await rentaDeRelacionada(o.value);
-      return true;
-    }
-  }
-  return false;
+  select.value = ''; // no dejar la de un JSON anterior
+  const [compra] =(await buscarCompraPorCodigo(codigo).catch(() => ({ contenido: [] }))).contenido;
+  // el select solo trae los CCF del proveedor elegido: si la compra no está ahí, es de otro proveedor o no es un CCF
+  if (!compra || ![...select.options].some((o) => o.value === String(compra.idCompra))) return false;
+  select.value = String(compra.idCompra);
+  await rentaDeRelacionada(select.value);
+  return true;
 }
 
 /** Mete una línea de producto: en una NC solo entran los que trajo la compra que corrige. */

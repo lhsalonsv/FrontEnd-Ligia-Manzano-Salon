@@ -486,7 +486,7 @@ Una línea es un **producto** (crea un lote PEPS y una entrada en el kardex `ENT
 
 **Roles (decisión del 29 nov):** registran compras (`POST /api/compras`) la **administradora y el contador**; recepción y auditor solo las consultan (`GET`). Las cuentas contables de una compra registrada (`PATCH /cuentas`) las corrigen **administradora, contador y auditor**. Proveedores: como hasta ahora. Una **nota de crédito (`NC`)** puede llevar líneas de producto: son las unidades que se devuelven al proveedor (migración 1.5, ver abajo). Desde la migración 1.3 llevan los datos del libro de compras de IVA (ver "Libros de IVA").
 
-### `GET /api/compras?buscar=&filtro=todas&idProveedor=&pagina=0&tamano=50`
+### `GET /api/compras?buscar=&filtro=todas&idProveedor=&pagina=0&tamano=50` · `?codigoGeneracion=`
 
 - `buscar` (opcional): `numero_compra` o nombre del proveedor (sin importar tildes ni mayúsculas).
 - `filtro`: `todas` · `este-mes` (`fecha_compra` en el mes actual). `idProveedor` opcional. Orden: la más nueva primero (`fecha_compra`, `id_compra`).
@@ -506,6 +506,14 @@ Una línea es un **producto** (crea un lote PEPS y una entrada en el kardex `ENT
 
 - `conteos` respeta `buscar` e `idProveedor`. `mes`: las compras del mes actual, sin filtros (sin anuladas); **una nota de crédito resta** del total.
 - `productos` y `unidades` cuentan solo las líneas de producto; `gastos` las líneas sin producto y `primerGasto` es la descripción de la primera (la lista la muestra cuando no hay productos).
+
+**Buscar por código de generación** (2 dic, para "Cargar JSON": que una NC o ND del proveedor encuentre su CCF por `documentoRelacionado[].numeroDocumento`):
+
+- `GET /api/compras?codigoGeneracion=0A1B2C3D-0000-4000-8000-000000000157`: la compra **no anulada** con ese `codigo_generacion_proveedor`. El código se compara sin importar mayúsculas.
+- Misma respuesta que la lista, con `contenido` de 0 o 1 compra y `totalElementos` 0 o 1. Con `codigoGeneracion` se ignoran `buscar`, `filtro`, `idProveedor`, `pagina` y `tamano`. `conteos` y `mes` salen igual que sin filtros.
+- No encontrar nada no es error: 200 con `contenido` vacío. El frontend revisa que sea un `CCF` del mismo proveedor antes de ligarlo (el `POST` lo vuelve a revisar: `campos.idCompraRelacionada`).
+- 400 `campos.codigoGeneracion` si no es un UUID ("El código de generación tiene 36 caracteres: 8-4-4-4-12.").
+- Mismos roles que la lista.
 
 ### `GET /api/compras/{id}`
 

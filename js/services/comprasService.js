@@ -61,6 +61,14 @@ export async function listarCompras({ buscar = '', filtro = 'todas', idProveedor
   return authFetch(`/compras?${params}`);
 }
 
+/** GET /compras?codigoGeneracion= → la compra no anulada con ese código (0 o 1 en `contenido`). Para que una NC o ND encuentre su CCF. */
+export async function buscarCompraPorCodigo(codigoGeneracion) {
+  if (!DATOS_PRUEBA.compras) return authFetch(`/compras?${new URLSearchParams({ codigoGeneracion })}`);
+  await esperar();
+  const c = compras.find((x) => x.estado !== 'ANULADA' && x.codigoGeneracionProveedor?.toUpperCase() === codigoGeneracion.toUpperCase());
+  return { contenido: c ? [aResumen(c)] : [], totalElementos: c ? 1 : 0 };
+}
+
 export async function obtenerCompra(idCompra) {
   if (DATOS_PRUEBA.compras) return fichaCompraPrueba(idCompra);
   return authFetch(`/compras/${idCompra}`);
