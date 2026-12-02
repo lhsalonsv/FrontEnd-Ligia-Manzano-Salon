@@ -102,3 +102,26 @@ export function activarAgregarOpcion(form, nombre, { crear, alAgregar }) {
   form.querySelector(`[data-agregar="${nombre}"]`).addEventListener('click', agregar);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); agregar(); } });
 }
+
+/**
+ * Lista larga que se busca escribiendo (distritos, actividades económicas): un texto con las sugerencias del navegador
+ * (<datalist>, busca en cualquier parte del texto) y un input oculto con el valor elegido. El oculto lleva el `name`,
+ * así que el formulario lo lee con form.elements[nombre], igual que un select. opciones = [[valor, texto]].
+ * Si lo escrito no es una opción de la lista, el valor queda vacío y la validación del formulario pide elegir.
+ */
+export function htmlBuscable(nombre, opciones, elegido, placeholder = 'Escriba para buscar') {
+  const actual = opciones.find(([v]) => String(v) === String(elegido ?? ''));
+  return `<input id="f-${nombre}" list="lista-${nombre}" value="${escapar(actual?.[1] ?? '')}" placeholder="${escapar(placeholder)}" autocomplete="off" data-buscable="${nombre}" class="w-full">
+    <input type="hidden" name="${nombre}" value="${escapar(actual?.[0] ?? '')}">
+    <datalist id="lista-${nombre}">${opciones.map(([v, t]) => `<option value="${escapar(t)}" data-valor="${escapar(v)}"></option>`).join('')}</datalist>`;
+}
+
+// Un solo oyente para todos los buscables de la página: pasa el valor de la opción escrita o elegida al input oculto
+if (typeof document !== 'undefined') {
+  document.addEventListener('input', (e) => {
+    const texto = e.target.closest?.('[data-buscable]');
+    if (!texto) return;
+    const opcion = [...(texto.list?.options ?? [])].find((o) => o.value === texto.value.trim());
+    texto.form.elements[texto.dataset.buscable].value = opcion?.dataset.valor ?? '';
+  }, true); // en captura: el oculto ya tiene su valor cuando el formulario recibe el input (cambios sin guardar, cálculos)
+}

@@ -9,7 +9,7 @@ import { icono } from '../utils/icons.js';
 import { escapar, iniciales, dinero, numero, fechaCorta, fechaCita, mesAnio, MESES } from '../utils/formato.js';
 import { listarClientes, obtenerCliente, guardarCliente } from '../services/clientesService.js';
 import { listarActividades, listarDistritos } from '../services/catalogosService.js';
-import { campo, entrada, mostrarErrores } from '../utils/formulario.js';
+import { campo, entrada, mostrarErrores, htmlBuscable } from '../utils/formulario.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
 
 const sesion = montarLayout({ accion: { id: 'btn-nuevo', texto: 'Nuevo cliente', icono: 'mas' } });
@@ -211,8 +211,6 @@ async function mostrarFormulario(cliente = null) {
 
   const c = cliente ?? {};
   const actividad = actividades.find((a) => a.codActividad === c.codActividad);
-  const departamentos = Object.groupBy?.(distritos, (d) => d.departamento)
-    ?? distritos.reduce((g, d) => ((g[d.departamento] ??= []).push(d), g), {});
 
   panelEl.innerHTML = `
     ${htmlCabecera(editando ? `Editar ${nombreCompleto(c)}` : 'Nuevo cliente', 'Solo el nombre y el teléfono son obligatorios')}
@@ -254,7 +252,7 @@ async function mostrarFormulario(cliente = null) {
               ${campo({ nombre: 'nrc', columna: 'nrc', etiqueta: 'NRC', obligatorio: true, control: entrada('nrc', formatoNrc(c.nrc), 'inputmode="numeric" maxlength="9" placeholder="000000-0"') })}
             </div>
             ${campo({ nombre: 'codActividad', columna: 'cod_actividad', etiqueta: 'Actividad económica', obligatorio: true, control: `${entrada('codActividad', actividad ? `${actividad.codActividad} · ${actividad.descripcion}` : c.codActividad, 'list="lista-actividades" placeholder="Escriba el código o el nombre"')}<datalist id="lista-actividades">${actividades.map((a) => `<option value="${escapar(`${a.codActividad} · ${a.descripcion}`)}"></option>`).join('')}</datalist>` })}
-            ${campo({ nombre: 'idDistrito', columna: 'id_distrito', etiqueta: 'Distrito', obligatorio: true, control: `<select id="f-idDistrito" name="idDistrito"><option value="">Elegir…</option>${Object.entries(departamentos).map(([dep, ds]) => `<optgroup label="${escapar(dep)}">${ds.map((d) => `<option value="${d.idDistrito}" ${c.idDistrito === d.idDistrito ? 'selected' : ''}>${escapar(d.distrito)} · ${escapar(d.municipio)}</option>`).join('')}</optgroup>`).join('')}</select>` })}
+            ${campo({ nombre: 'idDistrito', columna: 'id_distrito', etiqueta: 'Distrito', obligatorio: true, control: htmlBuscable('idDistrito', distritos.map((d) => [d.idDistrito, `${d.distrito} · ${d.municipio}, ${d.departamento}`]), c.idDistrito, 'Escriba el distrito o el municipio') })}
             ${campo({ nombre: 'complemento', columna: 'complemento', etiqueta: 'Dirección', obligatorio: true, control: entrada('complemento', c.complemento, 'maxlength="200" placeholder="Colonia, calle, número"') })}
           </div>
         </details>
@@ -329,7 +327,7 @@ function leerFormulario(form, actividades) {
     else if (datos.nrc.length < 2 || datos.nrc.length > 8) errores.nrc = 'Revise el NRC: de 2 a 8 dígitos.';
     if (!datos.codActividad) errores.codActividad = 'Elija la actividad económica.';
     else if (actividades.length && !actividades.some((a) => a.codActividad === datos.codActividad)) errores.codActividad = 'Elija una actividad de la lista.';
-    if (!datos.idDistrito) errores.idDistrito = 'Elija el distrito.';
+    if (!datos.idDistrito) errores.idDistrito = 'Elija el distrito de la lista.';
     if (!datos.complemento) errores.complemento = 'Escriba la dirección.';
   }
   return { datos, errores };

@@ -11,7 +11,7 @@ import { icono } from '../utils/icons.js';
 import { escapar, dinero, fechaCorta, fechaHora, iniciales, nitConGuiones, nrcConGuion } from '../utils/formato.js';
 import { DIAS } from '../utils/horario.js';
 import { centavos } from '../utils/calculos.js';
-import { campo, entrada, mostrarErrores } from '../utils/formulario.js';
+import { campo, entrada, mostrarErrores, htmlBuscable } from '../utils/formulario.js';
 import { listarActividades, listarDistritos } from '../services/catalogosService.js';
 import { listarEmpleados } from '../services/empleadosService.js';
 import {
@@ -129,10 +129,10 @@ function pintarNegocio() {
           ${campo({ nombre: 'nombre', columna: 'nombre', etiqueta: 'Nombre o razón social', obligatorio: true, ayuda: 'El que tiene el NIT. Si es persona natural, su nombre.', control: entrada('nombre', n.nombre, 'maxlength="250" autocomplete="off" aria-describedby="ayuda-nombre"') })}
           ${campo({ nombre: 'nit', columna: 'nit', etiqueta: 'NIT', obligatorio: true, control: entrada('nit', nitConGuiones(n.nit), 'maxlength="17" inputmode="numeric" autocomplete="off" class="tabular-nums"') })}
           ${campo({ nombre: 'nrc', columna: 'nrc', etiqueta: 'NRC', obligatorio: true, control: entrada('nrc', nrcConGuion(n.nrc), 'maxlength="9" inputmode="numeric" autocomplete="off" class="tabular-nums"') })}
-          <div class="sm:col-span-2">${campo({ nombre: 'codActividad', columna: 'cod_actividad', etiqueta: 'Actividad económica', obligatorio: true, control: `<select id="f-codActividad" name="codActividad"><option value="">Elegir…</option>${opciones(estado.actividades.map((a) => [a.codActividad, `${a.codActividad} · ${a.descripcion}`]), n.codActividad)}</select>` })}</div>
+          <div class="sm:col-span-2">${campo({ nombre: 'codActividad', columna: 'cod_actividad', etiqueta: 'Actividad económica', obligatorio: true, control: htmlBuscable('codActividad', estado.actividades.map((a) => [a.codActividad, `${a.codActividad} · ${a.descripcion}`]), n.codActividad, 'Escriba el código o el nombre') })}</div>
           ${campo({ nombre: 'telefono', columna: 'telefono', etiqueta: 'Teléfono', obligatorio: true, control: entrada('telefono', n.telefono, 'type="tel" maxlength="30" autocomplete="off"') })}
           ${campo({ nombre: 'correo', columna: 'correo', etiqueta: 'Correo', obligatorio: true, ayuda: 'Desde aquí salen las facturas.', control: entrada('correo', n.correo, 'type="email" maxlength="100" autocomplete="off" aria-describedby="ayuda-correo"') })}
-          ${campo({ nombre: 'idDistrito', columna: 'id_distrito', etiqueta: 'Distrito', obligatorio: true, control: `<select id="f-idDistrito" name="idDistrito"><option value="">Elegir…</option>${opciones(estado.distritos.map((d) => [d.idDistrito, `${d.distrito} · ${d.municipio}, ${d.departamento}`]), n.idDistrito)}</select>` })}
+          ${campo({ nombre: 'idDistrito', columna: 'id_distrito', etiqueta: 'Distrito', obligatorio: true, control: htmlBuscable('idDistrito', estado.distritos.map((d) => [d.idDistrito, `${d.distrito} · ${d.municipio}, ${d.departamento}`]), n.idDistrito, 'Escriba el distrito o el municipio') })}
           ${campo({ nombre: 'tipoEstablecimiento', columna: 'tipo_establecimiento', etiqueta: 'Tipo de establecimiento', obligatorio: true, control: `<select id="f-tipoEstablecimiento" name="tipoEstablecimiento">${opciones(TIPOS_ESTABLECIMIENTO, n.tipoEstablecimiento)}</select>` })}
           <div class="sm:col-span-2">${campo({ nombre: 'complemento', columna: 'complemento', etiqueta: 'Dirección', obligatorio: true, ayuda: 'Calle, número y colonia; el distrito va aparte.', control: entrada('complemento', n.complemento, 'maxlength="200" autocomplete="off" aria-describedby="ayuda-complemento"') })}</div>
         </div>
@@ -182,10 +182,10 @@ function leerNegocio(form) {
   if (!datos.nombre) errores.nombre = 'Escriba el nombre que tiene el NIT.';
   if (![9, 14].includes(datos.nit.length)) errores.nit = 'El NIT tiene 14 dígitos (o 9 si es un DUI).';
   if (datos.nrc.length < 2 || datos.nrc.length > 8) errores.nrc = 'El NRC tiene de 2 a 8 dígitos.';
-  if (!datos.codActividad) errores.codActividad = 'Elija la actividad.';
+  if (!datos.codActividad) errores.codActividad = 'Elija la actividad de la lista.';
   if (!datos.telefono) errores.telefono = 'Escriba el teléfono.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.correo)) errores.correo = 'Escriba un correo válido.';
-  if (!datos.idDistrito) errores.idDistrito = 'Elija el distrito.';
+  if (!datos.idDistrito) errores.idDistrito = 'Elija el distrito de la lista.';
   if (!datos.complemento) errores.complemento = 'Escriba la dirección.';
   if (!/^[MBSP]\d{3}$/.test(datos.codEstable)) errores.codEstable = 'Una letra (M, B, S o P) y 3 números: M001.';
   if (!/^P\d{3}$/.test(datos.codPuntoVenta)) errores.codPuntoVenta = 'P y 3 números: P001.';
