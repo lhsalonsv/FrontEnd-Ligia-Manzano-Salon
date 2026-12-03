@@ -146,6 +146,8 @@ function pintarNegocio() {
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
           ${campo({ nombre: 'codEstable', columna: 'cod_estable', etiqueta: 'Establecimiento', obligatorio: true, ayuda: 'Va en el número de control (M001).', control: entrada('codEstable', n.codEstable, 'maxlength="4" autocomplete="off" spellcheck="false" class="font-mono uppercase" aria-describedby="ayuda-codEstable"') })}
           ${campo({ nombre: 'codPuntoVenta', columna: 'cod_punto_venta', etiqueta: 'Punto de venta', obligatorio: true, ayuda: 'La caja del salón (P001).', control: entrada('codPuntoVenta', n.codPuntoVenta, 'maxlength="4" autocomplete="off" spellcheck="false" class="font-mono uppercase" aria-describedby="ayuda-codPuntoVenta"') })}
+          ${campo({ nombre: 'codEstableMH', columna: 'cod_estable_mh', etiqueta: 'Establecimiento en Hacienda', ayuda: 'Lo asigna Hacienda (4 caracteres). Sin él no se puede anular.', control: entrada('codEstableMH', n.codEstableMH, 'maxlength="4" autocomplete="off" spellcheck="false" class="font-mono uppercase" aria-describedby="ayuda-codEstableMH"') })}
+          ${campo({ nombre: 'codPuntoVentaMH', columna: 'cod_punto_venta_mh', etiqueta: 'Punto de venta en Hacienda', ayuda: 'También lo asigna Hacienda. Se ve en su portal.', control: entrada('codPuntoVentaMH', n.codPuntoVentaMH, 'maxlength="4" autocomplete="off" spellcheck="false" class="font-mono uppercase" aria-describedby="ayuda-codPuntoVentaMH"') })}
           <div><span class="campo-etiqueta">Último envío</span>
           <p class="text-sm">${envio ? `${fechaHora(envio.fechaHora)} · ${escapar(envio.estado === 'PROCESADO' ? 'aceptado' : envio.estado.toLowerCase())} · <span class="font-mono text-13">…${escapar(envio.numeroControl.slice(-4))}</span>` : 'Todavía no se ha enviado ninguna factura.'}</p></div>
           <div><span class="campo-etiqueta">Certificado de firma</span>
@@ -177,6 +179,8 @@ function leerNegocio(form) {
     correo: v('correo'),
     codEstable: v('codEstable').toUpperCase(),
     codPuntoVenta: v('codPuntoVenta').toUpperCase(),
+    codEstableMH: v('codEstableMH').toUpperCase() || null,
+    codPuntoVentaMH: v('codPuntoVentaMH').toUpperCase() || null,
   };
   const errores = {};
   if (!datos.nombre) errores.nombre = 'Escriba el nombre que tiene el NIT.';
@@ -189,6 +193,9 @@ function leerNegocio(form) {
   if (!datos.complemento) errores.complemento = 'Escriba la dirección.';
   if (!/^[MBSP]\d{3}$/.test(datos.codEstable)) errores.codEstable = 'Una letra (M, B, S o P) y 3 números: M001.';
   if (!/^P\d{3}$/.test(datos.codPuntoVenta)) errores.codPuntoVenta = 'P y 3 números: P001.';
+  for (const c of ['codEstableMH', 'codPuntoVentaMH']) {
+    if (datos[c] && !/^[A-Z0-9]{4}$/.test(datos[c])) errores[c] = 'Son 4 letras o números, como los da Hacienda.';
+  }
   return { datos, errores };
 }
 

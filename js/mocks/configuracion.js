@@ -8,7 +8,7 @@ import { HORARIO_SALON_PRUEBA } from './empleados.js';
 export const NEGOCIO_PRUEBA = {
   nombreComercial: 'Ligia Manzano Salón', nombre: 'Ligia Manzano', nit: '00000000000017', nrc: '0000017',
   codActividad: '96020', tipoEstablecimiento: '02', idDistrito: 1, complemento: 'Calle Ficticia 200, San Salvador',
-  telefono: '7000-0140', correo: 'salon@ligiamanzano.example', codEstable: 'M001', codPuntoVenta: 'P001',
+  telefono: '7000-0140', correo: 'salon@ligiamanzano.example', codEstable: 'M001', codPuntoVenta: 'P001', codEstableMH: null, codPuntoVentaMH: null,
   ambiente: '00', certificadoVence: '2028-03-14',
   ultimoEnvio: null, // todavía no hay facturación
   ultimoCambio: null,

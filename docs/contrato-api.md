@@ -984,7 +984,7 @@ La fila de `tb_emisores` (el salón como emisor de las facturas) y el estado de 
   "nombreComercial": "Ligia Manzano Salón", "nombre": "Ligia Manzano", "nit": "00000000000017", "nrc": "0000017",
   "codActividad": "96020", "tipoEstablecimiento": "02", "idDistrito": 1, "complemento": "Calle Ficticia 200, San Salvador",
   "telefono": "7000-0140", "correo": "salon@ligiamanzano.example", "codEstable": "M001", "codPuntoVenta": "P001",
-  "ambiente": "00", "certificadoVence": "2028-03-14",
+  "codEstableMH": null, "codPuntoVentaMH": null, "ambiente": "00", "certificadoVence": "2028-03-14",
   "ultimoEnvio": { "fechaHora": "2026-12-12T14:04:00-06:00", "estado": "PROCESADO", "numeroControl": "DTE-01-M001P001-000000000000412" },
   "ultimoCambio": { "fechaHora": "2026-12-02T09:15:00-06:00", "nombreUsuario": "Ligia Manzano" }
 }
@@ -1010,6 +1010,7 @@ Los mismos campos menos `ambiente`, `certificadoVence`, `ultimoEnvio` y `ultimoC
 | `telefono` | obligatorio, hasta 30. `correo` obligatorio, hasta 100 |
 | `codEstable` | `M001`: una letra `M`, `B`, `S` o `P` y 3 dígitos. Va en el número de control |
 | `codPuntoVenta` | `P001`: `P` y 3 dígitos |
+| `codEstableMH` · `codPuntoVentaMH` | **opcionales** (`null` mientras no se sepan); si vienen, exactamente 4 letras o números, en mayúsculas. Los **asigna Hacienda** al registrar el establecimiento y no son los dos de arriba (esos los pone el salón). Columnas `cod_estable_mh` y `cod_punto_venta_mh` de `tb_emisores` (ya existen, sin migración). La factura y el CCF no los llevan; el evento de invalidación sí (`invalidacion-schema-v3`, obligatorios), así que **sin ellos no se puede anular** (409 `EMISOR_FALTANTE`). Se ven en el portal de Hacienda, entre los establecimientos registrados (2 dic, respuesta del auditor) |
 
 Cambiar `nit`, `nrc` o `codEstable` solo afecta las facturas nuevas; las emitidas no se tocan.
 
@@ -1393,7 +1394,7 @@ Un documento con todo lo que pide el panel y la hoja impresa: lo de la lista má
 - El documento pasa a `INVALIDADO` solo cuando el evento recibe su sello.
 
 **200:** el `Detalle` del documento anulado (con `invalidacion` y, en tipo 1, `invalidacion.reemplazo`).
-Errores: 400 con `campos` (`motivo`, `solicitante-nombre`, `solicitante-tipo`, `solicitante-numero`, `cliente`, `reembolso-<i>`); 403 si no es Administradora o no tiene `responsable`; 409 `FUERA_DE_PLAZO`, `TIENE_NC` (primero se anula la NC), `ESTADO_INVALIDO` (sin sello, ya anulado o es una NC), `CAJA_CERRADA`, `RECHAZADO_MH` (Hacienda rechazó el evento: `mensaje` y `observaciones`; el documento sigue vigente); 503 `HACIENDA_SIN_RESPUESTA` (no se anuló nada; se reintenta).
+Errores: 400 con `campos` (`motivo`, `solicitante-nombre`, `solicitante-tipo`, `solicitante-numero`, `cliente`, `reembolso-<i>`); 403 si no es Administradora o no tiene `responsable`; 409 `FUERA_DE_PLAZO`, `TIENE_NC` (primero se anula la NC), `ESTADO_INVALIDO` (sin sello, ya anulado o es una NC), `CAJA_CERRADA`, `EMISOR_FALTANTE` (falta `codEstableMH` o `codPuntoVentaMH` en Configuración → Negocio), `RECHAZADO_MH` (Hacienda rechazó el evento: `mensaje` y `observaciones`; el documento sigue vigente); 503 `HACIENDA_SIN_RESPUESTA` (no se anuló nada; se reintenta).
 
 ### `POST /api/dtes/{id}/nota-credito` (Administradora; `{id}` = el CCF)
 ```json
