@@ -1,9 +1,10 @@
 /**
  * dteImprimirController.js — Ligia Manzano Salón
- * Representación gráfica del DTE (factura, crédito fiscal o nota de crédito) en una hoja carta vertical, con el QR de consulta
- * pública. Campos y orden según el Manual Funcional V2.0 (cap. XXII).
+ * Representación gráfica del DTE (factura, crédito fiscal o nota de crédito), con el QR de consulta pública.
+ * Por defecto en ticket de 72 mm (el salón solo tiene ticketera); con &formato=carta, en hoja carta vertical con los campos
+ * y el orden del Manual Funcional V2.0 (cap. XXII).
  *
- * URL: dte-imprimir.html?id=<idDte>. Se abre desde Facturación y desde el POS. Solo PROCESADO y CONTINGENCIA.
+ * URL: dte-imprimir.html?id=<idDte>[&formato=carta]. Se abre desde Facturación y desde el POS. Solo PROCESADO y CONTINGENCIA.
  */
 import { exigirSesion } from '../utils/session.js';
 import { icono } from '../utils/icons.js';
@@ -127,11 +128,84 @@ function htmlHoja(d, unidades) {
   </article>`;
 }
 
+/**
+ * Ticket de 72 mm para la ticketera (el salón no tiene impresora carta, 2 dic). Los mismos datos que la hoja carta,
+ * uno debajo del otro; en las líneas solo lo que el salón usa (cantidad, precio, descuento y monto).
+ */
+function htmlTicket(d) {
+  const j = d.json;
+  const id = j.identificacion;
+  const e = j.emisor;
+  const r = j.receptor ?? {};
+  const res = j.resumen;
+  const url = urlConsulta({ ambiente: id.ambiente, codigoGeneracion: id.codigoGeneracion, fecEmi: id.fecEmi });
+  const contingencia = d.estado === 'CONTINGENCIA' || id.tipoOperacion === 2;
+  const linea = '<hr class="linea">';
+  const dato = (rotulo, valor) => `<p>${rotulo}: ${valor}</p>`;
+  const fila = (t, n, fuerte = false) => `<p class="fila${fuerte ? ' text-[13px] font-bold' : ''}"><span>${t}</span><span>${monto(n ?? 0)}</span></p>`;
+  const siHay = (t, n) => (Number(n) ? fila(t, n) : '');
+  const nit = r.nit ?? (r.tipoDocumento === '36' ? r.numDocumento : null);
+  const documento = nit ? dato('NIT', escapar(nitConGuiones(nit)))
+    : r.numDocumento ? dato(escapar(TIPO_DOCUMENTO[r.tipoDocumento] ?? 'Documento'), escapar(r.numDocumento)) : '';
+  const items = (j.cuerpoDocumento ?? []).map((i) => {
+    const total = Number(i.ventaGravada) + Number(i.ventaExenta) + Number(i.ventaNoSuj) + Number(i.noGravado);
+    return `<div class="mt-1"><p>${escapar(i.descripcion)}</p>
+      <p class="fila"><span>${escapar(String(i.cantidad))} × ${monto(i.precioUni)}${Number(i.montoDescu) ? ` − desc. ${monto(i.montoDescu)}` : ''}</span><span>${monto(total)}</span></p></div>`;
+  }).join('');
+  const tributos = id.tipoDte === '01' ? '' : (res.tributos ?? []).map((t) => fila(escapar(t.descripcion), t.valor)).join('');
+  return `<article class="dte-ticket">
+    ${id.ambiente === '00' ? '<p class="mb-1 border border-black py-0.5 text-center font-bold">DOCUMENTO DE PRUEBA<br>CARECE DE VALOR LEGAL</p>' : ''}
+    <div class="text-center">
+      <p class="text-[13px] font-bold">${vacio(e.nombreComercial ?? e.nombre)}</p>
+      ${e.nombreComercial ? `<p>${vacio(e.nombre)}</p>` : ''}
+      <p>NIT ${e.nit ? escapar(nitConGuiones(e.nit)) : '—'} · NRC ${e.nrc ? escapar(nrcConGuion(e.nrc)) : '—'}</p>
+      <p>${vacio(e.descActividad)}</p>
+      <p>${vacio([e.direccion?.complemento, d.ubicacion?.emisor].filter(Boolean).join(', '))}</p>
+      <p>Tel. ${vacio(e.telefono)} · ${vacio(e.correo)}</p>
+    </div>
+    ${linea}
+    <div class="text-center font-bold"><p>DOCUMENTO TRIBUTARIO ELECTRÓNICO</p><p>${escapar((NOMBRE_DTE[id.tipoDte] ?? '').toUpperCase())}</p></div>
+    ${dato('Código de generación', `<span class="mono">${escapar(id.codigoGeneracion)}</span>`)}
+    ${dato('Número de control', `<span class="mono">${escapar(id.numeroControl)}</span>`)}
+    ${dato('Sello de recepción', `<span class="mono">${contingencia && !d.selloRecibido ? 'Pendiente: se asigna cuando Hacienda reciba el documento' : escapar(d.selloRecibido ?? '—')}</span>`)}
+    ${dato('Fecha y hora', `${escapar(fechaDMY(id.fecEmi))} ${escapar(id.horEmi)}`)}
+    <p>Modelo ${id.tipoModelo === 2 ? 'diferido' : 'previo'} · Transmisión ${contingencia ? 'en contingencia' : 'normal'} · Versión ${escapar(id.version)}</p>
+    ${linea}
+    ${dato('Cliente', vacio(r.nombre ?? 'Consumidor final'))}
+    ${documento}
+    ${r.nrc ? dato('NRC', escapar(nrcConGuion(r.nrc))) : ''}
+    ${r.descActividad ? dato('Actividad', escapar(r.descActividad)) : ''}
+    ${r.direccion?.complemento ? dato('Dirección', escapar([r.direccion.complemento, d.ubicacion?.receptor].filter(Boolean).join(', '))) : ''}
+    ${(j.documentoRelacionado ?? []).map((x) => dato('Corrige', `${escapar(NOMBRE_DTE[x.tipoDocumento] ?? x.tipoDocumento)} <span class="mono">${escapar(x.numeroDocumento)}</span> del ${escapar(fechaDMY(x.fechaEmision))}`)).join('')}
+    ${linea}
+    ${items}
+    ${linea}
+    ${fila('Suma de ventas', res.subTotalVentas)}
+    ${siHay('Descuentos', res.totalDescu)}
+    ${tributos}
+    ${siHay('IVA percibido', res.ivaPerci)}
+    ${siHay('IVA retenido', res.ivaRete)}
+    ${siHay('Otros montos no afectos', res.totalNoGravado)}
+    ${fila('TOTAL A PAGAR', res.totalPagar, true)}
+    ${id.tipoDte === '01' ? fila('IVA incluido', res.totalIva) : ''}
+    <p class="mt-1">${vacio(res.totalLetras)}</p>
+    ${dato('Condición', escapar(CONDICION[res.condicionOperacion] ?? '—'))}
+    ${res.observaciones ? dato('Observaciones', escapar(res.observaciones)) : ''}
+    ${linea}
+    <div class="mx-auto my-2 size-[30mm]">${qrSvg(url)}</div>
+    <p class="text-center">Consulte este documento en Hacienda con el código QR</p>
+  </article>`;
+}
+
 async function iniciar() {
-  const id = new URLSearchParams(location.search).get('id') ?? '';
+  const params = new URLSearchParams(location.search);
+  const id = params.get('id') ?? '';
+  const carta = params.get('formato') === 'carta'; // el ticket es lo normal: el salón solo tiene ticketera
   const volver = `facturacion.html?id=${encodeURIComponent(id)}`;
+  const otro = `dte-imprimir.html?id=${encodeURIComponent(id)}${carta ? '' : '&formato=carta'}`;
   $('barra').innerHTML = `<a href="${volver}" class="btn btn-secundario">${icono('izquierda')}Volver</a>
-    <button type="button" id="imprimir" class="btn btn-primario">${icono('imprimir')}Imprimir</button>`;
+    <button type="button" id="imprimir" class="btn btn-primario">${icono('imprimir')}Imprimir ${carta ? 'hoja carta' : 'ticket'}</button>
+    <a href="${otro}" class="text-sm font-semibold underline underline-offset-2">${carta ? 'Ver como ticket' : 'Ver en hoja carta'}</a>`;
   $('imprimir').addEventListener('click', () => window.print());
   $('imprimir').disabled = true;
   try {
@@ -140,7 +214,7 @@ async function iniciar() {
       aviso('info', 'aviso-info', `<b class="block font-semibold">Este documento no se imprime</b>Está en estado «${escapar(ESTADO_DTE[d.estado] ?? d.estado)}».`);
       return;
     }
-    $('hojas').innerHTML = htmlHoja(d, Object.fromEntries(unidades.map((u) => [u.codUnidadMedida, u.nombre])));
+    $('hojas').innerHTML = carta ? htmlHoja(d, Object.fromEntries(unidades.map((u) => [u.codUnidadMedida, u.nombre]))) : htmlTicket(d);
     $('imprimir').disabled = false;
   } catch (error) {
     aviso('alerta', 'aviso-error', escapar(error.message));

@@ -251,3 +251,16 @@
     .dte-hoja { @apply m-0 shadow-none; width: auto; min-height: 0; padding: 0; }
   }
 }
+
+/* Ticket del DTE para la ticketera del salón (2 dic: no tienen impresora carta). 72 mm imprimibles de un rollo de 80 mm;
+   el largo lo pone el rollo, así que la página no fija tamaño. ponytail: si la ticketera es de 58 mm, --ancho-ticket: 48mm */
+@page ticket { margin: 2mm; }
+@layer components {
+  .dte-ticket { --ancho-ticket: 72mm; @apply mx-auto mb-6 bg-white text-[11px] leading-snug text-black shadow-md; page: ticket; width: var(--ancho-ticket); padding: 3mm; }
+  .dte-ticket .linea { @apply my-1.5 border-t border-dashed border-black; }
+  .dte-ticket .fila { @apply flex justify-between gap-2 tabular-nums; }
+  .dte-ticket .mono { @apply font-mono text-[10px] break-all; }
+  @media print {
+    .dte-ticket { @apply m-0 p-0 shadow-none; }
+  }
+}

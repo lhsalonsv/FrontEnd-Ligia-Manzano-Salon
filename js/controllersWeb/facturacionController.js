@@ -26,7 +26,8 @@ import {
 import { listarClientes, obtenerCliente } from '../services/clientesService.js';
 
 const rol = obtenerSesion()?.usuario.rol;
-const puedeAnular = rol === 'ADMINISTRADOR'; // anular y nota de crédito
+const puedeAnular = rol === 'RECEPCIONISTA'; // el salón, 2 dic: solo Karla, la recepcionista, anula (dio su nombre y DUI)
+const puedeNotaCredito = rol === 'ADMINISTRADOR'; // sin respuesta del salón: sigue como estaba
 const puedeOperar = ['ADMINISTRADOR', 'RECEPCIONISTA'].includes(rol); // correo, reenviar, reintentar
 const sesion = montarLayout();
 
@@ -289,9 +290,9 @@ function pintarDetalle({ exito = '', error = '' } = {}) {
     puedeOperar && imprimible ? `<button type="button" class="${BTN} btn-secundario" data-accion="correo">Reenviar correo</button>` : '',
     d.estado === 'PROCESADO' || d.estado === 'INVALIDADO' ? `<a class="${BTN} btn-secundario" href="${escapar(urlConsulta(d))}" target="_blank" rel="noopener">Ver en Hacienda</a>` : '',
     puedeOperar && d.estado === 'RECHAZADO' ? `<button type="button" class="${BTN} btn-primario" data-accion="vista" data-vista="corregir">Corregir y reenviar</button>` : '',
-    puedeAnular && d.tipoDte === '03' && nc && !nc.bloqueo ? `<button type="button" class="${BTN} btn-secundario" data-accion="vista" data-vista="nc">Emitir nota de crédito</button>` : '',
+    puedeNotaCredito && d.tipoDte === '03' && nc && !nc.bloqueo ? `<button type="button" class="${BTN} btn-secundario" data-accion="vista" data-vista="nc">Emitir nota de crédito</button>` : '',
   ].join('');
-  const sinNc = puedeAnular && d.tipoDte === '03' && d.estado === 'PROCESADO' && nc?.bloqueo in BLOQUEO_NC ? `<p class="px-6 text-sm text-texto-secundario">${BLOQUEO_NC[nc.bloqueo]}</p>` : '';
+  const sinNc = puedeNotaCredito && d.tipoDte === '03' && d.estado === 'PROCESADO' && nc?.bloqueo in BLOQUEO_NC ? `<p class="px-6 text-sm text-texto-secundario">${BLOQUEO_NC[nc.bloqueo]}</p>` : '';
 
   panelEl.innerHTML = `
     ${cabeceraDoc(d)}

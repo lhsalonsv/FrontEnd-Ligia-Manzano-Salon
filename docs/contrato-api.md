@@ -1307,7 +1307,7 @@ Errores: 400 con `campos.desde` / `campos.hasta` (fecha inválida, `desde` despu
 
 Pantallas `facturacion.html` (`?fecha=2026-12-12`, `?id=412` abre el detalle, `?buscar=`) y `dte-imprimir.html?id=412` (la hoja impresa con el QR). Interruptor del frontend: `DATOS_PRUEBA.facturacion`. Cálculos y validaciones del frontend: `js/utils/dte.js` (el backend repite las reglas y es el que vale). Reglas de Hacienda y columnas: `MODELO_DTE.md`.
 
-**Roles:** los cuatro hacen `GET`. **Administradora:** todo. **Recepción:** reenvía el correo, corrige y reenvía un rechazado y reintenta la contingencia. **Contador y Auditor:** solo consultan, imprimen y descargan el JSON. Anular y emitir notas de crédito: solo la Administradora (403 a los demás).
+**Roles:** los cuatro hacen `GET`. **Administradora:** todo, menos anular. **Recepción:** anula, reenvía el correo, corrige y reenvía un rechazado y reintenta la contingencia. **Contador y Auditor:** solo consultan, imprimen y descargan el JSON. **Anular: solo Recepción** (respuesta del salón, 2 dic: la recepcionista es quien dio su nombre y DUI y la única que anula; 403 a los demás, también a la Administradora). **Emitir notas de crédito: solo la Administradora** (el salón no lo respondió; 403 a los demás).
 
 **Lo que hace el backend solo, sin pantalla:** transmitir, reintentar cuando Hacienda no responde, mandar el evento de contingencia y el lote, y mandar el correo con el PDF y el JSON al emitir. El PDF del correo lleva los mismos campos que la hoja impresa del frontend (`js/controllersWeb/dteImprimirController.js`).
 
@@ -1394,7 +1394,7 @@ Un documento con todo lo que pide el panel y la hoja impresa: lo de la lista má
 - El documento pasa a `INVALIDADO` solo cuando el evento recibe su sello.
 
 **200:** el `Detalle` del documento anulado (con `invalidacion` y, en tipo 1, `invalidacion.reemplazo`).
-Errores: 400 con `campos` (`motivo`, `solicitante-nombre`, `solicitante-tipo`, `solicitante-numero`, `cliente`, `reembolso-<i>`); 403 si no es Administradora o no tiene `responsable`; 409 `FUERA_DE_PLAZO`, `TIENE_NC` (primero se anula la NC), `ESTADO_INVALIDO` (sin sello, ya anulado o es una NC), `CAJA_CERRADA`, `EMISOR_FALTANTE` (falta `codEstableMH` o `codPuntoVentaMH` en Configuración → Negocio), `RECHAZADO_MH` (Hacienda rechazó el evento: `mensaje` y `observaciones`; el documento sigue vigente); 503 `HACIENDA_SIN_RESPUESTA` (no se anuló nada; se reintenta).
+Errores: 400 con `campos` (`motivo`, `solicitante-nombre`, `solicitante-tipo`, `solicitante-numero`, `cliente`, `reembolso-<i>`); 403 si no es Recepción o no tiene `responsable`; 409 `FUERA_DE_PLAZO`, `TIENE_NC` (primero se anula la NC), `ESTADO_INVALIDO` (sin sello, ya anulado o es una NC), `CAJA_CERRADA`, `EMISOR_FALTANTE` (falta `codEstableMH` o `codPuntoVentaMH` en Configuración → Negocio), `RECHAZADO_MH` (Hacienda rechazó el evento: `mensaje` y `observaciones`; el documento sigue vigente); 503 `HACIENDA_SIN_RESPUESTA` (no se anuló nada; se reintenta).
 
 ### `POST /api/dtes/{id}/nota-credito` (Administradora; `{id}` = el CCF)
 ```json

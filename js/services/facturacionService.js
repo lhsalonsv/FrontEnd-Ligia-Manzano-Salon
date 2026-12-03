@@ -4,7 +4,7 @@
  *
  *   GET   /api/dtes?fecha=AAAA-MM-DD | ?buscar=texto → { fecha, documentos, hacienda, contingencia, rechazados }
  *   GET   /api/dtes/{id}                              → Detalle
- *   POST  /api/dtes/{id}/invalidar     { tipoAnulacion, motivo, solicitante, idClienteReemplazo, reembolsos } → Detalle (ADMINISTRADOR)
+ *   POST  /api/dtes/{id}/invalidar     { tipoAnulacion, motivo, solicitante, idClienteReemplazo, reembolsos } → Detalle (RECEPCIONISTA)
  *   POST  /api/dtes/{id}/nota-credito  { motivo, lineas: [{ idDetalleVenta, cantidad }], reembolso } → 201 Detalle de la nota (ADMINISTRADOR)
  *   POST  /api/dtes/{id}/correo        { correo | null } → { correoEnviadoEn, correo }
  *   POST  /api/dtes/{id}/reenviar      { receptor | null } → Detalle (solo RECHAZADO)
