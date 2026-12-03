@@ -55,12 +55,12 @@ export const DATOS_PRUEBA = {
 };
 
 /**
- * Módulos que la API de Render ya tiene (Katherine, 27 nov; probados el 30 nov). En Vercel van contra la API real;
- * en esta computadora siguen con los datos de prueba, salvo que 'lms.datos-prueba' diga otra cosa.
- * Cuando Katherine publique otro endpoint (ventas, agenda, reportes, facturacion, contabilizacion), se agrega aquí.
+ * Módulos que la API de Render ya tiene (Katherine: los 13 primeros el 27 nov; Punto de venta, Agenda, Reportes y
+ * Facturación el 2 dic). En Vercel van contra la API real; en esta computadora siguen con los datos de prueba, salvo que
+ * 'lms.datos-prueba' diga otra cosa. Falta `contabilizacion` (fase 3): cuando Katherine lo publique, se agrega aquí.
  */
 export const EN_API = ['auth', 'clientes', 'servicios', 'empleados', 'inventario', 'compras', 'configuracion', 'bitacora',
-  'catalogos', 'librosIva', 'registroInventario', 'inventarioFisico', 'contabilidad'];
+  'catalogos', 'librosIva', 'registroInventario', 'inventarioFisico', 'contabilidad', 'ventas', 'agenda', 'reportes', 'facturacion'];
 if (!esLocal) for (const modulo of EN_API) DATOS_PRUEBA[modulo] = false;
 try {
   Object.assign(DATOS_PRUEBA, JSON.parse(enLocal('lms.datos-prueba') || '{}'));
