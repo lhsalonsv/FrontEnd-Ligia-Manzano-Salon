@@ -53,7 +53,7 @@ test('la sugerencia es la última cuenta usada con el proveedor (null si nunca s
 
 test('cada gasto exige su cuenta y las compras exentas también; los productos no', () => {
   const detalle = [{ clave: 'g1', descripcion: 'Luz' }, { clave: 'g2', descripcion: 'Agua', codigoCuenta: '51010302' }, { idProducto: 1, clave: 'p' }];
-  assert.deepEqual(revisarCuentas(detalle, 0, null), { 'cuenta-g1': 'Elige la cuenta contable de este gasto.' });
+  assert.deepEqual(revisarCuentas(detalle, 0, null), { 'cuenta-g1': 'Elija la cuenta contable de este gasto.' });
   assert.deepEqual(Object.keys(revisarCuentas(detalle.slice(1), 10, null)), ['codigoCuentaExentas']);
   assert.deepEqual(revisarCuentas(detalle.slice(1), 10, '5101040101'), {});
 });

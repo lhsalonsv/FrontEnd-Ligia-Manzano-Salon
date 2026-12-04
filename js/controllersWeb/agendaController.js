@@ -53,7 +53,7 @@ const citaPorId = (id) => estado.agenda?.citas.find((c) => c.idCita === Number(i
 const panel = crearPanel({
   panel: panelEl,
   fondo: $('fondo-panel'),
-  vacio: `${icono('usuario', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Toca una cita para ver su detalle.</p>`,
+  vacio: `${icono('usuario', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Toque una cita para ver su detalle.</p>`,
   alCerrar: () => {
     if (estado.sucio && !confirm(SIN_CAMBIOS)) return false;
     estado.sucio = false;
@@ -315,7 +315,7 @@ function sincronizarLineas() {
 }
 
 function htmlLinea(l, i, total) {
-  const opcionesServicio = `<option value="">Elige un servicio…</option>${estado.servicios.map((s) => `<option value="${s.idServicio}" ${s.idServicio === Number(l.idServicio) ? 'selected' : ''}>${escapar(s.nombreServicio)}</option>`).join('')}`;
+  const opcionesServicio = `<option value="">Elija un servicio…</option>${estado.servicios.map((s) => `<option value="${s.idServicio}" ${s.idServicio === Number(l.idServicio) ? 'selected' : ''}>${escapar(s.nombreServicio)}</option>`).join('')}`;
   const dato = (k) => `data-campo-linea="${k}" data-uid="${l.uid}"`;
   const { horaAbre, horaCierra } = estado.agenda.horario;
   return `<div class="flex flex-col gap-3 rounded-medio border border-borde-default p-3" role="group" aria-label="Servicio ${i + 1}">
@@ -416,7 +416,7 @@ function buscarClientes(texto) {
       // se guardan para poder elegirlas sin pedir la ficha otra vez
       estado.resultados = contenido;
     } catch {
-      if (id === estado.peticionClientes && $('resultados-cliente')) $('resultados-cliente').innerHTML = '<li class="px-3 py-2 text-sm text-estado-error">No se pudo buscar. Inténtalo de nuevo.</li>';
+      if (id === estado.peticionClientes && $('resultados-cliente')) $('resultados-cliente').innerHTML = '<li class="px-3 py-2 text-sm text-estado-error">No se pudo buscar. Inténtelo de nuevo.</li>';
     }
   }, 250);
 }

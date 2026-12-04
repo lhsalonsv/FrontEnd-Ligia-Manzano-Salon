@@ -235,7 +235,7 @@ async function borrarPrueba(lista, clave, id, tipo) {
   await esperar();
   const usan = productos.filter((p) => p[clave] === Number(id)).length;
   if (usan) {
-    throw new ApiError(409, `La usan ${usan} productos: cámbiales ${tipo === 'MARCA' ? 'la marca' : 'la categoría'} antes de borrarla.`, { codigo: `${tipo}_EN_USO` });
+    throw new ApiError(409, `La usan ${usan} productos: cámbieles ${tipo === 'MARCA' ? 'la marca' : 'la categoría'} antes de borrarla.`, { codigo: `${tipo}_EN_USO` });
   }
   lista.splice(lista.findIndex((x) => x[clave] === Number(id)), 1);
 }

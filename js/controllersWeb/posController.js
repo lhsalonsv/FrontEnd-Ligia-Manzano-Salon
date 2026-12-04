@@ -142,7 +142,7 @@ function pintarVenta() {
         <div id="grilla" class="-m-1 grid min-h-48 grid-cols-2 content-start gap-3 overflow-y-auto p-1 sm:grid-cols-3 xl:min-h-0 xl:flex-1"></div>
         <p class="text-sm text-texto-secundario">Los precios incluyen IVA.</p>
       </section>
-      <form id="form-venta" class="flex min-h-0 flex-col border-t border-borde-default bg-fondo-superficie xl:border-t-0 xl:border-l" aria-label="Venta actual" novalidate>
+      <form id="form-venta" class="flex min-h-0 flex-col overflow-y-auto border-t border-borde-default bg-fondo-superficie xl:border-t-0 xl:border-l" aria-label="Venta actual" novalidate>
         ${plantillaTicket()}
       </form>
     </div>`;
@@ -156,7 +156,8 @@ function plantillaTicket() {
     <div class="flex items-baseline gap-3 px-4 pt-4 pb-3 sm:px-6"><h2 class="text-xl">Venta</h2><span id="t-nota" class="text-sm text-texto-secundario"></span></div>
     <div id="t-tipo" class="mx-4 grid grid-cols-2 gap-1 rounded-medio bg-fondo-app p-1 sm:mx-6" role="group" aria-label="Documento"></div>
     <div id="t-cliente" class="px-4 pt-3 sm:px-6"></div>
-    <ul id="t-lineas" class="min-h-32 flex-1 overflow-y-auto px-4 sm:px-6 xl:min-h-0"></ul>
+    <!-- min-h-32 también en xl: con la ventana baja, las líneas no se aplastan; el formulario entero hace scroll -->
+    <ul id="t-lineas" class="min-h-32 flex-1 overflow-y-auto px-4 sm:px-6"></ul>
     <div id="t-totales" class="border-t border-borde-default px-4 pt-3 sm:px-6" aria-live="polite"></div>
     <div class="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-6">
       <div id="t-pago" class="flex flex-col gap-3"></div>
@@ -206,7 +207,7 @@ function pintarGrilla() {
       ${n ? `<span class="absolute top-3 right-3 grid h-6 min-w-6 place-items-center rounded-full bg-neutro-900 px-1.5 text-xs font-semibold text-texto-sobre-oscuro" aria-label="${n} en la venta">${n}</span>` : ''}
       <span class="mt-auto flex items-baseline justify-between gap-2"><span class="font-semibold tabular-nums">${servicios && x.precioDesde ? 'Desde ' : ''}${dinero(precio)}</span>${pie}</span>
     </button>`;
-  }).join('') || `<p class="col-span-full py-8 text-center text-texto-secundario">${texto ? 'Nada coincide con tu búsqueda.' : `No hay ${servicios ? 'servicios' : 'productos'} para vender.`}</p>`;
+  }).join('') || `<p class="col-span-full py-8 text-center text-texto-secundario">${texto ? 'Nada coincide con su búsqueda.' : `No hay ${servicios ? 'servicios' : 'productos'} para vender.`}</p>`;
 }
 
 /** Empleadas que pueden aparecer en "Realizó" (con la especialidad del servicio) o "Vendió" (todas las activas). */
@@ -294,7 +295,7 @@ function pintarCliente() {
 function pintarLineas() {
   const c = calc();
   const ccf = estado.tipoDte === '03';
-  $('t-nota').textContent = estado.cita ? `Cita de las ${horaDe(estado.cita.inicio)}` : (estado.lineas.length ? '' : 'Toca un servicio o producto para agregarlo');
+  $('t-nota').textContent = estado.cita ? `Cita de las ${horaDe(estado.cita.inicio)}` : (estado.lineas.length ? '' : 'Toque un servicio o producto para agregarlo');
   $('t-lineas').innerHTML = estado.lineas.map((l, i) => {
     const unidad = ccf ? `${dinero(sinIva(l.precio, estado.ivaPct))} c/u sin IVA` : `${dinero(l.precio)} c/u`;
     const tipo = l.tipo === 'servicio'
@@ -429,7 +430,7 @@ function buscarClientes(texto) {
         ? contenido.slice(0, 5).map((c) => `<li><button type="button" class="flex w-full cursor-pointer items-baseline justify-between gap-3 rounded-chico px-3 py-2 text-left text-15 hover:bg-fondo-sutil" data-accion="cliente-elegir" data-id="${c.idCliente}"><b class="truncate font-semibold">${escapar(nombreCompleto(c))}</b><span class="text-sm text-texto-secundario">${escapar(c.telefono ?? '')}</span></button></li>`).join('')
         : '<li class="px-3 py-2 text-sm text-texto-secundario">No hay clientes con ese nombre o NIT.</li>';
     } catch {
-      if (id === estado.peticionClientes && $('resultados-cliente')) $('resultados-cliente').innerHTML = '<li class="px-3 py-2 text-sm text-estado-error">No se pudo buscar. Inténtalo de nuevo.</li>';
+      if (id === estado.peticionClientes && $('resultados-cliente')) $('resultados-cliente').innerHTML = '<li class="px-3 py-2 text-sm text-estado-error">No se pudo buscar. Inténtelo de nuevo.</li>';
     }
   }, 250);
 }
@@ -588,13 +589,13 @@ async function dialogoCerrarCaja() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const n = numero(form.elements.efectivoContado.value);
-    if (!montoValido(n)) return mostrarErrores(form, { efectivoContado: 'Escribe el efectivo que contaste, con dos decimales como máximo.' });
+    if (!montoValido(n)) return mostrarErrores(form, { efectivoContado: 'Escriba el efectivo que contó, con dos decimales como máximo.' });
     mostrarErrores(form, {});
     try {
       const r = await cerrarCaja(k.idCaja, { efectivoContado: n });
       const dif = r.diferencia;
       estado.caja = null;
-      estado.mensaje = { clase: 'aviso-exito', icono: 'info', texto: `Caja cerrada. Esperabas ${dinero(r.efectivoEsperado)} y contaste ${dinero(r.efectivoContado)}: ${dif > 0 ? `sobrante de ${dinero(dif)}` : dif < 0 ? `faltante de ${dinero(-dif)}` : 'cuadra'}.` };
+      estado.mensaje = { clase: 'aviso-exito', icono: 'info', texto: `Caja cerrada. Esperaba ${dinero(r.efectivoEsperado)} y contó ${dinero(r.efectivoContado)}: ${dif > 0 ? `sobrante de ${dinero(dif)}` : dif < 0 ? `faltante de ${dinero(-dif)}` : 'cuadra'}.` };
       cerrarDialogo();
       pintar();
     } catch (error) {
@@ -620,7 +621,7 @@ function dialogoDescuento() {
     const monto = numero(form.elements.descuento.value);
     const motivo = form.elements.motivoDescuento.value.trim();
     const errores = {};
-    if (!(monto > 0) || centavos(monto) !== monto) errores.descuento = 'Escribe un monto mayor que cero, con dos decimales como máximo.';
+    if (!(monto > 0) || centavos(monto) !== monto) errores.descuento = 'Escriba un monto mayor que cero, con dos decimales como máximo.';
     const { campos } = revisarVenta({ tipoDte: estado.tipoDte, cliente: estado.cliente, lineas: lineasParaRevisar(), descuento: monto || 0, motivoDescuento: motivo, ivaPct: estado.ivaPct });
     if (campos.descuento && !errores.descuento) errores.descuento = campos.descuento;
     if (campos.motivoDescuento) errores.motivoDescuento = campos.motivoDescuento;
@@ -718,7 +719,7 @@ principal.addEventListener('submit', async (e) => {
   if (e.target.id !== 'form-caja') return;
   const form = e.target;
   const n = numero(form.elements.fondoInicial.value);
-  if (!montoValido(n)) return mostrarErrores(form, { fondoInicial: 'Escribe un monto de cero o más, con dos decimales como máximo.' });
+  if (!montoValido(n)) return mostrarErrores(form, { fondoInicial: 'Escriba un monto de cero o más, con dos decimales como máximo.' });
   mostrarErrores(form, {});
   $('error-caja').classList.add('hidden');
   try {
@@ -804,7 +805,7 @@ async function iniciar() {
 }
 
 if (sesion && !ROLES.includes(sesion.usuario.rol)) {
-  principal.innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">El punto de venta es de la administradora y la recepción.</b>Si necesitas cobrar algo, pídeselo a la recepcionista.</p></div></div>`;
+  principal.innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">El punto de venta es de la administradora y la recepción.</b>Si necesita cobrar algo, pídaselo a la recepcionista.</p></div></div>`;
 } else if (sesion) {
   iniciar();
 }

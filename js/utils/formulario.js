@@ -96,7 +96,7 @@ export function activarAgregarOpcion(form, nombre, { crear, alAgregar }) {
       caja.classList.add('hidden');
     } catch (e) {
       mostrar(e.estado === 404 || e.estado === 405
-        ? 'Agregar todavía no está disponible en el servidor. Pídeselo a sistemas.'
+        ? 'Agregar todavía no está disponible en el servidor. Pídaselo a sistemas.'
         : e.detalle?.campos?.[nombre] ?? e.message);
     }
   }

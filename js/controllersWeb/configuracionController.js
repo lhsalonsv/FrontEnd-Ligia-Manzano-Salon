@@ -156,7 +156,7 @@ function pintarNegocio() {
         <div class="mt-4 flex flex-wrap items-center gap-3 rounded-medio bg-fondo-sutil p-3 text-sm text-texto-secundario">
           ${icono('candado', 'size-[18px]')}
           <p class="min-w-60 flex-1">La contraseña de Hacienda y la llave del certificado no se escriben aquí. Se guardan en el servidor; esta pantalla solo muestra si funcionan.</p>
-          <button type="button" class="btn btn-secundario h-9 text-sm" disabled title="Disponible cuando se programe Facturación">Probar conexión</button>
+          <button type="button" class="btn btn-secundario h-9 text-sm" disabled title="Todavía no está disponible en el servidor">Probar conexión</button>
         </div>
       </div>
       ${htmlPie(n.ultimoCambio, 'btn-guardar-negocio')}
@@ -510,7 +510,7 @@ function abrirUsuario(usuario = null, { idEmpleado = null } = {}) {
             </div>
             <p class="mt-2 text-13 text-texto-secundario">Restablecer también la desbloquea si se equivocó cinco veces. Desactivar no borra: su nombre queda en la bitácora.</p>
           </div>`
-        : `<p class="aviso aviso-info">${icono('info')}<span>Al guardar, el sistema crea una <b class="font-semibold">contraseña temporal</b>. Se la entregas en persona; la primera vez que entre tendrá que cambiarla.</span></p>`}
+        : `<p class="aviso aviso-info">${icono('info')}<span>Al guardar, el sistema crea una <b class="font-semibold">contraseña temporal</b>. Se la entrega en persona; la primera vez que entre tendrá que cambiarla.</span></p>`}
       </div>
       <div class="grid grid-cols-2 gap-3 border-t border-borde-default px-6 pt-4 pb-6">
         <button type="button" class="btn btn-secundario" data-accion="cerrar-dialogo">Cancelar</button>
@@ -595,7 +595,7 @@ function mostrarContrasena(usuario, contrasena, titulo) {
         <output class="flex-1 font-mono text-xl tracking-wide break-all select-all">${escapar(contrasena)}</output>
         <button type="button" class="btn btn-secundario h-9 text-sm" data-accion="copiar">Copiar</button>
       </div>
-      <p class="aviso aviso-aviso">${icono('advertencia')}<span><b class="block font-semibold">No se vuelve a mostrar.</b>Entrégala en persona o en papel, no por chat. Al entrar tendrá que cambiarla. Si se pierde, restablécela y sale otra.</span></p>
+      <p class="aviso aviso-aviso">${icono('advertencia')}<span><b class="block font-semibold">No se vuelve a mostrar.</b>Entréguela en persona o en papel, no por chat. Al entrar tendrá que cambiarla. Si se pierde, restablézcala y sale otra.</span></p>
       <button type="button" class="btn btn-primario" data-accion="cerrar-dialogo">Listo</button>
     </div>`;
   dialogo.contrasena = contrasena;
@@ -634,7 +634,7 @@ async function cambiarActivo(usuario) {
 
 if (sesion && sesion.usuario.rol !== 'ADMINISTRADOR') {
   // La API también responde 403; esto solo evita mostrar una pantalla que no va a funcionar.
-  $('principal').innerHTML = `<div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">Solo la administradora entra a Configuración.</b>Si necesitas cambiar algo, pídeselo a ella.</p></div>`;
+  $('principal').innerHTML = `<div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">Solo la administradora entra a Configuración.</b>Si necesita cambiar algo, pídaselo a ella.</p></div>`;
 } else if (sesion) {
   $('secciones').addEventListener('click', (e) => {
     const boton = e.target.closest('[data-seccion]');
@@ -683,7 +683,7 @@ if (sesion && sesion.usuario.rol !== 'ADMINISTRADOR') {
         await navigator.clipboard.writeText(dialogo.contrasena);
         e.target.textContent = 'Copiada';
       } catch {
-        e.target.textContent = 'Selecciónala y cópiala';
+        e.target.textContent = 'Selecciónela y cópiela';
       }
     }
   });

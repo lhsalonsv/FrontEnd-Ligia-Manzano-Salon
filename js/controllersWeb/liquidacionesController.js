@@ -32,7 +32,7 @@ const estado = { periodo: MES_ACTUAL, liquidaciones: [], bancos: [], cuentas: []
 const panel = crearPanel({
   panel: panelEl,
   fondo: $('fondo-panel'),
-  vacio: `${icono('tarjeta', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Elige una liquidación para ver su detalle.</p>`,
+  vacio: `${icono('tarjeta', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Elija una liquidación para ver su detalle.</p>`,
   alCerrar: () => {
     if (estado.formularioSucio && !confirm(SIN_CAMBIOS)) return false;
     estado.formularioSucio = false;

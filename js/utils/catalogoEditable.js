@@ -59,7 +59,7 @@ export function activarCatalogo(contenedor, { id, largo = 60, crear, renombrar, 
       await alCambiar();
     } catch (e) {
       // 404/405: el endpoint todavía no está en el servidor (mismo aviso que Agregar)
-      pintar(fila, volver(), [404, 405].includes(e.estado) ? 'Todavía no está disponible en el servidor. Pídeselo a sistemas.' : e.message);
+      pintar(fila, volver(), [404, 405].includes(e.estado) ? 'Todavía no está disponible en el servidor. Pídaselo a sistemas.' : e.message);
     }
   }
 

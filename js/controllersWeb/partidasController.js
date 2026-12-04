@@ -453,12 +453,12 @@ async function iniciar() {
 }
 
 if (sesion && !ROLES.includes(sesion.usuario.rol)) {
-  $('principal').innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">La contabilidad es de la administradora, la contadora y el auditor.</b>Si necesitas un dato, pídeselo a la administradora.</p></div></div>`;
+  $('principal').innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">La contabilidad es de la administradora, la contadora y el auditor.</b>Si necesita un dato, pídaselo a la administradora.</p></div></div>`;
 } else if (sesion) {
   if (!puedeEditar) {
     $('aviso-solo-lectura').classList.remove('hidden');
     $('aviso-solo-lectura').classList.add('flex');
-    $('aviso-solo-lectura').innerHTML = `${icono('candado')}<p>Estás como auditor: puedes ver todo, pero no cambiar nada.</p>`;
+    $('aviso-solo-lectura').innerHTML = `${icono('candado')}<p>Está como auditor: puede ver todo, pero no cambiar nada.</p>`;
   }
   iniciar();
 }

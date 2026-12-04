@@ -17,6 +17,8 @@ export const dinero = (monto) => DINERO.format(Number(monto ?? 0));
 
 /** Número con separador de miles: 1248 → '1,248' */
 export const numero = (n) => new Intl.NumberFormat('en-US').format(n ?? 0);
+/** «1 servicio», «3 servicios». */
+export const plural = (n, uno, varios) => `${numero(n)} ${n === 1 ? uno : varios}`;
 
 export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -58,12 +60,11 @@ export function fechaHora(valor) {
   return `${fechaCorta(f)}, ${f.toLocaleTimeString('es-SV', { hour: 'numeric', minute: '2-digit' })}`;
 }
 
-/** 'Hoy 2:00' o '19 dic' (para citas: la hora solo importa si es hoy). */
+/** 'Hoy 2:00 p. m.' o '19 dic' (para citas: la hora solo importa si es hoy). */
 export function fechaCita(valor) {
   const f = aFecha(valor);
   if (!mismoDia(f, new Date())) return fechaCorta(f);
-  const hora = f.toLocaleTimeString('es-SV', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s?[ap]\.?\s?m\.?/i, '');
-  return `Hoy ${hora}`;
+  return `Hoy ${f.toLocaleTimeString('es-SV', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
 }
 
 /** 90 → '1 h 30', 60 → '1 h', 45 → '45 min', null → '—' */

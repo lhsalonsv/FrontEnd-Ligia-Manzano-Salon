@@ -89,9 +89,9 @@ async function cambiarPrueba(contrasenaActual, contrasenaNueva) {
   if (!u || contrasenaPrueba(u) !== contrasenaActual) campos.contrasenaActual = 'La contraseña actual no es correcta.';
   if (contrasenaNueva.length < CONTRASENA_MINIMA) campos.contrasenaNueva = `Tiene que tener al menos ${CONTRASENA_MINIMA} caracteres.`;
   else if (contrasenaNueva === contrasenaActual) campos.contrasenaNueva = 'Tiene que ser distinta de la actual.';
-  else if (contrasenaNueva.toLowerCase().includes(nombreUsuario)) campos.contrasenaNueva = 'No puede contener tu usuario.';
+  else if (contrasenaNueva.toLowerCase().includes(nombreUsuario)) campos.contrasenaNueva = 'No puede contener su usuario.';
   if (Object.keys(campos).length) {
-    throw new ApiError(400, 'Revisa los datos marcados.', { mensaje: 'Revisa los datos marcados.', campos });
+    throw new ApiError(400, 'Revise los datos marcados.', { mensaje: 'Revise los datos marcados.', campos });
   }
   sessionStorage.setItem(CLAVE_CAMBIOS, JSON.stringify({ ...cambiosPrueba(), [nombreUsuario]: contrasenaNueva }));
   return null;

@@ -41,7 +41,7 @@ export const PROVEEDORES_PRUEBA = [
     // Persona natural: su NIT es el DUI (9 dígitos), así sale en la columna DUI del anexo de compras
     idProveedor: 7, nombreComercial: 'Mantenimiento Ejemplo', razonSocial: 'Persona Natural de Ejemplo',
     nit: '000000071', nrc: '0000071', nacionalidad: 'El Salvador', contactoNombre: null, telefono: '7000-0037', correo: null,
-    direccion: null, diasCredito: 0, notas: 'Revisa secadores y planchas cada mes.', activo: true,
+    direccion: null, diasCredito: 0, notas: 'Revise secadores y planchas cada mes.', activo: true,
   },
   {
     // El banco de los cobros con tarjeta: manda el CCF de la comisión y la liquidación (DTE 09)
@@ -95,8 +95,8 @@ export function aplicarDevolucion(relacionada, detalle, productos, numeroCompra,
  */
 export function revisarCuentas(detalle, comprasExentas, codigoCuentaExentas) {
   const campos = {};
-  for (const l of detalle.filter((x) => !x.idProducto && !x.codigoCuenta)) campos[`cuenta-${l.clave}`] = 'Elige la cuenta contable de este gasto.';
-  if (comprasExentas > 0 && !codigoCuentaExentas) campos.codigoCuentaExentas = 'Elige la cuenta de las compras exentas.';
+  for (const l of detalle.filter((x) => !x.idProducto && !x.codigoCuenta)) campos[`cuenta-${l.clave}`] = 'Elija la cuenta contable de este gasto.';
+  if (comprasExentas > 0 && !codigoCuentaExentas) campos.codigoCuentaExentas = 'Elija la cuenta de las compras exentas.';
   return campos;
 }
 

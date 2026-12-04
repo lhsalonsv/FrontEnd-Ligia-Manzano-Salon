@@ -26,7 +26,13 @@ const SIN_CAMBIOS = 'Hay cambios sin guardar. ¿Salir sin guardar?';
 
 // Las unidades son el catálogo oficial CAT-014 de Hacienda (no se pueden crear nuevas); estas son las que un salón usa, van primero.
 const UNIDADES_SALON = [59, 26, 23, 39, 34, 38, 24, 58, 99];
-const puedeEditar = sesion?.usuario.rol !== 'AUDITOR'; // el Auditor solo ve
+/** Crean y editan productos, marcas y categorías solo la administradora (la API responde 403 a los demás). */
+const puedeEditar = sesion?.usuario.rol === 'ADMINISTRADOR';
+/** Ajustan existencia todos menos el auditor, que solo ve. */
+const puedeAjustar = sesion?.usuario.rol !== 'AUDITOR';
+/** Registran compras: administración y contador (29 nov). */
+const registraCompras = ['ADMINISTRADOR', 'CONTADOR'].includes(sesion?.usuario.rol);
+if (sesion && !puedeEditar) document.getElementById('btn-nuevo')?.remove();
 
 const estado = {
   filtro: 'todos',
@@ -45,7 +51,7 @@ const estado = {
 const panel = crearPanel({
   panel: panelEl,
   fondo: $('fondo-panel'),
-  vacio: `${icono('inventario', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Elige un producto para ver sus lotes y movimientos.</p>`,
+  vacio: `${icono('inventario', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Elija un producto para ver sus lotes y movimientos.</p>`,
   alCerrar: () => {
     if (estado.formularioSucio && !confirm(SIN_CAMBIOS)) return false;
     estado.formularioSucio = false;
@@ -66,7 +72,7 @@ function insignia({ existencia, stockMinimo, activo }) {
 const TIPO_MOVIMIENTO = {
   ENTRADA_COMPRA: 'Compra', ENTRADA_AJUSTE: 'Ajuste de entrada', SALIDA_VENTA: 'Venta', SALIDA_AJUSTE: 'Ajuste',
   USO_SALON: 'Uso en el salón', DEVOLUCION_ANULACION: 'Devolución por anulación', DEVOLUCION_NC: 'Devolución con nota de crédito',
-  DEVOLUCION_FACTURA: 'Devolución de factura',
+  DEVOLUCION_FACTURA: 'Devolución de factura', DEVOLUCION_PROVEEDOR: 'Devolución a proveedor',
 };
 
 // --- Lista -------------------------------------------------------------------
@@ -207,12 +213,12 @@ async function mostrarDetalle(idProducto, aviso = '') {
       ${htmlMovimientos(p.ultimosMovimientos)}
     </div>
     <div class="mt-auto flex flex-col gap-3 border-t border-borde-default px-6 pt-4 pb-6 max-xl:mt-6">
-      ${p.activo
+      ${!registraCompras ? '' : p.activo
         ? `<a class="btn btn-primario" href="compras.html?registrar&idProducto=${p.idProducto}">Registrar compra</a>`
-        : '<button type="button" class="btn btn-primario" disabled title="Actívalo para comprarlo">Registrar compra</button>'}
+        : '<button type="button" class="btn btn-primario" disabled title="Actívelo para comprarlo">Registrar compra</button>'}
       <div class="grid grid-cols-2 gap-3">
-        <button type="button" class="btn btn-secundario" data-accion="ajustar">Ajustar existencia</button>
-        <button type="button" class="btn btn-secundario" data-accion="editar">Editar producto</button>
+        ${puedeAjustar ? '<button type="button" class="btn btn-secundario" data-accion="ajustar">Ajustar existencia</button>' : ''}
+        ${puedeEditar ? '<button type="button" class="btn btn-secundario" data-accion="editar">Editar producto</button>' : ''}
       </div>
       <button type="button" class="btn btn-secundario" disabled title="Disponible más adelante (Reportes)">Ver kardex completo</button>
     </div>`;
@@ -262,7 +268,7 @@ function mostrarAjuste(p) {
           <button type="button" class="btn btn-secundario" data-accion="cancelar">Cancelar</button>
           <button type="submit" class="btn btn-primario" id="btn-guardar">Guardar ajuste</button>
         </div>
-        <p class="text-center text-13 text-texto-secundario">Queda en la bitácora con tu nombre y la hora.</p>
+        <p class="text-center text-13 text-texto-secundario">Queda en la bitácora con su nombre y la hora.</p>
       </div>
     </form>`;
 
@@ -375,7 +381,7 @@ function mostrarFormulario(producto = null) {
       <div id="form-error" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
       <div class="flex flex-col gap-4 px-6">
         ${campo({ nombre: 'nombreProducto', columna: 'nombre_producto', etiqueta: 'Nombre', obligatorio: true, ayuda: 'Incluye el tamaño, así se distingue en el punto de venta.', control: entrada('nombreProducto', p.nombreProducto, 'maxlength="100" autocomplete="off" placeholder="Ej.: Shampoo matizador 400 ml" aria-describedby="ayuda-nombreProducto"') })}
-        ${campo({ nombre: 'codigo', columna: 'codigo', etiqueta: 'Código', ayuda: 'Si no tiene código de barras, déjalo vacío: el sistema le pone uno (P-0001, P-0002…).', control: entrada('codigo', p.codigo, 'maxlength="25" autocomplete="off" spellcheck="false" class="font-mono" aria-describedby="ayuda-codigo"') })}
+        ${campo({ nombre: 'codigo', columna: 'codigo', etiqueta: 'Código', ayuda: 'Si no tiene código de barras, déjelo vacío: el sistema le pone uno (P-0001, P-0002…).', control: entrada('codigo', p.codigo, 'maxlength="25" autocomplete="off" spellcheck="false" class="font-mono" aria-describedby="ayuda-codigo"') })}
         ${campo({ nombre: 'descripcion', columna: 'descripcion', etiqueta: 'Descripción', control: `<textarea id="f-descripcion" name="descripcion" maxlength="300" rows="2">${escapar(p.descripcion ?? '')}</textarea>` })}
 
         <div data-campo="id_marca">
@@ -404,7 +410,7 @@ function mostrarFormulario(producto = null) {
 
         <label class="flex items-start gap-2 text-sm" data-campo="activo">
           <input type="checkbox" name="activo" class="mt-0.5 size-4 accent-neutro-900" ${p.activo ? 'checked' : ''}>
-          <span><b class="block font-semibold">Disponible para vender</b><span class="text-13 text-texto-secundario">Si lo apagas, deja de salir en el punto de venta. No se borra.</span></span>
+          <span><b class="block font-semibold">Disponible para vender</b><span class="text-13 text-texto-secundario">Si lo apaga, deja de salir en el punto de venta. No se borra.</span></span>
         </label>
 
         ${editando ? '' : `<div class="aviso aviso-info">${icono('info')}<p><b class="font-semibold">Empieza en 0.</b> La existencia y el costo llegan con la primera compra: cada compra crea un lote (PEPS).</p></div>`}
@@ -528,7 +534,7 @@ function mostrarCatalogos() {
     { id: 'nombreCategoria', titulo: 'Categorías', items: estado.categorias.map((c) => ({ id: c.idCategoria, nombre: c.nombreCategoria })), vacio: 'Todavía no hay categorías.',
       agregar: { texto: 'Agregar una categoría', placeholder: 'Nombre de la categoría', largo: 40 }, crear: crearCategoria, renombrar: renombrarCategoria, borrar: borrarCategoria },
   ];
-  panelEl.innerHTML = `${htmlCabecera('Marcas y categorías', 'Renombra o borra las que no uses')}
+  panelEl.innerHTML = `${htmlCabecera('Marcas y categorías', 'Renombre o borre las que no use')}
     ${secciones.map((s) => htmlCatalogo(s)).join('<div class="separa"></div>')}`;
   for (const s of secciones) activarCatalogo($(`cat-${s.id}`), { ...s, alCambiar: refrescarCatalogos });
   panel.enfocarTitulo();
@@ -577,7 +583,7 @@ if (sesion) {
     mostrarDetalle(fila.dataset.id);
   });
 
-  $('btn-nuevo').addEventListener('click', (e) => {
+  $('btn-nuevo')?.addEventListener('click', (e) => {
     if (!sePuedeSalir()) return;
     estado.idSeleccionado = null;
     marcarSeleccionado();

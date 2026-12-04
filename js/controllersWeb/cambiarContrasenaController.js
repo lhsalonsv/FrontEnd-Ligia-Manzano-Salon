@@ -22,7 +22,7 @@ function iniciar({ usuario }) {
   const obligada = !!usuario.debeCambiarContrasena;
 
   document.getElementById('intro').textContent = obligada
-    ? 'Tu contraseña es temporal. Elige una nueva para poder usar el sistema.'
+    ? 'Su contraseña es temporal. Elija una nueva para poder usar el sistema.'
     : `Usuario: ${usuario.nombreUsuario}`;
   document.getElementById('ayuda-contrasenaNueva').textContent =
     `Al menos ${CONTRASENA_MINIMA} caracteres. Una frase corta es fácil de recordar y difícil de adivinar.`;
@@ -42,7 +42,7 @@ function iniciar({ usuario }) {
     const { contrasenaActual, contrasenaNueva, confirmar } = Object.fromEntries(new FormData(form));
 
     const errores = {};
-    if (!contrasenaActual) errores.contrasenaActual = 'Escribe tu contraseña actual.';
+    if (!contrasenaActual) errores.contrasenaActual = 'Escriba su contraseña actual.';
     if (contrasenaNueva.length < CONTRASENA_MINIMA) errores.contrasenaNueva = `Tiene que tener al menos ${CONTRASENA_MINIMA} caracteres.`;
     else if (contrasenaNueva === contrasenaActual) errores.contrasenaNueva = 'Tiene que ser distinta de la actual.';
     if (!errores.contrasenaNueva && confirmar !== contrasenaNueva) errores.confirmar = 'No es igual a la contraseña nueva.';

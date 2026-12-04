@@ -41,7 +41,7 @@ export async function authFetch(ruta, { cuerpo, conSesion = true, headers, ...op
       body: cuerpo !== undefined ? JSON.stringify(cuerpo) : opciones.body,
     });
   } catch (error) {
-    throw new ApiError(0, 'No hay conexión con el servidor. Revisa el internet e intenta de nuevo.', { causa: error.message });
+    throw new ApiError(0, 'No hay conexión con el servidor. Revise el internet e intente de nuevo.', { causa: error.message });
   }
 
   if (respuesta.status === 401 && conSesion) {

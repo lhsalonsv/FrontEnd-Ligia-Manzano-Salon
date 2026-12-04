@@ -149,7 +149,6 @@ function pintarResumen() {
 // --- Para el contador --------------------------------------------------------
 
 const SIN_PLANILLA = 'Disponible cuando se programe Comisiones y planilla';
-const SIN_FACTURACION = 'Disponible cuando se programe Facturación';
 
 function pintarContador() {
   const grupos = [
@@ -157,7 +156,7 @@ function pintarContador() {
     ['Inventario y control', [
       ['Registro de inventarios', 'Existencia y costo por lote (PEPS)', `registro-inventario.html?periodo=${estado.mes}`],
       ['Inventario físico', 'Conteo contra el sistema', 'inventario-fisico.html'],
-      ['Anulaciones e invalidaciones', 'Documentos anulados ante Hacienda y su motivo', null, SIN_FACTURACION],
+      ['Anulaciones e invalidaciones', 'En Facturación, con el filtro «Anuladas», día por día', 'facturacion.html'],
     ]],
     ['Contabilidad', [['Reportes contables', 'Balance, estado de resultados y libros contables', 'reportes-contables.html']]],
     ['Personal', [
@@ -212,7 +211,7 @@ function exportar() {
 }
 
 if (sesion && !ROLES.includes(sesion.usuario.rol)) {
-  $('principal').innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">Los reportes son de la administradora, la contadora y el auditor.</b>Si necesitas un dato, pídeselo a la administradora.</p></div></div>`;
+  $('principal').innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">Los reportes son de la administradora, la contadora y el auditor.</b>Si necesita un dato, pídaselo a la administradora.</p></div></div>`;
   $('btn-exportar')?.remove();
 } else if (sesion) {
   const params = new URLSearchParams(location.search);

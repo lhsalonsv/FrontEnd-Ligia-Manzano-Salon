@@ -13,6 +13,9 @@ import { campo, entrada, mostrarErrores, htmlBuscable } from '../utils/formulari
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
 
 const sesion = montarLayout({ accion: { id: 'btn-nuevo', texto: 'Nuevo cliente', icono: 'mas' } });
+/** Registran y editan clientes la administradora y recepción; contador y auditor solo consultan. */
+const puedeEditar = ['ADMINISTRADOR', 'RECEPCIONISTA'].includes(sesion?.usuario.rol);
+if (sesion && !puedeEditar) document.getElementById('btn-nuevo')?.remove();
 
 const $ = (id) => document.getElementById(id);
 const lista = $('lista');
@@ -31,7 +34,7 @@ const estado = {
 const panel = crearPanel({
   panel: panelEl,
   fondo: $('fondo-panel'),
-  vacio: `${icono('clientes', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Elige un cliente de la lista para ver su ficha.</p>`,
+  vacio: `${icono('clientes', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Elija un cliente de la lista para ver su ficha.</p>`,
   alCerrar: () => {
     if (estado.formularioSucio && !confirm(SIN_CAMBIOS)) return false;
     estado.formularioSucio = false;
@@ -183,7 +186,7 @@ async function mostrarFicha(idCliente, aviso = '') {
         ? `<a class="btn btn-primario h-11 w-full" href="agenda.html?idCliente=${c.idCliente}">${icono('agenda')}Nueva cita</a>`
         : `<button type="button" class="btn btn-primario h-11 w-full" disabled title="Agendan la administradora y recepción">${icono('agenda')}Nueva cita</button>`}
       <div class="grid grid-cols-2 gap-3">
-        <button type="button" class="btn btn-secundario" data-accion="editar">Editar ficha</button>
+        ${puedeEditar ? '<button type="button" class="btn btn-secundario" data-accion="editar">Editar ficha</button>' : ''}
         ${['ADMINISTRADOR', 'RECEPCIONISTA'].includes(sesion?.usuario.rol)
           ? `<a class="btn btn-secundario" href="pos.html?idCliente=${c.idCliente}">Nueva venta</a>`
           : '<button type="button" class="btn btn-secundario" disabled title="Cobran la administradora y recepción">Nueva venta</button>'}
@@ -395,7 +398,7 @@ if (sesion) {
 
   $('cargar-mas').querySelector('button').addEventListener('click', () => cargarLista({ mas: true }));
 
-  $('btn-nuevo').addEventListener('click', (e) => {
+  $('btn-nuevo')?.addEventListener('click', (e) => {
     if (!sePuedeSalir()) return;
     estado.idSeleccionado = null;
     marcarSeleccion();

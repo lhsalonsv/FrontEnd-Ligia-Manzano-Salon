@@ -287,7 +287,7 @@ function pintarPeriodos() {
     ${puedeEditar ? `<form id="form-ejercicio" class="flex flex-wrap items-end gap-3" novalidate>
       <label><span class="campo-etiqueta">Año del ejercicio</span><span class="campo-caja w-32"><input name="anio" type="number" min="2000" max="2100" step="1" value="${siguiente}" class="w-full tabular-nums"></span></label>
       <button type="submit" class="btn btn-primario">${icono('mas')}Nuevo ejercicio</button></form>` : ''}
-    ${tarjetas || aviso('aviso-aviso', 'alerta', `Todavía no hay ejercicios contables. Sin uno abierto no se pueden registrar partidas${puedeEditar ? ': crea el del año en curso' : ''}.`)}</div>`;
+    ${tarjetas || aviso('aviso-aviso', 'alerta', `Todavía no hay ejercicios contables. Sin uno abierto no se pueden registrar partidas${puedeEditar ? ': cree el del año en curso' : ''}.`)}</div>`;
 }
 
 /** Por ejercicio abierto: su partida de cierre vigente (sin anulación) y la utilidad antes del cierre. Si falla, el panel lo avisa. */
@@ -501,7 +501,7 @@ async function cambiarPestana(nombre) {
 }
 
 if (sesion && !ROLES.includes(sesion.usuario.rol)) {
-  $('principal').innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">La contabilidad es de la administradora, la contadora y el auditor.</b>Si necesitas un dato, pídeselo a la administradora.</p></div></div>`;
+  $('principal').innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">La contabilidad es de la administradora, la contadora y el auditor.</b>Si necesita un dato, pídaselo a la administradora.</p></div></div>`;
 } else if (sesion) {
   $('icono-buscar').innerHTML = icono('buscar');
   $('descargar-excel').innerHTML = `${icono('descargar')}Descargar Excel`;
@@ -510,7 +510,7 @@ if (sesion && !ROLES.includes(sesion.usuario.rol)) {
   if (!puedeEditar) {
     $('aviso-solo-lectura').classList.remove('hidden');
     $('aviso-solo-lectura').classList.add('flex');
-    $('aviso-solo-lectura').innerHTML = `${icono('candado')}<p>Estás como auditor: puedes ver todo, pero no cambiar nada.</p>`;
+    $('aviso-solo-lectura').innerHTML = `${icono('candado')}<p>Está como auditor: puede ver todo, pero no cambiar nada.</p>`;
   }
   $('chips').innerHTML = CHIPS.map(([v, t]) => `<label class="chip"><input type="radio" name="tipo" value="${v}" ${v === 'TODOS' ? 'checked' : ''}>${t}</label>`).join('');
 

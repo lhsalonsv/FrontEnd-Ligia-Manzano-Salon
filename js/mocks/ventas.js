@@ -72,7 +72,7 @@ export function abrirCajaPrueba({ fondoInicial }, usuarioApertura = '') {
   const estado = leer();
   if (estado.caja) throw new ErrorPrueba(409, 'Ya hay una caja abierta.', { codigo: 'CAJA_ABIERTA' });
   const fondo = Number(fondoInicial);
-  if (!(fondo >= 0) || centavos(fondo) !== fondo) throw new ErrorPrueba(400, 'Revisa el fondo inicial.', { campos: { fondoInicial: 'Escribe un monto de cero o más, con dos decimales como máximo.' } });
+  if (!(fondo >= 0) || centavos(fondo) !== fondo) throw new ErrorPrueba(400, 'Revise el fondo inicial.', { campos: { fondoInicial: 'Escriba un monto de cero o más, con dos decimales como máximo.' } });
   estado.caja = { idCaja: ++estado.ultimaCaja, abiertaEn: new Date().toISOString(), fondoInicial: fondo, usuarioApertura };
   guardar(estado);
   return resumen(estado);
@@ -82,7 +82,7 @@ export function cerrarCajaPrueba(idCaja, { efectivoContado }) {
   const estado = leer();
   if (!estado.caja || estado.caja.idCaja !== Number(idCaja)) throw new ErrorPrueba(409, 'Esa caja ya está cerrada.', { codigo: 'CAJA_CERRADA' });
   const contado = Number(efectivoContado);
-  if (!(contado >= 0) || centavos(contado) !== contado) throw new ErrorPrueba(400, 'Revisa el efectivo contado.', { campos: { efectivoContado: 'Escribe el efectivo que contaste, con dos decimales como máximo.' } });
+  if (!(contado >= 0) || centavos(contado) !== contado) throw new ErrorPrueba(400, 'Revise el efectivo contado.', { campos: { efectivoContado: 'Escriba el efectivo que contó, con dos decimales como máximo.' } });
   const { efectivoEsperado } = resumen(estado);
   estado.caja = null;
   guardar(estado);
@@ -120,19 +120,19 @@ export function tomarCorrelativoPrueba() {
  */
 export function cobrarPrueba(venta, real = {}) {
   const estado = leer();
-  if (!estado.caja) throw new ErrorPrueba(409, 'Abre la caja para poder cobrar.', { codigo: 'CAJA_CERRADA' });
+  if (!estado.caja) throw new ErrorPrueba(409, 'Abra la caja para poder cobrar.', { codigo: 'CAJA_CERRADA' });
   const { tipoDte, idCliente, detalle, pagos } = venta;
   const descuento = Number(venta.descuento) || 0;
   const cliente = real.cliente ?? (idCliente ? CLIENTES_PRUEBA.find((c) => c.idCliente === Number(idCliente)) : null);
   const lineas = detalle.map((l) => ({ ...l, cantidad: Number(l.cantidad), precioUnitario: Number(l.precioUnitario) }));
   const { campos } = revisarVenta({ tipoDte, cliente, lineas, descuento, motivoDescuento: venta.motivoDescuento, ivaPct: IVA_PCT });
-  if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revisa los datos de la venta.', { campos });
+  if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revise los datos de la venta.', { campos });
   const calculo = calcularVenta({ tipoDte, lineas, descuento, ivaPct: IVA_PCT });
   const { errores, falta, cambio } = revisarPagos(calculo.total, pagos, FORMAS_PAGO_PRUEBA);
   if (Object.keys(errores).length || falta > 0) {
     const porPago = Object.fromEntries(Object.entries(errores).map(([i, t]) => [`pago-${i}`, t]));
     if (falta > 0 && !Object.keys(errores).length) porPago.pagos = `Faltan $${falta.toFixed(2)} por cobrar.`;
-    throw new ErrorPrueba(400, 'Revisa los pagos.', { campos: porPago });
+    throw new ErrorPrueba(400, 'Revise los pagos.', { campos: porPago });
   }
   for (const l of lineas.filter((x) => x.idProducto)) {
     const { nombre, cantidad } = real.existencias?.[l.idProducto] ?? existencia(l.idProducto);

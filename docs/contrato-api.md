@@ -94,6 +94,8 @@ Con el token. Se permite aunque la contraseña sea temporal.
 
 ## Clientes (`tb_clientes`)
 
+**Roles (propuesta del 4 dic, falta que Katherine la confirme):** todos consultan; crean y editan la **Administradora y Recepción**, porque Recepción registra a las clientas nuevas en el mostrador. Contador y auditor solo consultan. La pantalla ya esconde "Nuevo cliente" y "Editar ficha" a los demás.
+
 ### `GET /api/clientes?buscar=&filtro=&pagina=0&tamano=50`
 
 - `buscar` (opcional): busca en nombre + apellido (sin importar tildes ni mayúsculas), teléfono y DUI. Desde 3 dígitos busca también en teléfono y DUI.
@@ -173,6 +175,8 @@ No se puede exigir DUI ni correo para facturarle a un consumidor final.
 
 ## Servicios (`tb_servicios`)
 
+**Roles (2 dic):** todos consultan; crean, editan, activan y desactivan servicios y especialidades **solo la Administradora** (403 a los demás). La pantalla esconde esos botones a los demás.
+
 ### `GET /api/servicios`
 
 Todos los servicios, activos e inactivos (el catálogo es corto; el frontend filtra y busca). Incluye los parámetros que la pantalla necesita para calcular la comisión (`tb_parametros`):
@@ -242,6 +246,8 @@ Solo empleados activos. La usan Servicios (y después Agenda y Empleados).
 
 ## Empleados (`tb_empleados`, `tb_empleado_especialidad`, `tb_horarios_empleado`)
 
+**Roles (2 dic):** `GET /api/empleados`: todos los roles (el Punto de venta elige quién realizó o vendió); a Recepción le llegan `sueldoBaseMensual`, `comisionesQuincena` y `dui` en `null`. `GET /api/empleados/{id}`: Administradora, contador y auditor (403 a Recepción). Crear, editar y dar de baja: solo la Administradora. La pantalla Empleados no sale en el menú de Recepción.
+
 
 **Renombrar y borrar** (2 dic, Servicios → "Especialidades"): `PUT /api/especialidades/{id}` `{ "nombreEspecialidad": "Uñas y pedicura" }` → 200 con el mismo objeto del `GET`; 400 `campos.nombreEspecialidad`, 404, 409 `ESPECIALIDAD_DUPLICADA`. `DELETE /api/especialidades/{id}` → 204; 409 `ESPECIALIDAD_EN_USO` si la usa algún servicio (también los inactivos) o empleado (`mensaje`: "La usan 6 servicios (con los inactivos) y 2 empleadas: cámbiales la especialidad antes de borrarla."). Bitácora: `SERVICIOS` · `EDITAR` / `BORRAR`.
 
@@ -308,6 +314,8 @@ Todas las columnas de `tb_empleados` en camelCase, más:
 `{ "fechaBaja": "2026-12-20" }` → 200 con la ficha. Pone `fecha_baja` y `activo = false`, y borra su horario (deja de aparecer en la agenda). No se borra nada más: ventas y comisiones quedan. 400 si `fechaBaja` es antes de `fechaIngreso` o después de hoy (no se programan bajas a futuro).
 
 ## Inventario (`tb_productos`, `tb_lotes`, `tb_movimientos_inventario`, `tb_marcas`, `tb_categorias`)
+
+**Roles (2 dic):** todos consultan; crean y editan productos, marcas y categorías **solo la Administradora** (403 a los demás). Ajustar existencia: la pantalla lo deja a todos menos al auditor (falta confirmar que la API hace lo mismo). La pantalla esconde los botones a quien no puede.
 
 Existencia y costo no se guardan en `tb_productos`: salen de los lotes (PEPS). La API los calcula en cada respuesta.
 
@@ -436,7 +444,7 @@ Todos (activos e inactivos), por `nombre_comercial`. Son pocos: el frontend busc
 ]
 ```
 
-- `nit` y `nrc` van sin guiones (el frontend los muestra con guiones). `ultimaCompra` es `null` si nunca se le compró; no cuenta las anuladas.
+- `nit` y `nrc` van sin guiones (el frontend los muestra con guiones). `ultimaCompra` es `null` si nunca se le compró; no cuenta las anuladas ni las notas de crédito o débito (2 dic).
 
 ### `GET /api/proveedores/{id}`
 
@@ -1380,7 +1388,7 @@ Un documento con todo lo que pide el panel y la hoja impresa: lo de la lista má
 | `ubicacion` | distrito, municipio y departamento del emisor y del receptor en palabras (el JSON solo trae los códigos CAT-012/013) |
 | `json` | el documento **como se le entrega a la clienta**: `json_dte` más `firmaElectronica` (el JWS de `dte_firmado`) y `selloRecibido`. Es lo que baja "Descargar JSON" y lo que lee la hoja impresa |
 
-### `POST /api/dtes/{id}/invalidar` (Administradora)
+### `POST /api/dtes/{id}/invalidar` (solo Recepción)
 ```json
 { "tipoAnulacion": 2, "motivo": "Cobro duplicado: la tarjeta se pasó dos veces.",
   "solicitante": { "nombre": "Carmen Aguilar", "tipoDocumento": "13", "numDocumento": "00000001-1" },

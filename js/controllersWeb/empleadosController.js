@@ -5,14 +5,17 @@
  */
 import { montarLayout, NOMBRE_ROL } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, fechaCorta, mesAnio, MESES } from '../utils/formato.js';
+import { escapar, dinero, plural, fechaCorta, mesAnio, MESES } from '../utils/formato.js';
 import { campo, entrada, mostrarErrores } from '../utils/formulario.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
-import { DIAS, validarHorario, textoDia, textoDia12, partirJornada } from '../utils/horario.js';
+import { DIAS, validarHorario, textoDia12, partirJornada } from '../utils/horario.js';
 import { listarEmpleados, obtenerEmpleado, guardarEmpleado, darDeBaja } from '../services/empleadosService.js';
 import { listarServicios, listarEspecialidades } from '../services/serviciosService.js';
 
 const sesion = montarLayout({ accion: { id: 'btn-nuevo', texto: 'Nuevo empleado', icono: 'mas' } });
+/** Crean, editan y dan de baja solo la administradora; contador y auditor consultan (la API responde 403). */
+const puedeEditar = sesion?.usuario.rol === 'ADMINISTRADOR';
+if (sesion && !puedeEditar) document.getElementById('btn-nuevo')?.remove();
 
 const $ = (id) => document.getElementById(id);
 const lista = $('lista');
@@ -36,7 +39,7 @@ const estado = {
 const panel = crearPanel({
   panel: panelEl,
   fondo: $('fondo-panel'),
-  vacio: `${icono('empleados', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Elige a alguien del equipo para ver su ficha.</p>`,
+  vacio: `${icono('empleados', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Elija a alguien del equipo para ver su ficha.</p>`,
   alCerrar: () => {
     if (estado.formularioSucio && !confirm(SIN_CAMBIOS)) return false;
     estado.formularioSucio = false;
@@ -116,7 +119,7 @@ function htmlHorario(horarios) {
   if (!horarios.length) return '<p class="text-texto-secundario">Sin horario. No aparece al agendar.</p>';
   return `<dl class="grid grid-cols-[88px_1fr] gap-x-3 gap-y-1 tabular-nums">${DIAS.map((dia, i) => {
     const delDia = horarios.filter((b) => b.diaSemana === i + 1);
-    return `<dt class="text-texto-secundario">${dia}</dt><dd>${delDia.length ? textoDia(delDia) : '<span class="text-texto-secundario">Libre</span>'}</dd>`;
+    return `<dt class="text-texto-secundario">${dia}</dt><dd>${delDia.length ? textoDia12(delDia) : '<span class="text-texto-secundario">Libre</span>'}</dd>`;
   }).join('')}</dl>`;
 }
 
@@ -170,7 +173,7 @@ async function mostrarFicha(idEmpleado, aviso = '') {
         : '<p><b class="font-semibold">Sin usuario.</b> No entra al sistema; su agenda y sus comisiones las maneja la administración.</p>'}
     </div>
     <div class="mt-auto flex flex-col gap-3 border-t border-borde-default px-6 pt-4 pb-6 max-xl:mt-6">
-      ${e.activo ? `
+      ${e.activo && puedeEditar ? `
       <div class="grid grid-cols-2 gap-3">
         <button type="button" class="btn btn-secundario" data-accion="editar">Editar</button>
         <button type="button" class="btn btn-secundario" disabled title="Disponible cuando se programe Comisiones y planilla">Ver comisiones</button>
@@ -180,7 +183,7 @@ async function mostrarFicha(idEmpleado, aviso = '') {
           ? `<a class="font-semibold underline decoration-borde-fuerte underline-offset-2" href="configuracion.html?seccion=usuarios&idEmpleado=${e.idEmpleado}">${e.usuario ? 'Cambiar usuario' : 'Crearle un usuario'}</a>`
           : '<span></span>'}
         <button type="button" data-accion="pedir-baja" class="cursor-pointer font-semibold text-estado-error underline decoration-rojo-200 underline-offset-2">Dar de baja</button>
-      </div>` : '<p class="text-13 text-texto-secundario">Dar de baja no borra: sus ventas y comisiones quedan en el historial.</p>'}
+      </div>` : e.activo ? '' : '<p class="text-13 text-texto-secundario">Dar de baja no borra: sus ventas y comisiones quedan en el historial.</p>'}
     </div>`;
   panelEl.empleado = e;
   panel.enfocarTitulo(Boolean(aviso));
@@ -299,7 +302,7 @@ function mostrarFormulario(empleado = null) {
             ${estado.especialidades.map((x) => `
               <label class="flex cursor-pointer items-center gap-2 rounded-medio border border-borde-fuerte p-3 text-sm has-checked:border-neutro-900 has-checked:bg-fondo-sutil">
                 <input type="checkbox" name="especialidades" value="${x.idEspecialidad}" class="size-4 accent-neutro-900" ${e.especialidades.includes(x.idEspecialidad) ? 'checked' : ''}>
-                <span><b class="block font-semibold">${escapar(x.nombreEspecialidad)}</b><small class="text-13 text-texto-secundario">${serviciosDe(x.idEspecialidad)} servicios</small></span>
+                <span><b class="block font-semibold">${escapar(x.nombreEspecialidad)}</b><small class="text-13 text-texto-secundario">${plural(serviciosDe(x.idEspecialidad), 'servicio', 'servicios')}</small></span>
               </label>`).join('')}
           </div>
         </fieldset>
@@ -515,7 +518,7 @@ if (sesion) {
     mostrarFicha(fila.dataset.id);
   });
 
-  $('btn-nuevo').addEventListener('click', (ev) => {
+  $('btn-nuevo')?.addEventListener('click', (ev) => {
     if (!sePuedeSalir()) return;
     estado.idSeleccionado = null;
     pintarLista();

@@ -8,7 +8,7 @@
  */
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, numero, fechaCorta, fechaLarga, fechaHora, fechaIso, mesAnio, MESES, nitConGuiones, nrcConGuion } from '../utils/formato.js';
+import { escapar, dinero, numero, plural, fechaCorta, fechaLarga, fechaHora, fechaIso, mesAnio, MESES, nitConGuiones, nrcConGuion } from '../utils/formato.js';
 import { centavos, totalesCompra, DOCUMENTOS_CON_IVA, PERCEPCION_PCT } from '../utils/calculos.js';
 import { campo, entrada, mostrarErrores, aviso } from '../utils/formulario.js';
 import { leerArchivoDte, datosDeDte, emparejar } from '../utils/dteCompra.js';
@@ -62,7 +62,7 @@ const estado = {
 const panel = crearPanel({
   panel: panelEl,
   fondo: $('fondo-panel'),
-  vacio: `${icono('compras', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Elige una compra o un proveedor para ver el detalle.</p>`,
+  vacio: `${icono('compras', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Elija una compra o un proveedor para ver el detalle.</p>`,
   alCerrar: () => {
     if (!sePuedeSalir()) return false;
     estado.seleccion = null;
@@ -100,8 +100,7 @@ const textoRenta = (r) => `${CLASIFICACION_RENTA[r.clasificacionRenta]} · ${nom
 
 /** 'CCF · …2291' */
 const documentoCorto = (tipo, numeroDoc) => `${TIPO_CORTO[tipo] ?? tipo}${numeroDoc ? ` · …${numeroDoc.slice(-4)}` : ''}`;
-const credito = (dias) => (dias ? `${dias} días` : 'Contado');
-const plural = (n, uno, varios) => `${numero(n)} ${n === 1 ? uno : varios}`;
+const credito = (dias) => (dias ? plural(dias, 'día', 'días') : 'Contado');
 
 
 function marcarSeleccionado() {
@@ -292,7 +291,7 @@ async function mostrarCompra(idCompra, aviso = '') {
     ${htmlCuentas}
     <div class="mx-6 mt-4 flex gap-2 rounded-medio border border-borde-default bg-fondo-sutil p-3 text-sm text-texto-secundario">
       ${icono('candado', 'mt-0.5 size-[18px]')}
-      <p><b class="block font-semibold text-texto-principal">Las compras no se editan</b>Si algo llegó mal, corrígelo con un ajuste en Inventario o con la nota de crédito del proveedor. Solo las cuentas contables se pueden completar después.</p>
+      <p><b class="block font-semibold text-texto-principal">Las compras no se editan</b>Si algo llegó mal, corríjalo con un ajuste en Inventario o con la nota de crédito del proveedor. Solo las cuentas contables se pueden completar después.</p>
     </div>
     <div class="h-6 shrink-0"></div>`;
   $('form-cuentas')?.addEventListener('submit', (e) => guardarCuentas(e, c.idCompra));
@@ -320,7 +319,7 @@ async function guardarCuentas(e, idCompra) {
     else s.removeAttribute('aria-invalid');
   }
   if (vacios.length) {
-    error.textContent = 'Elige la cuenta de cada gasto.';
+    error.textContent = 'Elija la cuenta de cada gasto.';
     error.classList.remove('hidden');
     return;
   }
@@ -441,7 +440,7 @@ async function mostrarProveedor(idProveedor, aviso = '') {
     <div class="mt-auto flex flex-col gap-3 border-t border-borde-default px-6 pt-4 pb-6 max-xl:mt-6">
       <div class="grid grid-cols-2 gap-3">
         <button type="button" class="btn btn-secundario" data-accion="editar-proveedor">Editar</button>
-        ${REGISTRA ? `<button type="button" class="btn btn-primario" data-accion="comprarle" ${p.activo ? '' : 'disabled title="Actívalo para registrarle compras"'}>Registrar compra</button>` : ''}
+        ${REGISTRA ? `<button type="button" class="btn btn-primario" data-accion="comprarle" ${p.activo ? '' : 'disabled title="Actívelo para registrarle compras"'}>Registrar compra</button>` : ''}
       </div>
       <div class="flex items-center justify-between gap-3 text-sm">
         <button type="button" class="cursor-pointer font-semibold underline underline-offset-2 ${p.activo ? 'text-estado-error decoration-rojo-100' : 'decoration-borde-fuerte'}" data-accion="activo">${p.activo ? 'Desactivar proveedor' : 'Activar proveedor'}</button>
@@ -807,7 +806,7 @@ function pintarLotes() {
     <h3 class="panel-titulo">Así quedan los lotes <span class="truncate pl-2 font-normal">${escapar(p.nombreProducto)}</span></h3>
     <ul class="flex flex-col gap-2">${existentes.join('')}${nuevo}</ul>
     <p class="mt-3 flex justify-between text-texto-secundario"><span>Existencia</span><b class="font-semibold text-texto-principal tabular-nums">${numero(p.existencia)} → ${listo ? numero(p.existencia + n) : '…'}</b></p>
-    ${cambio === null ? '' : `<div class="aviso aviso-aviso mt-3">${icono('advertencia')}<p><b class="block font-semibold">El costo ${cambio > 0 ? 'subió' : 'bajó'} ${dinero(Math.abs(cambio))}</b>El precio de venta sigue en ${dinero(p.precioVenta)}. Si quieres cambiarlo, edítalo en Inventario.</p></div>`}`;
+    ${cambio === null ? '' : `<div class="aviso aviso-aviso mt-3">${icono('advertencia')}<p><b class="block font-semibold">El costo ${cambio > 0 ? 'subió' : 'bajó'} ${dinero(Math.abs(cambio))}</b>El precio de venta sigue en ${dinero(p.precioVenta)}. Si quiere cambiarlo, edítelo en Inventario.</p></div>`}`;
 }
 
 function ayudaProveedor(form) {
@@ -815,7 +814,7 @@ function ayudaProveedor(form) {
   if (!p) return 'Solo salen los activos.';
   const fecha = form.elements.fechaCompra.value;
   const vence = p.diasCredito && fecha ? `: vence el ${fechaCorta(fechaIso(fecha, p.diasCredito))}` : '';
-  return `NRC ${escapar(nrcConGuion(p.nrc))} · ${p.diasCredito ? `crédito ${p.diasCredito} días${vence}` : 'de contado'}`;
+  return `NRC ${escapar(nrcConGuion(p.nrc))} · ${p.diasCredito ? `crédito ${plural(p.diasCredito, 'día', 'días')}${vence}` : 'de contado'}`;
 }
 
 const etiquetaDocumento = (tipo, impreso) => {
@@ -981,7 +980,7 @@ async function abrirRegistrar({ idProveedor = null, idProductos = [] } = {}) {
             <input type="file" id="archivo-dte" accept=".json,application/json" class="hidden" tabindex="-1" aria-label="Archivo JSON de la factura electrónica">
           </div>
           <div class="grid gap-4 sm:grid-cols-2">
-            ${campo({ nombre: 'idProveedor', columna: 'id_proveedor', etiqueta: 'Proveedor', obligatorio: true, ayuda: activos.length ? 'Solo salen los activos.' : 'Todavía no hay proveedores activos: créalo en la pestaña Proveedores.', control: `<select id="f-idProveedor" name="idProveedor" aria-describedby="ayuda-idProveedor"><option value="">Elegir…</option>${activos.map((p) => `<option value="${p.idProveedor}" ${p.idProveedor === Number(idProveedor) ? 'selected' : ''}>${escapar(p.nombreComercial)}</option>`).join('')}</select>` })}
+            ${campo({ nombre: 'idProveedor', columna: 'id_proveedor', etiqueta: 'Proveedor', obligatorio: true, ayuda: activos.length ? 'Solo salen los activos.' : 'Todavía no hay proveedores activos: créelo en la pestaña Proveedores.', control: `<select id="f-idProveedor" name="idProveedor" aria-describedby="ayuda-idProveedor"><option value="">Elegir…</option>${activos.map((p) => `<option value="${p.idProveedor}" ${p.idProveedor === Number(idProveedor) ? 'selected' : ''}>${escapar(p.nombreComercial)}</option>`).join('')}</select>` })}
             ${campo({ nombre: 'fechaCompra', columna: 'fecha_compra', etiqueta: 'Fecha de la compra', obligatorio: true, control: entrada('fechaCompra', hoy, `type="date" max="${hoy}"`) })}
             ${campo({ nombre: 'tipoDocumentoProveedor', columna: 'tipo_documento_proveedor', etiqueta: 'Documento', obligatorio: true, control: `<select id="f-tipoDocumentoProveedor" name="tipoDocumentoProveedor">${Object.entries(TIPO_DOCUMENTO).map(([v, t]) => `<option value="${v}">${t}${v === 'CCF' ? ' (CCF)' : ''}</option>`).join('')}</select>` })}
             <div data-campo="clase_documento" class="sm:self-end sm:pb-2.5">

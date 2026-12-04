@@ -143,9 +143,9 @@ async function detallePrueba(id) {
 async function crearPrueba(fechaCorte) {
   await esperar();
   const { conteos } = await iniciarPrueba();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaCorte ?? '') || fechaCorte > fechaIso()) throw error(400, 'Revisa los datos marcados.', { fechaCorte: 'La fecha de corte no puede ser futura.' });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaCorte ?? '') || fechaCorte > fechaIso()) throw error(400, 'Revise los datos marcados.', { fechaCorte: 'La fecha de corte no puede ser futura.' });
   if (conteos.some((c) => c.fechaCorte === fechaCorte)) throw error(409, 'Ya hay un inventario físico con esa fecha de corte.');
-  if (conteos.some((c) => c.estado === 'BORRADOR')) throw error(400, 'Revisa los datos marcados.', { fechaCorte: 'Ya hay un conteo abierto: ciérralo antes de empezar otro.' });
+  if (conteos.some((c) => c.estado === 'BORRADOR')) throw error(400, 'Revise los datos marcados.', { fechaCorte: 'Ya hay un conteo abierto: ciérrelo antes de empezar otro.' });
   const c = { idInventarioFisico: Math.max(...conteos.map((x) => x.idInventarioFisico)) + 1, fechaCorte, estado: 'BORRADOR', creadoEn: new Date().toISOString(), cerradoEn: null, filas: new Map() };
   conteos.push(c);
   guardarSesion();
@@ -158,7 +158,7 @@ async function guardarPrueba(id, filas) {
   if (c.estado === 'CERRADO') throw error(409, 'El inventario ya está cerrado y no se puede cambiar.');
   const validos = new Set(prueba.catalogos.productos.filter((p) => p.activo).map((p) => p.idProducto));
   if (filas.some((f) => !validos.has(f.idProducto) || !Number.isInteger(f.cantidadContada) || f.cantidadContada < 0)) {
-    throw error(400, 'Revisa los datos marcados.', { conteo: 'Hay cantidades inválidas: tienen que ser enteros desde 0.' });
+    throw error(400, 'Revise los datos marcados.', { conteo: 'Hay cantidades inválidas: tienen que ser enteros desde 0.' });
   }
   for (const f of filas) c.filas.set(f.idProducto, { cantidadContada: f.cantidadContada, nota: f.nota?.trim() || null });
   guardarSesion();

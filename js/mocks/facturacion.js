@@ -327,7 +327,7 @@ export const detalleDtePrueba = (id, usuario) => { const e = leer(); return deta
 // ---- Escrituras ----
 
 const sinHacienda = () => new ErrorPrueba(503, 'Hacienda no responde. No se cambió nada; intenta de nuevo en unos minutos.', { codigo: 'HACIENDA_SIN_RESPUESTA' });
-const cajaCerrada = () => new ErrorPrueba(409, 'Abre la caja para devolver el dinero.', { codigo: 'CAJA_CERRADA' });
+const cajaCerrada = () => new ErrorPrueba(409, 'Abra la caja para devolver el dinero.', { codigo: 'CAJA_CERRADA' });
 
 export function invalidarPrueba(id, cuerpo, usuario) {
   const e = leer();
@@ -339,7 +339,7 @@ export function invalidarPrueba(id, cuerpo, usuario) {
   const tipo = Number(cuerpo.tipoAnulacion);
   const idNuevo = Number(cuerpo.idClienteReemplazo) || null;
   const { campos } = revisarAnulacion({ ...cuerpo, idClienteReemplazo: idNuevo, clienteReemplazo: cliente(idNuevo), tipoDte: doc.tipoDte, idClienteOriginal: doc.idCliente, pagos: doc.pagos });
-  if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revisa los datos de la anulación.', { campos });
+  if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revise los datos de la anulación.', { campos });
   if (tipo === 2 && !cajaActualPrueba().caja) throw cajaCerrada();
   if (e.contingencia) throw sinHacienda();
   const ahora = new Date();
@@ -374,7 +374,7 @@ export function notaCreditoPrueba(id, cuerpo, usuario) {
   const seleccion = Object.fromEntries((cuerpo.lineas ?? []).map((l) => [l.idDetalleVenta, Number(l.cantidad)]));
   const lineas = doc.lineas.map((l) => ({ ...l, acreditada: acreditada(e, doc, l) }));
   const { campos } = revisarNotaCredito({ motivo: cuerpo.motivo, lineas, seleccion, reembolso: cuerpo.reembolso, pagos: doc.pagos });
-  if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revisa los datos de la nota de crédito.', { campos });
+  if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revise los datos de la nota de crédito.', { campos });
   if (!cajaActualPrueba().caja) throw cajaCerrada();
   if (e.contingencia) throw sinHacienda();
   const nc = nuevaNota(e, doc, seleccion, cuerpo.motivo.trim(), new Date(), tomarCorrelativoPrueba());
@@ -387,7 +387,7 @@ export function correoPrueba(id, correo) {
   const doc = buscarDoc(e, id);
   if (!['PROCESADO', 'CONTINGENCIA'].includes(doc.estado)) throw new ErrorPrueba(409, 'Este documento no se puede enviar por correo.', { codigo: 'ESTADO_INVALIDO' });
   const destino = String(correo ?? doc.receptorCorreo ?? '').trim();
-  if (!CORREO.test(destino)) throw new ErrorPrueba(400, 'Revisa el correo.', { campos: { correo: 'Escribe un correo válido, como nombre@correo.com.' } });
+  if (!CORREO.test(destino)) throw new ErrorPrueba(400, 'Revise el correo.', { campos: { correo: 'Escriba un correo válido, como nombre@correo.com.' } });
   doc.receptorCorreo = destino;
   doc.correoEnviadoEn = new Date().toISOString();
   guardar(e);
@@ -403,11 +403,11 @@ export function reenviarPrueba(id, receptor, usuario) {
     // Factura a consumidor final (menos de $25,000): nombre y documento son opcionales, pero tipo y número van juntos
     const opcional = doc.tipoDte === '01';
     const numero = String(receptor.numDocumento ?? '').trim();
-    if (!opcional && !String(receptor.nombre ?? '').trim()) campos['receptor-nombre'] = 'Escribe el nombre.';
-    if ((!opcional || numero) && !TIPO_DOCUMENTO[receptor.tipoDocumento]) campos['receptor-tipo'] = 'Elige el tipo de documento.';
-    if ((!opcional || receptor.tipoDocumento) && !numero) campos['receptor-numero'] = 'Escribe el número de documento.';
-    if (receptor.correo && !CORREO.test(receptor.correo)) campos['receptor-correo'] = 'Escribe un correo válido, como nombre@correo.com.';
-    if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revisa los datos de la clienta.', { campos });
+    if (!opcional && !String(receptor.nombre ?? '').trim()) campos['receptor-nombre'] = 'Escriba el nombre.';
+    if ((!opcional || numero) && !TIPO_DOCUMENTO[receptor.tipoDocumento]) campos['receptor-tipo'] = 'Elija el tipo de documento.';
+    if ((!opcional || receptor.tipoDocumento) && !numero) campos['receptor-numero'] = 'Escriba el número de documento.';
+    if (receptor.correo && !CORREO.test(receptor.correo)) campos['receptor-correo'] = 'Escriba un correo válido, como nombre@correo.com.';
+    if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revise los datos de la clienta.', { campos });
   }
   if (receptor) {
     Object.assign(doc.receptor, { nombre: String(receptor.nombre ?? '').trim() || null, tipoDocumento: receptor.tipoDocumento || null, numDocumento: String(receptor.numDocumento ?? '').trim() || null, correo: receptor.correo || null });

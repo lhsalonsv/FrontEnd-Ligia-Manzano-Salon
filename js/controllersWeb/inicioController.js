@@ -1,6 +1,6 @@
 /**
  * inicioController.js — Ligia Manzano Salón
- * Página de inicio. Por ahora solo saluda; el resumen del día llega después de aprobar el diseño.
+ * Página de inicio: saluda con el nombre y la fecha.
  */
 import { montarLayout } from '../utils/layout.js';
 

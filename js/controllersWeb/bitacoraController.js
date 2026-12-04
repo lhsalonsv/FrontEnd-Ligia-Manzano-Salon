@@ -65,7 +65,7 @@ const quien = (r) => (r.nombreUsuario
 const panel = crearPanel({
   panel: panelEl,
   fondo: $('fondo-panel'),
-  vacio: `${icono('bitacora', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Elige un registro para ver qué cambió.</p>`,
+  vacio: `${icono('bitacora', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Elija un registro para ver qué cambió.</p>`,
   alCerrar: () => {
     estado.idSeleccionado = null;
     marcarSeleccionado();

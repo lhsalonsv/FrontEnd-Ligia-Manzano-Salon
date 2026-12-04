@@ -269,7 +269,7 @@ function descargarExcel() {
 // --- Eventos -----------------------------------------------------------------
 
 if (sesion && !ROLES.includes(sesion.usuario.rol)) {
-  $('principal').innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">Los libros de IVA son de la administradora, la contadora y el auditor.</b>Si necesitas un dato, pídeselo a la administradora.</p></div></div>`;
+  $('principal').innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">Los libros de IVA son de la administradora, la contadora y el auditor.</b>Si necesita un dato, pídaselo a la administradora.</p></div></div>`;
 } else if (sesion) {
   const params = new URLSearchParams(location.search);
   if (/^\d{4}-\d{2}$/.test(params.get('periodo') ?? '') && params.get('periodo') <= MES_ACTUAL) estado.periodo = params.get('periodo');
@@ -281,7 +281,7 @@ if (sesion && !ROLES.includes(sesion.usuario.rol)) {
   $('descargar-csv').innerHTML = `${icono('descargar')}Archivo para Hacienda`;
   $('descargar-excel').innerHTML = `${icono('descargar')}Libro en Excel`;
   $('imprimir').innerHTML = `${icono('imprimir')}Imprimir libro`;
-  $('nota').textContent = 'Hecho según el manual de anexos del F-07 de Hacienda. Las notas de crédito restan. Antes de subir un archivo, revísalo con la contadora.';
+  $('nota').textContent = 'Hecho según el manual de anexos del F-07 de Hacienda. Las notas de crédito restan. Antes de subir un archivo, revíselo con la contadora.';
 
   $('mes-anterior').addEventListener('click', () => { estado.periodo = sumarMeses(estado.periodo, -1); cargar(); });
   $('mes-siguiente').addEventListener('click', () => { estado.periodo = sumarMeses(estado.periodo, 1); cargar(); });

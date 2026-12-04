@@ -81,7 +81,7 @@ async function iniciar() {
       guardarLocal(CLAVE_FOLIO, String(estado.folio + hojas().length)); // último folio usado + 1
     },
   });
-  if (!/^\d+$/.test(id ?? '')) { aviso('advertencia', 'aviso-aviso', 'Abre el acta desde «Inventario físico» con el botón «Imprimir acta».'); return; }
+  if (!/^\d+$/.test(id ?? '')) { aviso('advertencia', 'aviso-aviso', 'Abra el acta desde «Inventario físico» con el botón «Imprimir acta».'); return; }
   try {
     estado.conteo = await obtenerInventarioFisico(id);
     if (estado.conteo.estado !== 'CERRADO') { aviso('advertencia', 'aviso-aviso', 'El acta se imprime cuando el inventario está cerrado.'); return; }
@@ -94,7 +94,7 @@ async function iniciar() {
 
 if (sesion && !ROLES.includes(sesion.usuario.rol)) {
   $('barra').remove();
-  aviso('candado', 'aviso-info', '<b class="block font-semibold">El inventario físico es de la administradora, la contadora y el auditor.</b>Si necesitas un dato, pídeselo a la administradora.');
+  aviso('candado', 'aviso-info', '<b class="block font-semibold">El inventario físico es de la administradora, la contadora y el auditor.</b>Si necesita un dato, pídaselo a la administradora.');
 } else if (sesion) {
   iniciar();
 }

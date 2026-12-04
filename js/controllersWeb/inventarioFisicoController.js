@@ -9,7 +9,7 @@
  */
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, numero, fechaIso, fechaHora } from '../utils/formato.js';
+import { escapar, dinero, numero, plural, fechaIso, fechaHora } from '../utils/formato.js';
 import { fechaDMY } from '../utils/hojas.js';
 import { centavos } from '../utils/calculos.js';
 import { crearXlsx, descargar } from '../utils/xlsx.js';
@@ -67,7 +67,7 @@ function pintarLista(lista) {
     </form>
     ${lista.length
     ? `<div class="tarjeta overflow-hidden rounded-grande">${tabla('min-w-[420px]', `${th('Fecha de corte')}${th('Estado')}${th('Productos contados', 'text-right')}${th('Cerrado')}`, filas)}</div>`
-    : '<div class="px-4 py-10 text-center text-texto-secundario">Todavía no hay conteos. Crea el primero con «Nuevo conteo».</div>'}
+    : '<div class="px-4 py-10 text-center text-texto-secundario">Todavía no hay conteos. Cree el primero con «Nuevo conteo».</div>'}
     <p class="px-1 text-13 text-texto-secundario">Inventario físico al inicio del negocio y al cierre de cada ejercicio (art. 142 del Código Tributario). Al cerrarlo, las diferencias pasan al registro de inventarios como ajustes.</p>`;
 
   if (!puedeEditar) return;
@@ -155,7 +155,7 @@ function pintarBorrador() {
     : '';
   const cabecera = `${th('Producto')}${th('Unidad')}${th('En sistema', 'text-right')}${th('Contado', 'text-right')}${th('Diferencia', 'text-right')}${th('Nota')}`;
   $('vista').innerHTML = `${encabezado(c, botones)}
-    ${puedeEditar ? '' : aviso('aviso-info', 'candado', '<b class="block font-semibold">Estás viendo el conteo en modo lectura.</b>Solo la administradora y la contadora lo llenan y lo cierran.')}
+    ${puedeEditar ? '' : aviso('aviso-info', 'candado', '<b class="block font-semibold">Está viendo el conteo en modo lectura.</b>Solo la administradora y la contadora lo llenan y lo cierran.')}
     <div class="flex flex-wrap items-center gap-3">
       <label class="campo-caja h-9 min-h-0 w-full max-w-sm text-sm">${icono('buscar')}<span class="sr-only">Buscar producto</span><input id="buscar" type="search" placeholder="Buscar por nombre, código o marca" autocomplete="off"></label>
       <p id="avance" class="text-sm text-texto-secundario tabular-nums"></p><p id="guardado" class="text-sm text-estado-exito" role="status"></p>
@@ -166,7 +166,7 @@ function pintarBorrador() {
       ${tabla('min-w-[760px]', cabecera, productos.map(filaConteo).join(''))}</section>`).join('')}</div>
     <div id="sin-resultados" class="hidden px-4 py-10 text-center text-texto-secundario">Ningún producto coincide con la búsqueda.</div>
     <div id="panel-cierre" class="hidden"></div>
-    <p class="px-1 text-13 text-texto-secundario">«En sistema» es la existencia de hoy y se congela al cerrar. Cuenta todos los productos activos; si no hay ninguno, escribe 0.</p>`;
+    <p class="px-1 text-13 text-texto-secundario">«En sistema» es la existencia de hoy y se congela al cerrar. Cuenta todos los productos activos; si no hay ninguno, escriba 0.</p>`;
   $('categorias').querySelectorAll('tbody tr').forEach(actualizarFila);
   actualizarAvance();
 
@@ -217,7 +217,7 @@ async function pedirCierre() {
   const faltan = estado.conteo.conteo.filter((p) => estado.filas.get(p.idProducto).cantidadContada === null);
   if (faltan.length) {
     const lista = faltan.slice(0, 5).map((p) => escapar(p.nombreProducto)).join(', ');
-    mensaje(aviso('aviso-error', 'alerta', `<b class="block font-semibold">Faltan ${numero(faltan.length)} productos por contar.</b>${lista}${faltan.length > 5 ? '…' : ''}`));
+    mensaje(aviso('aviso-error', 'alerta', `<b class="block font-semibold">${faltan.length === 1 ? 'Falta 1 producto' : `Faltan ${numero(faltan.length)} productos`} por contar.</b>${lista}${faltan.length > 5 ? '…' : ''}`));
     $('buscar').value = '';
     aplicarBusqueda();
     $('categorias').querySelector(`tr[data-id="${faltan[0].idProducto}"] input`)?.focus();
@@ -334,7 +334,7 @@ async function iniciar() {
 }
 
 if (sesion && !ROLES.includes(sesion.usuario.rol)) {
-  $('principal').innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">El inventario físico es de la administradora, la contadora y el auditor.</b>Si necesitas un dato, pídeselo a la administradora.</p></div></div>`;
+  $('principal').innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">El inventario físico es de la administradora, la contadora y el auditor.</b>Si necesita un dato, pídaselo a la administradora.</p></div></div>`;
 } else if (sesion) {
   iniciar();
 }

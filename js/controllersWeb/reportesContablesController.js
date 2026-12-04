@@ -8,7 +8,7 @@
 import '../utils/estilos.js'; // sangrías y barras calculadas (la CSP bloquea style="…")
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, fechaIso, MESES } from '../utils/formato.js';
+import { escapar, dinero, plural, fechaIso, MESES } from '../utils/formato.js';
 import { aviso } from '../utils/formulario.js';
 import { centavos } from '../utils/calculos.js';
 import { crearXlsx, descargar } from '../utils/xlsx.js';
@@ -123,7 +123,7 @@ function htmlDiario(d, m) {
   const bloques = [];
   let actual = [];
   for (const fila of m.filas) { actual.push(fila); if (fila.tipo === 'total') { bloques.push(actual); actual = []; } }
-  return `<p class="text-13 text-texto-secundario">${d.partidas.length} partidas aplicadas</p>
+  return `<p class="text-13 text-texto-secundario">${plural(d.partidas.length, 'partida aplicada', 'partidas aplicadas')}</p>
     ${bloques.map((filas) => htmlTabla(m, filas, { anchos: COLUMNAS_DIARIO, pie: false, etiqueta: 'Partida' })).join('')}
     <div class="tarjeta rounded-grande p-4">${verificacion(`<b class="font-semibold">Totales:</b> cargo ${dinero(d.totalDebe)} · abono ${dinero(d.totalHaber)}`, centavos(d.totalDebe - d.totalHaber))}</div>`;
 }
@@ -246,7 +246,7 @@ async function iniciar() {
 }
 
 if (sesion && !ROLES.includes(sesion.usuario.rol)) {
-  $('principal').innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">La contabilidad es de la administradora, la contadora y el auditor.</b>Si necesitas un dato, pídeselo a la administradora.</p></div></div>`;
+  $('principal').innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">La contabilidad es de la administradora, la contadora y el auditor.</b>Si necesita un dato, pídaselo a la administradora.</p></div></div>`;
 } else if (sesion) {
   iniciar();
 }

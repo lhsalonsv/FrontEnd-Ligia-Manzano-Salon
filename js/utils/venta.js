@@ -61,8 +61,8 @@ export function revisarPagos(total, pagos, formas) {
   pagos.forEach((p, i) => {
     const forma = formas.find((f) => f.idFormaPago === Number(p.idFormaPago));
     const monto = Number(p.monto);
-    if (!(monto > 0) || centavos(monto) !== monto) errores[i] = 'Escribe un monto mayor que cero, con dos decimales como máximo.';
-    else if (forma?.pideReferencia && !String(p.referencia ?? '').trim()) errores[i] = 'Escribe la referencia del voucher o la transferencia.';
+    if (!(monto > 0) || centavos(monto) !== monto) errores[i] = 'Escriba un monto mayor que cero, con dos decimales como máximo.';
+    else if (forma?.pideReferencia && !String(p.referencia ?? '').trim()) errores[i] = 'Escriba la referencia del voucher o la transferencia.';
     else if (p.montoRecibido != null && p.montoRecibido !== '') {
       if (forma?.codFormaPagoMh !== '01') errores[i] = 'Solo el efectivo lleva monto recibido.';
       else if (Number(p.montoRecibido) < monto) errores[i] = 'El efectivo recibido no puede ser menor que el monto.';
@@ -85,18 +85,18 @@ const DATOS_CCF = [['razonSocial', 'razón social'], ['nit', 'NIT'], ['nrc', 'NR
  */
 export function revisarVenta({ tipoDte, cliente, lineas, descuento = 0, motivoDescuento = '', ivaPct = 13 }) {
   const campos = {};
-  if (!lineas.length) campos.lineas = 'Agrega al menos un servicio o producto.';
+  if (!lineas.length) campos.lineas = 'Agregue al menos un servicio o producto.';
   lineas.forEach((l, i) => {
-    if (!l.idEmpleado) campos[`empleado-${i}`] = l.idProducto ? 'Elige quién lo vendió' : 'Elige quién lo realizó';
+    if (!l.idEmpleado) campos[`empleado-${i}`] = l.idProducto ? 'Elija quién lo vendió' : 'Elija quién lo realizó';
   });
   if (tipoDte === '03') {
     // El esquema del CCF (fe-ccf-v4) exige del receptor nombre, NIT, NRC, actividad y dirección con distrito
     const faltan = DATOS_CCF.filter(([k]) => !cliente?.[k]).map(([, nombre]) => nombre);
     if (!cliente) campos.cliente = 'El crédito fiscal necesita un cliente con NIT y NRC.';
-    else if (faltan.length) campos.cliente = `Para emitir crédito fiscal le falta: ${faltan.join(', ')}. Complétalo en su ficha de Clientes.`;
+    else if (faltan.length) campos.cliente = `Para emitir crédito fiscal le falta: ${faltan.join(', ')}. Complételo en su ficha de Clientes.`;
   }
   if (descuento > 0) {
-    if (!String(motivoDescuento ?? '').trim()) campos.motivoDescuento = 'Escribe el motivo del descuento.';
+    if (!String(motivoDescuento ?? '').trim()) campos.motivoDescuento = 'Escriba el motivo del descuento.';
     if (centavos(descuento) > suma(brutos(tipoDte, lineas, ivaPct))) campos.descuento = 'El descuento no puede ser mayor que la venta.';
   }
   return { campos };

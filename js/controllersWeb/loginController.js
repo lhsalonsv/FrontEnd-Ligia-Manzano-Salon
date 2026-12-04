@@ -25,9 +25,9 @@ const cajaContrasena = inputContrasena.closest('.campo-caja');
 
 // 3. Mensajes que llegan por la URL (sesión cerrada por inactividad o expirada)
 const MOTIVOS = {
-  inactividad: { tipo: 'info', titulo: 'Se cerró la sesión', texto: 'Pasaron 30 minutos sin uso. Vuelve a entrar para continuar.' },
-  expirada: { tipo: 'info', titulo: 'La sesión expiró', texto: 'Vuelve a entrar para continuar.' },
-  'contrasena-cambiada': { tipo: 'exito', titulo: 'Contraseña cambiada', texto: 'Entra con tu contraseña nueva.' },
+  inactividad: { tipo: 'info', titulo: 'Se cerró la sesión', texto: 'Pasaron 30 minutos sin uso. Vuelva a entrar para continuar.' },
+  expirada: { tipo: 'info', titulo: 'La sesión expiró', texto: 'Vuelva a entrar para continuar.' },
+  'contrasena-cambiada': { tipo: 'exito', titulo: 'Contraseña cambiada', texto: 'Entre con su contraseña nueva.' },
 };
 
 function mostrarAviso(tipo, titulo, texto) {
@@ -78,7 +78,7 @@ form.addEventListener('submit', async (e) => {
   const nombreUsuario = inputUsuario.value.trim();
   const contrasena = inputContrasena.value;
   if (!nombreUsuario || !contrasena) {
-    mostrarAviso('error', 'Faltan datos', 'Escribe tu usuario y tu contraseña.');
+    mostrarAviso('error', 'Faltan datos', 'Escriba su usuario y su contraseña.');
     (nombreUsuario ? inputContrasena : inputUsuario).focus();
     return;
   }

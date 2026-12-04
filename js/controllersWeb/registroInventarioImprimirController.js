@@ -107,7 +107,7 @@ async function iniciar() {
 
 if (sesion && !ROLES.includes(sesion.usuario.rol)) {
   $('barra').remove();
-  aviso('candado', 'aviso-info', '<b class="block font-semibold">El registro de inventarios es de la administradora, la contadora y el auditor.</b>Si necesitas un dato, pídeselo a la administradora.');
+  aviso('candado', 'aviso-info', '<b class="block font-semibold">El registro de inventarios es de la administradora, la contadora y el auditor.</b>Si necesita un dato, pídaselo a la administradora.');
 } else if (sesion) {
   iniciar();
 }

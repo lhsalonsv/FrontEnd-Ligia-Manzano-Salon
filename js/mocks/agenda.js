@@ -110,11 +110,11 @@ function revisar(cuerpo, idCita = null) {
     duracionMin: s.inicio && s.fin ? Math.round((Date.parse(s.fin) - Date.parse(s.inicio)) / 60000) : 0,
   }));
   const fecha = (cuerpo.servicios?.[0]?.inicio ?? '').slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new ErrorPrueba(400, 'Revisa los datos de la cita.', { campos: { servicios: 'Agrega al menos un servicio.' } });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new ErrorPrueba(400, 'Revise los datos de la cita.', { campos: { servicios: 'Agregue al menos un servicio.' } });
   const { horario, estilistas, citas } = agendaPrueba(fecha);
   const datos = { cliente: cliente(cuerpo.idCliente), lineas, fecha, horario, estilistas, servicios: SERVICIOS_PRUEBA, idCita };
   const { campos } = revisarCita({ ...datos, citas: [] });
-  if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revisa los datos de la cita.', { campos });
+  if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revise los datos de la cita.', { campos });
   const choques = revisarCita({ ...datos, citas }).campos;
   if (Object.keys(choques).length) throw new ErrorPrueba(409, 'Esa estilista ya tiene una cita a esa hora.', { codigo: 'HORARIO_OCUPADO', campos: choques });
 }

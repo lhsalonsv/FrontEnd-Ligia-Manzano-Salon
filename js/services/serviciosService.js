@@ -90,7 +90,7 @@ export async function borrarEspecialidad(idEspecialidad) {
   if (usan || personas) {
     // Cuentan también los servicios inactivos: siguen apuntando a la especialidad
     const quienes = [usan && `${usan} ${usan === 1 ? 'servicio' : 'servicios'} (con los inactivos)`, personas && `${personas} ${personas === 1 ? 'empleada' : 'empleadas'}`].filter(Boolean).join(' y ');
-    throw new ApiError(409, `La usan ${quienes}: cámbiales la especialidad antes de borrarla.`, { codigo: 'ESPECIALIDAD_EN_USO' });
+    throw new ApiError(409, `La usan ${quienes}: cámbieles la especialidad antes de borrarla.`, { codigo: 'ESPECIALIDAD_EN_USO' });
   }
   especialidades.splice(especialidades.indexOf(actual), 1);
 }

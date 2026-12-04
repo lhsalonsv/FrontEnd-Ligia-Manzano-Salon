@@ -88,13 +88,13 @@ function tramo({ ventas, reembolsos }, desde, hasta) {
 /** GET /api/reportes/ventas?desde&hasta → el reporte; 400 con campos si las fechas no sirven. */
 export function reporteVentasPrueba(desde, hasta) {
   const campos = {};
-  if (!valida(desde)) campos.desde = 'Escribe una fecha válida.';
-  if (!valida(hasta)) campos.hasta = 'Escribe una fecha válida.';
+  if (!valida(desde)) campos.desde = 'Escriba una fecha válida.';
+  if (!valida(hasta)) campos.hasta = 'Escriba una fecha válida.';
   if (!campos.desde && !campos.hasta) {
     if (desde > hasta) campos.hasta = 'La fecha final no puede ser anterior a la inicial.';
     else if ((new Date(`${hasta}T00:00:00`) - new Date(`${desde}T00:00:00`)) / 864e5 > 365) campos.hasta = 'El rango máximo es de un año.';
   }
-  if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revisa las fechas.', { campos });
+  if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revise las fechas.', { campos });
 
   const datos = datosReportePrueba();
   const { cobradas, reemb, neto } = tramo(datos, desde, hasta);

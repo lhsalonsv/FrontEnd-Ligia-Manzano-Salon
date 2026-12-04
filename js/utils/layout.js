@@ -32,7 +32,8 @@ const MENU = [
     { id: 'liquidaciones', icono: 'tarjeta', texto: 'Liquidaciones de tarjeta', href: 'liquidaciones-tarjeta.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
   ],
   [
-    { id: 'empleados', texto: 'Empleados', href: 'empleados.html', listo: true },
+    // Recepción no: la API le niega la ficha (403) y le manda el sueldo en null (Katherine, 2 dic)
+    { id: 'empleados', texto: 'Empleados', href: 'empleados.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
     { id: 'comisiones', texto: 'Comisiones y planilla', href: 'comisiones.html', listo: false },
   ],
   [
@@ -42,7 +43,7 @@ const MENU = [
     { id: 'registro-inventario', texto: 'Registro de inventarios', href: 'registro-inventario.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
     { id: 'inventario-fisico', texto: 'Inventario físico', href: 'inventario-fisico.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
     { id: 'contabilidad', texto: 'Contabilidad', href: 'partidas.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
-    { id: 'bitacora', texto: 'Bitácora', href: 'bitacora.html', listo: true },
+    { id: 'bitacora', texto: 'Bitácora', href: 'bitacora.html', listo: true, roles: ['ADMINISTRADOR', 'AUDITOR'] },
     // Lo único ya decidido de los permisos: Configuración es solo de la administradora (mockup)
     { id: 'configuracion', texto: 'Configuración', href: 'configuracion.html', listo: true, roles: ['ADMINISTRADOR'] },
   ],

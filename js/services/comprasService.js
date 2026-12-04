@@ -235,7 +235,7 @@ async function asignarCuentasPrueba(idCompra, { detalle = [], codigoCuentaExenta
   const nuevas = c.lineas.map((l, i) => ({ ...l, clave: i, codigoCuenta: detalle.find((d) => d.idDetalleCompra === idDetallePrueba(c, i))?.codigoCuenta ?? l.codigoCuenta }));
   const exentas = totales(c).comprasExentas;
   const campos = revisarCuentas(nuevas, exentas, codigoCuentaExentas ?? c.codigoCuentaExentas);
-  if (Object.keys(campos).length) throw new ApiError(400, 'Elige la cuenta de cada gasto.', { campos });
+  if (Object.keys(campos).length) throw new ApiError(400, 'Elija la cuenta de cada gasto.', { campos });
   c.lineas = nuevas.map(({ clave, ...l }) => l);
   if (exentas > 0) c.codigoCuentaExentas = codigoCuentaExentas ?? c.codigoCuentaExentas;
   return fichaCompraPrueba(idCompra);

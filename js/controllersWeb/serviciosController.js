@@ -5,7 +5,7 @@
  */
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, iniciales, dinero, duracion } from '../utils/formato.js';
+import { escapar, iniciales, dinero, duracion, plural } from '../utils/formato.js';
 import { sinIva, comisionServicio } from '../utils/calculos.js';
 import { campo, entrada, mostrarErrores, htmlAgregarOpcion, activarAgregarOpcion } from '../utils/formulario.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
@@ -15,6 +15,9 @@ import {
 } from '../services/serviciosService.js';
 
 const sesion = montarLayout({ accion: { id: 'btn-nuevo', texto: 'Nuevo servicio', icono: 'mas' } });
+/** El catálogo de servicios y especialidades lo cambia solo la administradora (la API responde 403 a los demás). */
+const puedeEditar = sesion?.usuario.rol === 'ADMINISTRADOR';
+if (sesion && !puedeEditar) document.getElementById('btn-nuevo')?.remove();
 
 const $ = (id) => document.getElementById(id);
 const lista = $('lista');
@@ -36,7 +39,7 @@ const estado = {
 const panel = crearPanel({
   panel: panelEl,
   fondo: $('fondo-panel'),
-  vacio: `${icono('servicios', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Elige un servicio para ver su detalle.</p>`,
+  vacio: `${icono('servicios', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Elija un servicio para ver su detalle.</p>`,
   alCerrar: () => {
     if (estado.formularioSucio && !confirm(SIN_CAMBIOS)) return false;
     estado.formularioSucio = false;
@@ -63,7 +66,7 @@ function pintarFiltros() {
   ];
   $('filtros').innerHTML = pestañas.map(([clave, texto, n]) =>
     `<button type="button" class="filtro" data-filtro="${clave}" aria-pressed="${estado.filtro === clave}">${escapar(texto)} <span>${n}</span></button>`).join('');
-  $('resumen').textContent = `${activos.length} servicios · comisión ${estado.parametros.comisionServicioPct} % sin IVA`;
+  $('resumen').textContent = `${plural(activos.length, 'servicio', 'servicios')} · comisión ${estado.parametros.comisionServicioPct} % sin IVA`;
 }
 
 function htmlFila(s) {
@@ -170,18 +173,15 @@ async function mostrarDetalle(idServicio, aviso = '') {
           <span class="ini" aria-hidden="true">${escapar(iniciales(e.nombreCompleto))}</span>
           <span class="min-w-0 flex-1"><b class="block font-semibold">${escapar(e.nombreCompleto)}</b><small class="text-13 text-texto-secundario">${escapar(e.puesto)}</small></span>
           <span class="text-texto-secundario tabular-nums">${e.vecesEsteMes} este mes</span>
-        </li>`).join('')}</ul>` : '<p class="text-texto-secundario">Nadie tiene esta especialidad. Agrégala a alguien en Empleados.</p>'}
+        </li>`).join('')}</ul>` : '<p class="text-texto-secundario">Nadie tiene esta especialidad. Agréguela a alguien en Empleados.</p>'}
     </div>
     <div class="mt-auto flex flex-col gap-3 border-t border-borde-default px-6 pt-4 pb-6 max-xl:mt-6">
-      <div class="grid grid-cols-2 gap-3">
-        <button type="button" class="btn btn-secundario" data-accion="editar">Editar servicio</button>
-        <button type="button" class="btn btn-secundario" disabled title="Disponible cuando se programe la Agenda">Ver en la agenda</button>
-      </div>
-      <div class="flex items-center justify-between gap-3 text-sm">
+      ${puedeEditar ? '<button type="button" class="btn btn-secundario" data-accion="editar">Editar servicio</button>' : ''}
+      ${puedeEditar ? `<div class="flex items-center justify-between gap-3 text-sm">
         <button type="button" data-accion="${s.activo ? 'desactivar' : 'activar'}"
           class="cursor-pointer font-semibold underline underline-offset-2 ${s.activo ? 'text-estado-error decoration-rojo-200' : 'decoration-borde-fuerte'}">${s.activo ? 'Desactivar servicio' : 'Activar servicio'}</button>
         <span class="text-13 text-texto-secundario">${s.activo ? (s.tieneVentas ? 'No se borra: tiene ventas' : 'Deja de salir en la agenda y el POS') : 'Vuelve a salir en la agenda y el POS'}</span>
-      </div>
+      </div>` : ''}
     </div>`;
   panelEl.servicio = s;
   panel.enfocarTitulo(Boolean(aviso));
@@ -393,14 +393,14 @@ if (sesion) {
     mostrarDetalle(fila.dataset.id);
   });
 
-  $('btn-catalogos').classList.toggle('hidden', sesion?.usuario.rol === 'AUDITOR'); // el Auditor solo consulta
+  $('btn-catalogos').classList.toggle('hidden', !puedeEditar);
   $('btn-catalogos').addEventListener('click', (e) => {
     if (!sePuedeSalir()) return;
     panel.abrir(e.currentTarget);
     mostrarEspecialidades();
   });
 
-  $('btn-nuevo').addEventListener('click', (e) => {
+  $('btn-nuevo')?.addEventListener('click', (e) => {
     if (!sePuedeSalir()) return;
     estado.idSeleccionado = null;
     pintarLista();

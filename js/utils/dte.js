@@ -111,26 +111,26 @@ function errorDocumento(tipo, numero) {
 export function revisarAnulacion({ tipoAnulacion, motivo, solicitante = {}, idClienteReemplazo, clienteReemplazo, tipoDte, idClienteOriginal, reembolsos = [], pagos = [] }) {
   const campos = {};
   const tipo = Number(tipoAnulacion);
-  if (tipo !== 1 && tipo !== 2) campos.tipoAnulacion = 'Elige el motivo de la anulación.';
-  if (largo(motivo) < 5 || largo(motivo) > 200) campos.motivo = 'Escribe el motivo, de 5 a 200 letras.';
-  if (!largo(solicitante.nombre)) campos['solicitante-nombre'] = 'Escribe quién pide la anulación.';
+  if (tipo !== 1 && tipo !== 2) campos.tipoAnulacion = 'Elija el motivo de la anulación.';
+  if (largo(motivo) < 5 || largo(motivo) > 200) campos.motivo = 'Escriba el motivo, de 5 a 200 letras.';
+  if (!largo(solicitante.nombre)) campos['solicitante-nombre'] = 'Escriba quién pide la anulación.';
   else if (largo(solicitante.nombre) > 100) campos['solicitante-nombre'] = 'El nombre es muy largo (máximo 100).';
-  if (!solicitante.tipoDocumento) campos['solicitante-tipo'] = 'Elige el tipo de documento.';
-  if (!largo(solicitante.numDocumento)) campos['solicitante-numero'] = 'Escribe el número de documento.';
+  if (!solicitante.tipoDocumento) campos['solicitante-tipo'] = 'Elija el tipo de documento.';
+  if (!largo(solicitante.numDocumento)) campos['solicitante-numero'] = 'Escriba el número de documento.';
   else if (largo(solicitante.numDocumento) > 20) campos['solicitante-numero'] = 'El número es muy largo (máximo 20).';
   else if (solicitante.tipoDocumento && errorDocumento(solicitante.tipoDocumento, solicitante.numDocumento)) {
     campos['solicitante-numero'] = errorDocumento(solicitante.tipoDocumento, solicitante.numDocumento);
   }
   if (tipo === 1) {
     const nuevo = idClienteReemplazo ?? null;
-    if (nuevo === null && tipoDte !== '01') campos.cliente = 'Elige la clienta correcta.';
-    else if (nuevo === (idClienteOriginal ?? null)) campos.cliente = 'Elige una clienta distinta a la del documento.';
+    if (nuevo === null && tipoDte !== '01') campos.cliente = 'Elija la clienta correcta.';
+    else if (nuevo === (idClienteOriginal ?? null)) campos.cliente = 'Elija una clienta distinta a la del documento.';
     else if (tipoDte === '03' && !clienteReemplazo?.nrc) campos.cliente = 'El crédito fiscal necesita una clienta con NRC.';
   }
   if (tipo === 2) {
     reembolsos.forEach((r, i) => {
       const forma = pagos.find((p) => p.idFormaPago === Number(r.idFormaPago));
-      if (forma?.pideReferencia && !largo(r.referencia)) campos[`reembolso-${i}`] = 'Escribe la referencia del voucher o la transferencia.';
+      if (forma?.pideReferencia && !largo(r.referencia)) campos[`reembolso-${i}`] = 'Escriba la referencia del voucher o la transferencia.';
       else if (largo(r.referencia) > 40) campos[`reembolso-${i}`] = 'La referencia es muy larga (máximo 40).';
     });
   }
@@ -146,18 +146,18 @@ export function revisarAnulacion({ tipoAnulacion, motivo, solicitante = {}, idCl
  */
 export function revisarNotaCredito({ motivo, lineas = [], seleccion = {}, reembolso, pagos = [] }) {
   const campos = {};
-  if (largo(motivo) < 5 || largo(motivo) > 3000) campos.motivo = 'Escribe el motivo, de 5 a 3000 letras.';
+  if (largo(motivo) < 5 || largo(motivo) > 3000) campos.motivo = 'Escriba el motivo, de 5 a 3000 letras.';
   let alguna = false;
   lineas.forEach((l, i) => {
     const cantidad = Number(seleccion[l.idDetalleVenta] || 0);
     const puede = l.cantidad - (l.acreditada ?? 0);
-    if (!Number.isInteger(cantidad) || cantidad < 0 || cantidad > puede) campos[`linea-${i}`] = `Escribe de 0 a ${puede} unidades.`;
+    if (!Number.isInteger(cantidad) || cantidad < 0 || cantidad > puede) campos[`linea-${i}`] = `Escriba de 0 a ${puede} unidades.`;
     else if (cantidad > 0) alguna = true;
   });
-  if (!alguna && !Object.keys(campos).some((k) => k.startsWith('linea-'))) campos.lineas = 'Elige al menos una línea para acreditar.';
+  if (!alguna && !Object.keys(campos).some((k) => k.startsWith('linea-'))) campos.lineas = 'Elija al menos una línea para acreditar.';
   const forma = pagos.find((p) => p.idFormaPago === Number(reembolso?.idFormaPago));
-  if (!forma) campos.reembolso = 'Elige cómo se devuelve el dinero.';
-  else if (forma.pideReferencia && !largo(reembolso.referencia)) campos.reembolso = 'Escribe la referencia del voucher o la transferencia.';
+  if (!forma) campos.reembolso = 'Elija cómo se devuelve el dinero.';
+  else if (forma.pideReferencia && !largo(reembolso.referencia)) campos.reembolso = 'Escriba la referencia del voucher o la transferencia.';
   return { campos };
 }
 

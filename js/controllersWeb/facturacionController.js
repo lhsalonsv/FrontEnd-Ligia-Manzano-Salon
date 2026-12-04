@@ -46,7 +46,7 @@ const estado = {
 const INSIGNIA = { PROCESADO: 'insignia-ok', RECHAZADO: 'insignia-error', CONTINGENCIA: 'insignia-aviso', INVALIDADO: 'insignia-apagada', PENDIENTE: 'insignia-apagada' };
 const RECHAZADA = { '01': 'Factura rechazada', '03': 'Crédito fiscal rechazado', '05': 'Nota de crédito rechazada' };
 const BLOQUEO_ANULAR = {
-  TIENE_NC: 'Tiene una nota de crédito vigente: anúlala primero.',
+  TIENE_NC: 'Tiene una nota de crédito vigente: anúlela primero.',
   SIN_SELLO: 'Solo se anulan documentos con sello de Hacienda.',
   NOTA_CREDITO: 'Las notas de crédito no se anulan desde aquí.',
 };
@@ -62,7 +62,7 @@ const sinPunto = (t) => String(t ?? '').trim().replace(/\.$/, '');
 const panel = crearPanel({
   panel: panelEl,
   fondo: $('fondo-panel'),
-  vacio: `${icono('facturacion', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Toca un documento para ver su detalle.</p>`,
+  vacio: `${icono('facturacion', 'mx-auto mb-3 size-8 text-texto-deshabilitado')}<p>Toque un documento para ver su detalle.</p>`,
   alCerrar: () => {
     if (estado.sucio && !confirm(SIN_CAMBIOS)) return false;
     Object.assign(estado, { sucio: false, idDte: null, detalle: null, vista: '', pidiendoCorreo: false });
@@ -119,12 +119,12 @@ function pintar() {
 
   const franjas = rechazados.map((r) => `<div class="aviso aviso-error flex-wrap items-center">${icono('alerta')}
     <p class="min-w-0 flex-1"><b class="font-semibold">${RECHAZADA[r.tipoDte]} por Hacienda:</b> <span class="font-mono text-sm">${escapar(numeroCorto(r.numeroControl))}</span>, ${r.receptorNombre ? escapar(r.receptorNombre) : 'consumidor final'}, ${dinero(r.totalPagar)}.
-      ${escapar(sinPunto(r.descripcionMsg))}. Tienes hasta el ${escapar(fechaHora(r.corregirHasta))} para corregirla.</p>
+      ${escapar(sinPunto(r.descripcionMsg))}. Tiene hasta el ${escapar(fechaHora(r.corregirHasta))} para corregirla.</p>
     ${puedeOperar ? `<button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="corregir" data-id="${r.idDte}">Corregir y reenviar</button>` : ''}</div>`);
   if (contingencia) {
     const h = new Date(contingencia.inicio);
     franjas.push(`<div class="aviso aviso-aviso flex-wrap items-center">${icono('advertencia')}
-      <p class="min-w-0 flex-1">Desde ${h.getHours() % 12 === 1 ? 'la' : 'las'} ${hora12(`${h.getHours()}:${h.getMinutes()}`)} Hacienda no responde. Puedes seguir cobrando: los documentos se transmiten cuando vuelva la conexión.</p>
+      <p class="min-w-0 flex-1">Desde ${h.getHours() % 12 === 1 ? 'la' : 'las'} ${hora12(`${h.getHours()}:${h.getMinutes()}`)} Hacienda no responde. Puede seguir cobrando: los documentos se transmiten cuando vuelva la conexión.</p>
       <button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="contingencia">Ver detalle</button></div>`);
   }
   $('avisos').innerHTML = franjas.join('');
@@ -299,7 +299,7 @@ function pintarDetalle({ exito = '', error = '' } = {}) {
     ${exito ? htmlExito(exito) : ''}${error ? `${htmlError(error)}<div class="h-4"></div>` : ''}
     ${d.rechazo ? `<div class="aviso aviso-error mx-6 mb-4">${icono('alerta')}<div><b class="block font-semibold">Hacienda lo rechazó</b>${escapar(d.rechazo.descripcionMsg)}
       ${d.rechazo.observaciones.length ? `<ul class="mt-1 list-disc pl-5">${d.rechazo.observaciones.map((o) => `<li>${escapar(o)}</li>`).join('')}</ul>` : ''}
-      <span class="mt-1 block text-sm">Tienes hasta el ${escapar(fechaHora(d.rechazo.corregirHasta))} para corregirlo.</span></div></div>` : ''}
+      <span class="mt-1 block text-sm">Tiene hasta el ${escapar(fechaHora(d.rechazo.corregirHasta))} para corregirlo.</span></div></div>` : ''}
     <dl class="datos">
       ${copiable('N.º de control', d.numeroControl)}
       ${copiable('Código', d.codigoGeneracion)}
@@ -362,7 +362,7 @@ function htmlReembolsos(d, f) {
   return `<div class="flex flex-col gap-3"><p class="text-sm font-semibold">Se devuelve lo que pagó</p>
     ${d.pagos.map((p, i) => `<div class="rounded-medio border border-borde-default p-3"><div class="flex justify-between text-15"><span>${escapar(p.nombre)}</span><b class="tabular-nums">${dinero(p.monto)}</b></div>
       ${p.pideReferencia ? campo({ nombre: `reembolso-${i}`, columna: `reembolso-${i}`, etiqueta: 'Referencia', obligatorio: true, control: entrada(`reembolso-${i}`, f[`reembolso-${i}`], 'maxlength="40" autocomplete="off"') }) : ''}</div>`).join('')}
-    <p class="text-13 text-texto-secundario">Necesitas la caja abierta.</p></div>`;
+    <p class="text-13 text-texto-secundario">Necesita la caja abierta.</p></div>`;
 }
 
 function pintarAnular() {
@@ -375,7 +375,7 @@ function pintarAnular() {
     ${htmlCabecera(`Anular ${nombreDoc}`, `${escapar(d.receptorNombre ?? 'Consumidor final')} · <span class="font-mono">${escapar(numeroCorto(d.numeroControl))}</span> · ${dinero(d.totalPagar)}`)}
     <div id="error-general" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
     <div class="aviso aviso-aviso mx-6 mb-4">${icono('advertencia')}<div><b class="block font-semibold">No se puede deshacer</b>${tipo === 2
-    ? 'La venta queda anulada, el inventario regresa y la comisión se descuenta.' : tipo === 1 ? 'La venta sigue; solo cambia el documento.' : 'Elige el motivo para ver qué pasa.'}</div></div>
+    ? 'La venta queda anulada, el inventario regresa y la comisión se descuenta.' : tipo === 1 ? 'La venta sigue; solo cambia el documento.' : 'Elija el motivo para ver qué pasa.'}</div></div>
     <div class="flex flex-col gap-4 px-6 pb-4">
       <fieldset data-campo="tipoAnulacion"><legend class="campo-etiqueta">Motivo <span class="text-estado-error" aria-hidden="true">*</span></legend>
         <div class="flex flex-col gap-2">${radio(1, 'Error en los datos de la clienta')}${radio(2, 'Se deshizo la venta')}</div>
@@ -392,7 +392,7 @@ function pintarAnular() {
     </div>
     ${d.responsable ? pieForm(`Responsable: ${escapar(d.responsable.nombre)} · Plazo: ${escapar(fechaLarga(d.anulacion.hasta))}`,
     `<button type="submit" class="btn btn-peligro" ${estado.enviando ? 'disabled' : ''}>Anular ${nombreDoc}</button>`)
-    : `<div class="mt-auto p-6"><div class="aviso aviso-aviso">${icono('advertencia')}<p>Tu usuario no tiene un empleado vinculado, así que no puede anular documentos.</p></div></div>`}
+    : `<div class="mt-auto p-6"><div class="aviso aviso-aviso">${icono('advertencia')}<p>Su usuario no tiene un empleado vinculado, así que no puede anular documentos.</p></div></div>`}
   </form>`;
 }
 
@@ -412,7 +412,7 @@ function buscarClientes(texto) {
         ? estado.resultados.map((c) => `<li><button type="button" class="flex w-full cursor-pointer items-baseline justify-between gap-3 rounded-chico px-3 py-2 text-left text-15 hover:bg-fondo-sutil" data-accion="cliente-elegir" data-id="${c.idCliente}"><b class="truncate font-semibold">${escapar([c.nombre, c.apellido].filter(Boolean).join(' '))}</b><span class="text-sm text-texto-secundario">${escapar(c.telefono ?? '')}</span></button></li>`).join('')
         : '<li class="px-3 py-2 text-sm text-texto-secundario">No hay clientas con ese nombre o teléfono.</li>';
     } catch {
-      if (id === estado.peticionClientes && $('resultados-cliente')) $('resultados-cliente').innerHTML = '<li class="px-3 py-2 text-sm text-estado-error">No se pudo buscar. Inténtalo de nuevo.</li>';
+      if (id === estado.peticionClientes && $('resultados-cliente')) $('resultados-cliente').innerHTML = '<li class="px-3 py-2 text-sm text-estado-error">No se pudo buscar. Inténtelo de nuevo.</li>';
     }
   }, 250);
 }
@@ -438,7 +438,7 @@ async function anular(form) {
     tipoAnulacion, motivo: f.motivo.trim(), solicitante, idClienteReemplazo: f.cliente?.idCliente ?? null, clienteReemplazo: f.cliente,
     tipoDte: d.tipoDte, idClienteOriginal: d.idCliente, reembolsos, pagos: d.pagos,
   });
-  if (tipoAnulacion === 1 && !f.cliente && !f.consumidorFinal) campos.cliente = 'Elige la clienta correcta.';
+  if (tipoAnulacion === 1 && !f.cliente && !f.consumidorFinal) campos.cliente = 'Elija la clienta correcta.';
   mostrarCampos(form, campos);
   if (Object.keys(campos).length) return;
 
@@ -546,7 +546,7 @@ function pintarCorregir() {
     <div id="error-general" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
     ${r ? `<div class="aviso aviso-error mx-6 mb-4">${icono('alerta')}<div><b class="block font-semibold">${escapar(r.descripcionMsg)}</b>
       ${r.observaciones.length ? `<ul class="list-disc pl-5">${r.observaciones.map((o) => `<li>${escapar(o)}</li>`).join('')}</ul>` : ''}
-      <span class="mt-1 block text-sm">Tienes hasta el ${escapar(fechaHora(r.corregirHasta))} (24 h).</span></div></div>` : ''}
+      <span class="mt-1 block text-sm">Tiene hasta el ${escapar(fechaHora(r.corregirHasta))} (24 h).</span></div></div>` : ''}
     <div class="flex flex-col gap-4 px-6 pb-4">
       ${campo({ nombre: 'receptor-nombre', columna: 'receptor-nombre', etiqueta: 'Nombre', control: entrada('receptor-nombre', f['receptor-nombre'], 'maxlength="200" autocomplete="off"') })}
       <div class="grid grid-cols-2 gap-3">
@@ -573,7 +573,7 @@ async function reenviar(form) {
     estado.sucio = false;
     await cargar();
     await abrir(r.idDte, r.estado === 'RECHAZADO'
-      ? { error: 'Hacienda lo rechazó otra vez. Revisa las observaciones y corrígelo.' } : { exito: 'Hacienda aceptó el documento.' });
+      ? { error: 'Hacienda lo rechazó otra vez. Revise las observaciones y corríjalo.' } : { exito: 'Hacienda aceptó el documento.' });
   } catch (error) {
     errorApi(form, error);
     form.querySelector('[type="submit"]').disabled = false;
@@ -597,7 +597,7 @@ function pintarContingencia({ exito = '', error = '' } = {}) {
   const paso = (n, titulo, texto) => `<li class="flex gap-3"><span class="grid size-6 shrink-0 place-items-center rounded-full bg-neutro-900 text-xs font-semibold text-texto-sobre-oscuro">${n}</span>
     <span class="text-15"><b class="block font-semibold">${titulo}</b><span class="text-sm text-texto-secundario">${texto}</span></span></li>`;
   panelEl.innerHTML = `
-    ${htmlCabecera(c ? 'Hacienda no responde' : 'Hacienda en línea', c ? `Desde ${fh(c.inicio)} · ${escapar(TIPO_CONTINGENCIA[c.tipoContingencia])}` : `Último intento ${fh(hacienda.ultimoIntento)}`)}
+    ${htmlCabecera(c ? 'Hacienda no responde' : hacienda.enLinea ? 'Hacienda en línea' : 'Hacienda sin respuesta', c ?`Desde ${fh(c.inicio)} · ${escapar(TIPO_CONTINGENCIA[c.tipoContingencia])}` : `Último intento ${fh(hacienda.ultimoIntento)}`)}
     ${exito ? htmlExito(exito) : ''}${error ? `${htmlError(error)}<div class="h-4"></div>` : ''}
     ${c ? `<dl class="datos">
       ${c.motivo ? `<dt>Motivo</dt><dd>${escapar(c.motivo)}</dd>` : ''}
@@ -607,7 +607,9 @@ function pintarContingencia({ exito = '', error = '' } = {}) {
     <div class="separa"></div>
     <ol class="flex flex-col gap-4 px-6">${paso(1, 'Seguir cobrando', 'Los documentos se guardan y se transmiten después.')}${paso(2, 'Avisar a Hacienda', aviso24)}${paso(3, 'Transmitir el lote', aviso72)}</ol>
     ${puedeOperar ? `<div class="mt-auto p-6"><button type="button" class="${BTN} btn-primario" data-accion="reintentar" ${estado.enviando ? 'disabled' : ''}>Reintentar ahora</button></div>` : ''}`
-    : '<p class="px-6 text-15 text-texto-secundario">Todo se está transmitiendo con normalidad.</p>'}`;
+    : `<p class="px-6 text-15 text-texto-secundario">${hacienda.enLinea
+      ? 'Todo se está transmitiendo con normalidad.'
+      : 'Todavía no hay conexión con Hacienda: los documentos quedan pendientes y se transmiten cuando la haya.'}</p>`}`;
   panel.enfocarTitulo(true);
 }
 
@@ -668,7 +670,7 @@ panelEl.addEventListener('submit', (e) => {
   else if (id === 'form-corregir') reenviar(e.target);
   else if (id === 'form-correo') {
     const correo = e.target.elements.correo.value.trim();
-    if (!/^\S+@\S+\.\S+$/.test(correo)) mostrarCampos(e.target, { correo: 'Escribe un correo válido.' });
+    if (!/^\S+@\S+\.\S+$/.test(correo)) mostrarCampos(e.target, { correo: 'Escriba un correo válido.' });
     else enviarCorreo(correo);
   }
 });

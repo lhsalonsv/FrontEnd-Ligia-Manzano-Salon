@@ -33,7 +33,7 @@ test('pagos mixtos: débito con referencia + efectivo con cambio', () => {
 
 test('pago sin referencia, y pago que se pasa', () => {
   const sinRef = revisarPagos(50, [{ idFormaPago: 4, monto: 50, referencia: '' }], FORMAS_PAGO_PRUEBA);
-  assert.equal(sinRef.errores[0], 'Escribe la referencia del voucher o la transferencia.');
+  assert.equal(sinRef.errores[0], 'Escriba la referencia del voucher o la transferencia.');
   const pasa = revisarPagos(50, [{ idFormaPago: 1, monto: 60 }], FORMAS_PAGO_PRUEBA);
   assert.equal(pasa.errores[0], 'Los pagos pasan del total por $10.00.');
   assert.equal(pasa.falta, 0);
@@ -44,8 +44,8 @@ test('revisarVenta: CCF sin NRC, línea sin empleado, descuento sin motivo', () 
     tipoDte: '03', cliente: { nit: '1', nrc: null }, descuento: 5,
     lineas: [{ idServicio: 1, precioUnitario: 10, cantidad: 1 }, { idProducto: 1, idEmpleado: 2, precioUnitario: 10, cantidad: 1 }],
   });
-  assert.equal(campos.cliente, 'Para emitir crédito fiscal le falta: razón social, NRC, actividad económica, distrito, dirección. Complétalo en su ficha de Clientes.');
-  assert.equal(campos['empleado-0'], 'Elige quién lo realizó');
+  assert.equal(campos.cliente, 'Para emitir crédito fiscal le falta: razón social, NRC, actividad económica, distrito, dirección. Complételo en su ficha de Clientes.');
+  assert.equal(campos['empleado-0'], 'Elija quién lo realizó');
   assert.equal(campos['empleado-1'], undefined);
   assert.ok(campos.motivoDescuento);
 });

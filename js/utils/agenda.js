@@ -64,14 +64,14 @@ export function encadenar(lineas) {
  */
 export function revisarCita({ cliente, lineas, fecha, horario, estilistas, citas, servicios, idCita = null }) {
   const campos = {};
-  if (!cliente) campos.cliente = 'Elige a la clienta.';
-  if (!lineas.length) campos.servicios = 'Agrega al menos un servicio.';
+  if (!cliente) campos.cliente = 'Elija a la clienta.';
+  if (!lineas.length) campos.servicios = 'Agregue al menos un servicio.';
   lineas.forEach((l, i) => {
     const servicio = servicios.find((s) => s.idServicio === Number(l.idServicio));
-    if (!servicio) campos[`servicio-${i}`] = 'Elige el servicio.';
+    if (!servicio) campos[`servicio-${i}`] = 'Elija el servicio.';
     const dur = Number(l.duracionMin);
     if (!Number.isInteger(dur) || dur < 5 || dur > 600) { campos[`duracion-${i}`] = 'La duración va de 5 a 600 minutos.'; return; }
-    if (!l.hora) { campos[`inicio-${i}`] = 'Escribe la hora de inicio.'; return; }
+    if (!l.hora) { campos[`inicio-${i}`] = 'Escriba la hora de inicio.'; return; }
     const inicio = l.hora.slice(0, 5);
     const fin = aHora(minutos(inicio) + dur);
     if (!horario.abierto) campos[`inicio-${i}`] = 'El salón está cerrado ese día.';
