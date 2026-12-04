@@ -177,6 +177,8 @@ No se puede exigir DUI ni correo para facturarle a un consumidor final.
 
 **Roles (2 dic):** todos consultan; crean, editan, activan y desactivan servicios y especialidades **solo la Administradora** (403 a los demás). La pantalla esconde esos botones a los demás.
 
+**Códigos (migración 1.11, 4 dic; propuesta de Katherine con un cambio):** como en el sistema actual del salón, un servicio lleva una letra y un número (`C001`, `S104`) y un producto la **V** (`V180`). La letra sale de la especialidad (`tb_especialidades.letra`), pero **varias especialidades pueden compartirla** (Cabello, Color, Tratamientos y Maquillaje van con S) y **la serie es de la letra**: el siguiente es `fn_siguiente_codigo(letra)`, el mayor `<letra>` seguido de números entre servicios y productos + 1, con al menos 3 dígitos (`S105`; después de `S999` sigue `S1000`). La función bloquea la serie hasta el final de la transacción, así que se llama en la misma del insert. **Un código no cambia nunca** (queda en las facturas) y **no se repite entre servicios y productos** (trigger `fn_codigo_libre`). Para Hacienda, `cuerpoDocumento[].codigo` acepta `null`: un servicio sin código va con `null`, nunca `""`. Los códigos actuales se cargan con `modelo/carga_codigos_salon.sql`.
+
 ### `GET /api/servicios`
 
 Todos los servicios, activos e inactivos (el catálogo es corto; el frontend filtra y busca). Incluye los parámetros que la pantalla necesita para calcular la comisión (`tb_parametros`):
@@ -186,7 +188,7 @@ Todos los servicios, activos e inactivos (el catálogo es corto; el frontend fil
   "comisionServicioPct": 10,
   "ivaPct": 13,
   "servicios": [
-    { "idServicio": 10, "nombreServicio": "Keratina", "descripcion": "Alisado con keratina y sellado.", "idEspecialidad": 3,
+    { "idServicio": 10, "codigo": "S076", "nombreServicio": "Keratina", "descripcion": "Alisado con keratina y sellado.", "idEspecialidad": 3,
       "duracionMin": 120, "precio": 60.00, "precioDesde": false, "activo": true }
   ]
 }
@@ -210,13 +212,14 @@ El servicio, más:
 ### `POST /api/servicios` y `PUT /api/servicios/{id}`
 
 ```json
-{ "nombreServicio": "Alisado express", "idEspecialidad": 3, "descripcion": null, "duracionMin": 90, "precio": 35.00, "precioDesde": true }
+{ "codigo": null, "nombreServicio": "Alisado express", "idEspecialidad": 3, "descripcion": null, "duracionMin": 90, "precio": 35.00, "precioDesde": true }
 ```
 
 Respuesta: 201 / 200 con el servicio como en el GET por id. Cambiar el precio no toca ventas pasadas (cada línea de venta guarda su precio).
 
 | Campo | Regla |
 |---|---|
+| `codigo` | **opcional** (1.11). Si viene: hasta 25 letras, números o guiones; se guarda en mayúsculas y sin espacios (400 `campos.codigo`: "Hasta 25 letras, números o guiones"); único entre servicios y productos (409 `SERVICIO_DUPLICADO` con `campos.codigo`; el mensaje dice de quién es: "Ese código ya es de «Facial básico»." o "Ese código ya es del producto «…»."). Si viene vacío o `null`: en el `POST`, `fn_siguiente_codigo(letra de la especialidad)`; si la especialidad no tiene letra, queda `null`. En el `PUT`, **conserva el que tenía** (no se cambia); si no tenía y la especialidad ahora tiene letra, se le asigna uno |
 | `nombreServicio` | obligatorio, hasta 80; **no se repite** (sin importar mayúsculas) → 409 con `campos.nombreServicio` |
 | `idEspecialidad` | obligatorio, existe en `tb_especialidades` |
 | `descripcion` | hasta 300 |
@@ -234,7 +237,7 @@ Respuesta: 201 / 200 con el servicio como en el GET por id. Cambiar el precio no
 ### `GET /api/especialidades`
 
 ```json
-[ { "idEspecialidad": 3, "nombreEspecialidad": "Tratamientos",
+[ { "idEspecialidad": 3, "nombreEspecialidad": "Tratamientos", "letra": "S",
     "empleados": [ { "idEmpleado": 1, "nombreCompleto": "Karla Méndez", "puesto": "Estilista" } ] } ]
 ```
 
@@ -242,7 +245,9 @@ Solo empleados activos. La usan Servicios (y después Agenda y Empleados).
 
 ### `POST /api/especialidades` · `PUT` y `DELETE /api/especialidades/{id}`
 
-`{ "nombreEspecialidad": "Maquillaje" }` → 201 `{ "idEspecialidad": 5, "nombreEspecialidad": "Maquillaje", "empleados": [] }`. Se agrega desde el formulario del servicio ("+ Agregar una especialidad"), por si el salón abre otra área. Roles: los que editan servicios (Administradora). 400 `campos.nombreEspecialidad` si viene vacío o pasa de 40 caracteres; 409 `ESPECIALIDAD_DUPLICADA` si ya existe (sin importar mayúsculas ni tildes), con `campos.nombreEspecialidad`. Bitácora: `SERVICIOS` · `CREAR`.
+`{ "nombreEspecialidad": "Maquillaje", "letra": "S" }` → 201 `{ "idEspecialidad": 5, "nombreEspecialidad": "Maquillaje", "letra": "S", "empleados": [] }`. Se agrega desde el formulario del servicio ("+ Agregar una especialidad"), por si el salón abre otra área. Roles: los que editan servicios (Administradora). 400 `campos.nombreEspecialidad` si viene vacío o pasa de 40 caracteres; 409 `ESPECIALIDAD_DUPLICADA` si ya existe (sin importar mayúsculas ni tildes), con `campos.nombreEspecialidad`. Bitácora: `SERVICIOS` · `CREAR`.
+
+`letra` (1.11, también en el `PUT`): **opcional**; una letra de la A a la Z **sin la V** (es de los productos), se guarda en mayúscula; vacía o `null` = sin letra (400 `campos.letra`: "Una letra de la A a la Z, sin la V (es de los productos)"). **No es única:** varias especialidades pueden tener la misma, y comparten su serie. Cambiar o quitar la letra no toca los códigos que ya existen; solo cambia los de los servicios que se creen después.
 
 ## Empleados (`tb_empleados`, `tb_empleado_especialidad`, `tb_horarios_empleado`)
 
@@ -383,7 +388,7 @@ Todas las columnas de `tb_productos` en camelCase, más lo calculado para el det
 | Campo | Regla |
 |---|---|
 | `nombreProducto` | obligatorio, hasta 100 |
-| `codigo` | **opcional** (decisión del 2 dic: el salón no usa códigos de barra). Si viene vacío o `null`, la API pone el siguiente `P-0001`, `P-0002`… (el mayor `P-####` existente + 1, en la misma transacción). Si viene: hasta 25, letras, números y guiones; **único** (409 si se repite). En la base sigue `not null unique` porque va en `cuerpoDocumento[].codigo` del DTE: no hace falta migración |
+| `codigo` | **opcional** (decisión del 2 dic: el salón no usa códigos de barra). Si viene vacío o `null`, la API pone `fn_siguiente_codigo('V')`: `V181`, `V182`… como en el sistema actual (1.11, 4 dic; antes era `P-0001`, y los que ya lo tienen lo conservan). Si viene: hasta 25 letras, números o guiones, en mayúsculas; **único entre productos y servicios** (409 `PRODUCTO_DUPLICADO` con `campos.codigo`; el trigger dice de quién es). En la base sigue `not null unique` porque va en `cuerpoDocumento[].codigo` del DTE. **No cambia nunca** una vez vendido: el `PUT` puede corregirlo solo si el producto no tiene ventas |
 | `idMarca`, `idCategoria`, `codUnidadMedida` | obligatorios; que existan |
 | `precioVenta` | obligatorio, con IVA, ≥ 0, 2 decimales |
 | `comisionFija` | obligatoria, ≥ 0, 2 decimales, no mayor que el precio sin IVA |
@@ -1193,7 +1198,7 @@ Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobr
 1. Revisa que haya caja abierta (409 `CAJA_CERRADA` si no) y guarda la venta con `id_caja`, sus líneas y sus pagos.
 2. Productos: sale de los lotes por PEPS (`SELECT … FOR UPDATE`, `SALIDA_VENTA` en el kardex, `costo_peps` en la línea; MODELO_DATOS.md → "PEPS en el modelo"). Sin existencia: **409 `STOCK_INSUFICIENTE`** con "De <producto> solo quedan N unidades" y nada se guarda. **El inventario baja al cobrar, sin importar el estado del DTE** (`PENDIENTE`, `CONTINGENCIA` o `RECHAZADO` también): la salida es de la venta, no de Hacienda. Solo regresa al lote si la venta se anula (invalidación tipo 2) o con una nota de crédito (2 dic).
 3. Comisiones: servicio = `COMISION_SERVICIO_PCT` sobre el subtotal sin IVA de la línea; producto = `comision_fija` del producto × cantidad (`tb_comisiones`, motivo `VENTA`). **Solo si el empleado de la línea tiene `tb_empleados.recibe_comision = true`**: con `false` (la dueña) la línea se guarda con su `id_empleado`, pero sin comisión.
-4. Emite el DTE (correlativo con bloqueo, firma, transmisión; MODELO_DTE.md). Si Hacienda no responde, queda en contingencia: la venta igual se cobra. **Mientras no se transmita de verdad** (sin emisor, certificado o credenciales de Hacienda), el DTE queda `PENDIENTE` con `selloRecibido` y `fhProcesamiento` en `null`; nunca `PROCESADO` sin un sello real (2 dic).
+4. Emite el DTE (correlativo con bloqueo, firma, transmisión; MODELO_DTE.md). En `cuerpoDocumento[].codigo` va el código del producto o del servicio (1.11); un servicio sin código va con `null`, nunca `""`. Si Hacienda no responde, queda en contingencia: la venta igual se cobra. **Mientras no se transmita de verdad** (sin emisor, certificado o credenciales de Hacienda), el DTE queda `PENDIENTE` con `selloRecibido` y `fhProcesamiento` en `null`; nunca `PROCESADO` sin un sello real (2 dic).
 5. Con `idCita`: guarda `tb_ventas.id_cita` y pone la cita en `ATENDIDA`, en la misma transacción.
 6. Bitácora (los módulos de la tabla de "Bitácora", que son los que filtra la pantalla): `VENTAS` · `COBRAR`; y con la respuesta de Hacienda, `HACIENDA` · `ACEPTADO`, `RECHAZADO` o `CONTINGENCIA`.
 
