@@ -5,7 +5,8 @@
  *   GET  /api/productos?buscar=&filtro=&idCategoria=&pagina=0&tamano=50
  *        → { contenido: [resumen], totalElementos, conteos, valorTotal, comisionProducto, ivaPct }
  *   GET  /api/productos/{id}            → ficha: producto + existencia, lotes, ultimoCosto, vendidos30d, ultimosMovimientos
- *   POST /api/productos | PUT /api/productos/{id}
+ *   POST /api/productos | PUT /api/productos/{id}   codigo opcional: sin él, la serie V (V181…, 1.11); en el PUT, vacío =
+ *                                                    se queda el que tenía, y no cambia si el producto ya se vendió
  *   POST /api/productos/{id}/ajustes    { tipo: 'DANADO' | 'USO_SALON' | 'CONTEO', cantidad, motivo } → ficha
  *   GET  /api/categorias · GET /api/marcas · POST /api/marcas { nombreMarca }
  *   PUT  /api/marcas/{id} { nombreMarca } · DELETE /api/marcas/{id} → 204 · igual con /api/categorias/{id}
@@ -13,6 +14,7 @@
 import { DATOS_PRUEBA } from '../config.js';
 import { authFetch, ApiError } from '../utils/authFetch.js';
 import { existencia, valorAlCosto, ordenPeps, salidaPeps, ultimoCosto } from '../utils/peps.js';
+import { siguienteCodigo } from '../utils/codigos.js';
 import {
   PRODUCTOS_PRUEBA, CATEGORIAS_PRUEBA, MARCAS_PRUEBA, PARAMETROS_INVENTARIO_PRUEBA,
 } from '../mocks/inventario.js';
@@ -154,14 +156,16 @@ async function fichaPrueba(idProducto) {
 
 async function guardarPrueba(datos, idProducto) {
   await esperar();
-  if (!datos.codigo) { // sin código: P- y 4 dígitos, el mayor P-#### que hay + 1
-    const mayor = Math.max(0, ...productos.map((x) => Number(/^P-(\d{4})$/.exec(x.codigo ?? '')?.[1] ?? 0)));
-    datos = { ...datos, codigo: `P-${String(mayor + 1).padStart(4, '0')}` };
+  const anterior = idProducto ? buscarProducto(idProducto) : null;
+  // Sin código: en el alta, el siguiente de la serie V (después de V180 del sistema anterior); en la edición, el que tenía
+  if (!datos.codigo) datos = { ...datos, codigo: anterior?.codigo ?? siguienteCodigo('V', productos.map((x) => x.codigo)) };
+  if (anterior && datos.codigo !== anterior.codigo && anterior.movimientos.some((m) => m.tipo === 'SALIDA_VENTA')) {
+    throw new ApiError(400, 'Revise los datos marcados.', { codigo: 'DATOS_INVALIDOS', campos: { codigo: 'Ya se vendió: el código está en sus facturas y no cambia.' } });
   }
   const repetido = productos.find((x) => x.codigo === datos.codigo && x.idProducto !== Number(idProducto));
   if (repetido) {
     throw new ApiError(409, `Ese código ya es de “${repetido.nombreProducto}”.`, {
-      codigo: 'PRODUCTO_DUPLICADO', campos: { codigo: 'Ya hay un producto con este código.' }, idProductoExistente: repetido.idProducto,
+      codigo: 'PRODUCTO_DUPLICADO', campos: { codigo: 'Ya hay un servicio o producto con este código.' }, idProductoExistente: repetido.idProducto,
     });
   }
   if (idProducto) {

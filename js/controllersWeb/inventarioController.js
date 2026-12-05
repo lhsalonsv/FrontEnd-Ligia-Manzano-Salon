@@ -381,7 +381,7 @@ function mostrarFormulario(producto = null) {
       <div id="form-error" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
       <div class="flex flex-col gap-4 px-6">
         ${campo({ nombre: 'nombreProducto', columna: 'nombre_producto', etiqueta: 'Nombre', obligatorio: true, ayuda: 'Incluye el tamaño, así se distingue en el punto de venta.', control: entrada('nombreProducto', p.nombreProducto, 'maxlength="100" autocomplete="off" placeholder="Ej.: Shampoo matizador 400 ml" aria-describedby="ayuda-nombreProducto"') })}
-        ${campo({ nombre: 'codigo', columna: 'codigo', etiqueta: 'Código', ayuda: 'Si no tiene código de barras, déjelo vacío: el sistema le pone uno (P-0001, P-0002…).', control: entrada('codigo', p.codigo, 'maxlength="25" autocomplete="off" spellcheck="false" class="font-mono" aria-describedby="ayuda-codigo"') })}
+        ${campo({ nombre: 'codigo', columna: 'codigo', etiqueta: 'Código', ayuda: 'Si lo deja vacío, el sistema le pone el siguiente de la serie V (V181, V182…), como en el sistema anterior. Una vez vendido, no cambia.', control: entrada('codigo', p.codigo, 'maxlength="25" autocomplete="off" spellcheck="false" class="font-mono" aria-describedby="ayuda-codigo"') })}
         ${campo({ nombre: 'descripcion', columna: 'descripcion', etiqueta: 'Descripción', control: `<textarea id="f-descripcion" name="descripcion" maxlength="300" rows="2">${escapar(p.descripcion ?? '')}</textarea>` })}
 
         <div data-campo="id_marca">

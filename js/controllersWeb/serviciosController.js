@@ -10,6 +10,7 @@ import { sinIva, comisionServicio } from '../utils/calculos.js';
 import { campo, entrada, mostrarErrores, htmlAgregarOpcion, activarAgregarOpcion } from '../utils/formulario.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
 import { htmlCatalogo, activarCatalogo } from '../utils/catalogoEditable.js';
+import { normalizarCodigo, revisarCodigo, revisarLetra } from '../utils/codigos.js';
 import {
   listarServicios, obtenerServicio, guardarServicio, cambiarActivo, listarEspecialidades, crearEspecialidad, renombrarEspecialidad, borrarEspecialidad,
 } from '../services/serviciosService.js';
@@ -74,7 +75,7 @@ function htmlFila(s) {
   const actual = s.idServicio === estado.idSeleccionado;
   return `<button type="button" data-id="${s.idServicio}" ${actual ? 'aria-current="true"' : ''}
     class="fila-s min-h-12 w-full cursor-pointer border-b border-neutro-100 py-1.5 text-left text-15 tabular-nums hover:bg-fondo-sutil aria-[current=true]:bg-fondo-sutil aria-[current=true]:shadow-[inset_3px_0_0_var(--color-neutro-900)] ${s.activo ? '' : 'text-texto-secundario'}">
-    <span class="min-w-0"><b class="block truncate font-semibold">${escapar(s.nombreServicio)}</b>${s.activo ? '' : '<small class="text-13">Inactivo</small>'}<small class="block text-13 text-texto-secundario md:hidden">${duracion(s.duracionMin)}</small></span>
+    <span class="min-w-0"><b class="block truncate font-semibold">${s.codigo ? `<span class="mr-1.5 font-mono font-normal text-texto-secundario">${escapar(s.codigo)}</span>` : ''}${escapar(s.nombreServicio)}</b>${s.activo ? '' : '<small class="text-13">Inactivo</small>'}<small class="block text-13 text-texto-secundario md:hidden">${duracion(s.duracionMin)}</small></span>
     <span class="@max-2xl:hidden">${duracion(s.duracionMin)}</span>
     <span class="text-right">${precioTexto(s)}</span>
     <span class="text-right text-texto-secundario @max-2xl:hidden">${dinero(comision(s.precio))}</span>
@@ -88,7 +89,7 @@ function htmlFila(s) {
 function pintarLista() {
   const texto = sinAcentos(estado.buscar);
   const visibles = estado.servicios.filter((s) => {
-    if (texto && !sinAcentos(s.nombreServicio).includes(texto)) return false;
+    if (texto && !sinAcentos(`${s.nombreServicio} ${s.codigo ?? ''}`).includes(texto)) return false;
     if (estado.filtro === 'inactivos') return !s.activo;
     if (!s.activo) return false;
     return estado.filtro === 'todos' || s.idEspecialidad === Number(estado.filtro);
@@ -155,7 +156,7 @@ async function mostrarDetalle(idServicio, aviso = '') {
   const esp = especialidad(s.idEspecialidad);
   const insignia = s.activo ? '<span class="insignia insignia-ok mb-2">Activo</span>' : '<span class="insignia insignia-apagada mb-2">Inactivo</span>';
   panelEl.innerHTML = `
-    ${htmlCabecera(s.nombreServicio, `${escapar(esp?.nombreEspecialidad ?? '')}${s.descripcion ? ` · ${escapar(s.descripcion)}` : ''}`, { antes: insignia })}
+    ${htmlCabecera(s.nombreServicio, `${s.codigo ? `<span class="font-mono">${escapar(s.codigo)}</span> · ` : ''}${escapar(esp?.nombreEspecialidad ?? '')}${s.descripcion ? ` · ${escapar(s.descripcion)}` : ''}`, { antes: insignia })}
     ${aviso ? htmlExito(aviso) : ''}
     <div class="mx-6 grid grid-cols-3 divide-x divide-borde-default rounded-medio border border-borde-default text-center tabular-nums">
       <div class="p-3"><span class="block text-13 text-texto-secundario">Precio</span><b class="block text-lg font-semibold">${precioTexto(s)}</b><small class="text-13 text-texto-secundario">con IVA</small></div>
@@ -213,6 +214,9 @@ function mostrarFormulario(servicio = null) {
         ${campo({ nombre: 'nombreServicio', columna: 'nombre_servicio', etiqueta: 'Nombre', obligatorio: true, control: entrada('nombreServicio', s.nombreServicio, 'maxlength="80" autocomplete="off"') })}
         ${campo({ nombre: 'idEspecialidad', columna: 'id_especialidad', etiqueta: 'Especialidad', obligatorio: true, ayuda: 'Decide quién puede hacerlo.', control: `<select id="f-idEspecialidad" name="idEspecialidad" aria-describedby="ayuda-idEspecialidad">${opcionesEspecialidad(s.idEspecialidad)}</select>` })}
         <div class="-mt-3">${htmlAgregarOpcion('nombreEspecialidad', 'Agregar una especialidad', 'Nombre, p. ej. Maquillaje', 40)}</div>
+        ${s.codigo
+    ? campo({ nombre: 'codigo', columna: 'codigo', etiqueta: 'Código', ayuda: 'El código no cambia: ya sale en las facturas.', control: entrada('codigo', s.codigo, 'readonly class="font-mono" aria-describedby="ayuda-codigo"') })
+    : campo({ nombre: 'codigo', columna: 'codigo', etiqueta: 'Código', ayuda: 'Si lo deja vacío, se le asigna con la letra de la especialidad (p. ej. S105). Si ya tenía uno en el sistema anterior, escríbalo.', control: entrada('codigo', '', 'maxlength="25" autocomplete="off" spellcheck="false" class="font-mono uppercase" aria-describedby="ayuda-codigo"') })}
         ${campo({ nombre: 'descripcion', columna: 'descripcion', etiqueta: 'Descripción', control: `<textarea id="f-descripcion" name="descripcion" maxlength="300" rows="2" placeholder="Ej.: alisado temporal con plancha y sérum">${escapar(s.descripcion ?? '')}</textarea>` })}
 
         <fieldset data-campo="duracion_min">
@@ -297,6 +301,7 @@ function leerFormulario(form) {
   const opcion = form.elements.duracionOpcion.value;
   const errores = {};
   const datos = {
+    codigo: normalizarCodigo(v('codigo')) || null,
     nombreServicio: v('nombreServicio').replace(/\s+/g, ' '),
     idEspecialidad: Number(v('idEspecialidad')) || null,
     descripcion: v('descripcion') || null,
@@ -305,6 +310,7 @@ function leerFormulario(form) {
     precioDesde: form.elements.precioDesde.checked,
   };
 
+  if (datos.codigo && revisarCodigo(datos.codigo)) errores.codigo = revisarCodigo(datos.codigo);
   if (!datos.nombreServicio) errores.nombreServicio = 'Escriba el nombre del servicio.';
   if (!datos.idEspecialidad) errores.idEspecialidad = 'Elija la especialidad.';
   if (opcion === 'otra' && (!Number.isInteger(datos.duracionMin) || datos.duracionMin < 5 || datos.duracionMin > 600)) {
@@ -359,11 +365,15 @@ function mostrarEspecialidades() {
   panel.abrir();
   panelEl.setAttribute('aria-label', 'Especialidades');
   const seccion = {
-    id: 'nombreEspecialidad', titulo: 'Especialidades', items: estado.especialidades.map((e) => ({ id: e.idEspecialidad, nombre: e.nombreEspecialidad })),
+    id: 'nombreEspecialidad', titulo: 'Especialidades', items: estado.especialidades.map((e) => ({ id: e.idEspecialidad, nombre: e.nombreEspecialidad, extra: e.letra ?? null })),
+    extra: {
+      etiqueta: 'Letra', largo: 1, normalizar: (v) => v.toUpperCase(), revisar: revisarLetra,
+      ayuda: 'La letra de los códigos de sus servicios (S105, C048…). Varias especialidades pueden tener la misma. Cambiarla no cambia los códigos que ya existen.',
+    },
     vacio: 'Todavía no hay especialidades.', agregar: { texto: 'Agregar una especialidad', placeholder: 'Nombre, p. ej. Maquillaje', largo: 40 }, largo: 40,
     crear: crearEspecialidad, renombrar: renombrarEspecialidad, borrar: borrarEspecialidad,
   };
-  panelEl.innerHTML = `${htmlCabecera('Especialidades', 'Renombra o borra las que no uses')}${htmlCatalogo(seccion)}`;
+  panelEl.innerHTML = `${htmlCabecera('Especialidades', 'La letra de sus códigos y el nombre; borre las que no use')}${htmlCatalogo(seccion)}`;
   activarCatalogo($('cat-nombreEspecialidad'), { ...seccion, alCambiar: refrescarEspecialidades });
   panel.enfocarTitulo();
 }

@@ -4,15 +4,18 @@
  *
  *   GET   /api/servicios                 → { comisionServicioPct, ivaPct, servicios: [servicio] }  (activos e inactivos)
  *   GET   /api/servicios/{id}            → servicio + vecesEsteMes, tieneVentas, quienes
- *   POST  /api/servicios | PUT /api/servicios/{id}
+ *   POST  /api/servicios | PUT /api/servicios/{id}   codigo opcional (1.11): sin él, la serie de la letra de la especialidad;
+ *                                                    en el PUT se conserva el que tenía
  *   PATCH /api/servicios/{id}/activo     { activo }
- *   GET   /api/especialidades            → [{ idEspecialidad, nombreEspecialidad, empleados }]
- *   POST  /api/especialidades            { nombreEspecialidad } → 201 { idEspecialidad, nombreEspecialidad, empleados: [] }
- *   PUT | DELETE /api/especialidades/{id}  → 200 | 204 (409 si la usa algún servicio o empleado)
+ *   GET   /api/especialidades            → [{ idEspecialidad, nombreEspecialidad, letra, empleados }]
+ *   POST  /api/especialidades            { nombreEspecialidad } → 201 { idEspecialidad, nombreEspecialidad, letra: null, empleados: [] }
+ *   PUT   /api/especialidades/{id}       { nombreEspecialidad, letra } → 200 (sin letra la BORRA: siempre se manda)
+ *   DELETE /api/especialidades/{id}      → 204 (409 si la usa algún servicio o empleado)
  */
 import { DATOS_PRUEBA } from '../config.js';
 import { authFetch, ApiError } from '../utils/authFetch.js';
 import { SERVICIOS_PRUEBA, ESPECIALIDADES_PRUEBA, PARAMETROS_PRUEBA } from '../mocks/servicios.js';
+import { siguienteCodigo } from '../utils/codigos.js';
 
 export async function listarServicios() {
   if (DATOS_PRUEBA.servicios) {
@@ -58,16 +61,19 @@ export async function crearEspecialidad(nombreEspecialidad) {
     if (especialidades.some((e) => sinAcentos(e.nombreEspecialidad) === sinAcentos(nombreEspecialidad))) {
       throw new ApiError(409, 'Esa especialidad ya existe.', { campos: { nombreEspecialidad: 'Esa especialidad ya existe.' } });
     }
-    const nueva = { idEspecialidad: Math.max(0, ...especialidades.map((e) => e.idEspecialidad)) + 1, nombreEspecialidad, empleados: [] };
+    const nueva = { idEspecialidad: Math.max(0, ...especialidades.map((e) => e.idEspecialidad)) + 1, nombreEspecialidad, letra: null, empleados: [] };
     especialidades.push(nueva);
     return structuredClone(nueva);
   }
   return authFetch('/especialidades', { method: 'POST', cuerpo: { nombreEspecialidad } });
 }
 
-/** PUT /especialidades/{id} { nombreEspecialidad } → 200. 409 si el nombre ya existe. */
-export async function renombrarEspecialidad(idEspecialidad, nombreEspecialidad) {
-  if (!DATOS_PRUEBA.servicios) return authFetch(`/especialidades/${idEspecialidad}`, { method: 'PUT', cuerpo: { nombreEspecialidad } });
+/**
+ * PUT /especialidades/{id} { nombreEspecialidad, letra } → 200. 409 si el nombre ya existe.
+ * La letra va siempre (null = sin letra): un PUT sin ella la borra. Cambiarla no renumera los servicios que ya tienen código.
+ */
+export async function renombrarEspecialidad(idEspecialidad, nombreEspecialidad, letra = null) {
+  if (!DATOS_PRUEBA.servicios) return authFetch(`/especialidades/${idEspecialidad}`, { method: 'PUT', cuerpo: { nombreEspecialidad, letra } });
   await esperar();
   const actual = especialidades.find((e) => e.idEspecialidad === Number(idEspecialidad));
   if (!actual) throw new ApiError(404, 'No se encontró la especialidad.');
@@ -75,7 +81,10 @@ export async function renombrarEspecialidad(idEspecialidad, nombreEspecialidad) 
   if (especialidades.some((e) => e !== actual && sinAcentos(e.nombreEspecialidad) === sinAcentos(nombreEspecialidad))) {
     throw new ApiError(409, 'Esa especialidad ya existe.', { codigo: 'ESPECIALIDAD_DUPLICADA', campos: { nombreEspecialidad: 'Esa especialidad ya existe.' } });
   }
-  actual.nombreEspecialidad = nombreEspecialidad;
+  if (letra !== null && !/^[A-UW-Z]$/.test(letra)) {
+    throw new ApiError(400, 'Revise los datos marcados.', { codigo: 'DATOS_INVALIDOS', campos: { letra: 'Una letra de la A a la Z, sin la V (es de los productos).' } });
+  }
+  Object.assign(actual, { nombreEspecialidad, letra });
   return structuredClone(actual);
 }
 
@@ -124,8 +133,17 @@ async function guardarPrueba(datos, idServicio) {
   if (repetido) {
     throw new ApiError(409, 'Ya existe un servicio con ese nombre.', { campos: { nombreServicio: 'Ya existe un servicio con ese nombre.' } });
   }
-  if (idServicio) {
-    Object.assign(buscar(idServicio), datos);
+  // Código (1.11): el que ya tenía no cambia; sin código, el siguiente de la letra de su especialidad (o null)
+  const anterior = idServicio ? buscar(idServicio) : null;
+  let codigo = anterior?.codigo || datos.codigo || null;
+  if (!codigo) codigo = siguienteCodigo(especialidades.find((e) => e.idEspecialidad === datos.idEspecialidad)?.letra, servicios.map((x) => x.codigo));
+  const duplicado = codigo && servicios.find((x) => x.codigo === codigo && x !== anterior);
+  if (duplicado) {
+    throw new ApiError(409, `Ese código ya es de “${duplicado.nombreServicio}”.`, { codigo: 'SERVICIO_DUPLICADO', campos: { codigo: 'Ya hay un servicio o producto con este código.' } });
+  }
+  datos = { ...datos, codigo };
+  if (anterior) {
+    Object.assign(anterior, datos);
     return obtenerPrueba(idServicio);
   }
   const nuevo = { ...datos, idServicio: Math.max(...servicios.map((x) => x.idServicio)) + 1, activo: true, vecesEsteMes: 0, tieneVentas: false };

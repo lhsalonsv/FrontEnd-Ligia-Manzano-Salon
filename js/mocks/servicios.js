@@ -3,23 +3,24 @@
  * Precios y duraciones del mockup diseno/pantallas/servicios.html; personas ficticias.
  */
 
-/** GET /api/especialidades: cada especialidad con los empleados activos que la tienen. */
+/** GET /api/especialidades: cada especialidad con los empleados activos que la tienen y la letra de su serie (1.11;
+ * varias comparten la S, como en el sistema anterior del salón). */
 export const ESPECIALIDADES_PRUEBA = [
-  { idEspecialidad: 1, nombreEspecialidad: 'Cabello', empleados: [
+  { idEspecialidad: 1, nombreEspecialidad: 'Cabello', letra: 'S', empleados: [
     { idEmpleado: 1, nombreCompleto: 'Karla Méndez', puesto: 'Estilista' },
     { idEmpleado: 2, nombreCompleto: 'Sofía Rivas', puesto: 'Estilista' },
     { idEmpleado: 3, nombreCompleto: 'Daniela Cruz', puesto: 'Estilista' },
   ] },
-  { idEspecialidad: 2, nombreEspecialidad: 'Color', empleados: [
+  { idEspecialidad: 2, nombreEspecialidad: 'Color', letra: 'S', empleados: [
     { idEmpleado: 1, nombreCompleto: 'Karla Méndez', puesto: 'Estilista' },
     { idEmpleado: 3, nombreCompleto: 'Daniela Cruz', puesto: 'Estilista' },
   ] },
-  { idEspecialidad: 3, nombreEspecialidad: 'Tratamientos', empleados: [
+  { idEspecialidad: 3, nombreEspecialidad: 'Tratamientos', letra: 'S', empleados: [
     { idEmpleado: 1, nombreCompleto: 'Karla Méndez', puesto: 'Estilista' },
     { idEmpleado: 2, nombreCompleto: 'Sofía Rivas', puesto: 'Estilista' },
     { idEmpleado: 3, nombreCompleto: 'Daniela Cruz', puesto: 'Estilista' },
   ] },
-  { idEspecialidad: 4, nombreEspecialidad: 'Uñas', empleados: [
+  { idEspecialidad: 4, nombreEspecialidad: 'Uñas', letra: 'U', empleados: [
     { idEmpleado: 4, nombreCompleto: 'Marta Hernández', puesto: 'Manicurista' },
   ] },
 ];
@@ -27,8 +28,9 @@ export const ESPECIALIDADES_PRUEBA = [
 /** Parámetros que acompañan al catálogo (tb_parametros). */
 export const PARAMETROS_PRUEBA = { comisionServicioPct: 10, ivaPct: 13 };
 
+// Código (1.11): una letra y un número, como en el sistema anterior. Uñas usa la U; lo demás, la S.
 const s = (idServicio, nombreServicio, idEspecialidad, duracionMin, precio, extra = {}) => ({
-  idServicio, nombreServicio, descripcion: null, idEspecialidad, duracionMin, precio, precioDesde: false, activo: true,
+  idServicio, codigo: idEspecialidad === 4 ? `U${String(idServicio - 11).padStart(3, '0')}` : `S${String(idServicio).padStart(3, '0')}`, nombreServicio, descripcion: null, idEspecialidad, duracionMin, precio, precioDesde: false, activo: true,
   vecesEsteMes: (idServicio * 7) % 13, tieneVentas: true, ...extra,
 });
 

@@ -94,7 +94,7 @@ Con el token. Se permite aunque la contraseña sea temporal.
 
 ## Clientes (`tb_clientes`)
 
-**Roles (propuesta del 4 dic, falta que Katherine la confirme):** todos consultan; crean y editan la **Administradora y Recepción**, porque Recepción registra a las clientas nuevas en el mostrador. Contador y auditor solo consultan. La pantalla ya esconde "Nuevo cliente" y "Editar ficha" a los demás.
+**Roles (confirmado por Katherine el 4 dic; la API lo hacía desde el Sprint 1):** todos consultan; crean y editan la **Administradora y Recepción**, porque Recepción registra a las clientas nuevas en el mostrador. Contador y auditor solo consultan. La pantalla ya esconde "Nuevo cliente" y "Editar ficha" a los demás.
 
 ### `GET /api/clientes?buscar=&filtro=&pagina=0&tamano=50`
 
@@ -219,7 +219,7 @@ Respuesta: 201 / 200 con el servicio como en el GET por id. Cambiar el precio no
 
 | Campo | Regla |
 |---|---|
-| `codigo` | **opcional** (1.11). Si viene: hasta 25 letras, números o guiones; se guarda en mayúsculas y sin espacios (400 `campos.codigo`: "Hasta 25 letras, números o guiones"); único entre servicios y productos (409 `SERVICIO_DUPLICADO` con `campos.codigo`; el mensaje dice de quién es: "Ese código ya es de «Facial básico»." o "Ese código ya es del producto «…»."). Si viene vacío o `null`: en el `POST`, `fn_siguiente_codigo(letra de la especialidad)`; si la especialidad no tiene letra, queda `null`. En el `PUT`, **conserva el que tenía** (no se cambia); si no tenía y la especialidad ahora tiene letra, se le asigna uno |
+| `codigo` | **opcional** (1.11). Si viene: hasta 25 letras, números o guiones; se guarda en mayúsculas y sin espacios (400 `campos.codigo`: "Hasta 25 letras, números o guiones"); único entre servicios y productos (409 `SERVICIO_DUPLICADO` con `campos.codigo`; el mensaje dice de quién es: "Ese código ya es de «Facial básico»." o "Ese código ya es del producto «…»."). Si viene vacío o `null`: en el `POST`, `fn_siguiente_codigo(letra de la especialidad)`; si la especialidad no tiene letra, queda `null`. En el `PUT`, **conserva el que tenía** (no se cambia: el formulario lo muestra de solo lectura al editar); si no tenía y la especialidad ahora tiene letra, se le asigna uno. La API revisa el repetido antes de guardar, con la serie bloqueada: el trigger de la base solo saltaría con códigos cargados por fuera |
 | `nombreServicio` | obligatorio, hasta 80; **no se repite** (sin importar mayúsculas) → 409 con `campos.nombreServicio` |
 | `idEspecialidad` | obligatorio, existe en `tb_especialidades` |
 | `descripcion` | hasta 300 |
@@ -247,7 +247,7 @@ Solo empleados activos. La usan Servicios (y después Agenda y Empleados).
 
 `{ "nombreEspecialidad": "Maquillaje", "letra": "S" }` → 201 `{ "idEspecialidad": 5, "nombreEspecialidad": "Maquillaje", "letra": "S", "empleados": [] }`. Se agrega desde el formulario del servicio ("+ Agregar una especialidad"), por si el salón abre otra área. Roles: los que editan servicios (Administradora). 400 `campos.nombreEspecialidad` si viene vacío o pasa de 40 caracteres; 409 `ESPECIALIDAD_DUPLICADA` si ya existe (sin importar mayúsculas ni tildes), con `campos.nombreEspecialidad`. Bitácora: `SERVICIOS` · `CREAR`.
 
-`letra` (1.11, también en el `PUT`): **opcional**; una letra de la A a la Z **sin la V** (es de los productos), se guarda en mayúscula; vacía o `null` = sin letra (400 `campos.letra`: "Una letra de la A a la Z, sin la V (es de los productos)"). **No es única:** varias especialidades pueden tener la misma, y comparten su serie. Cambiar o quitar la letra no toca los códigos que ya existen; solo cambia los de los servicios que se creen después.
+`letra` (1.11, también en el `PUT`): **opcional**; una letra de la A a la Z **sin la V** (es de los productos), se guarda en mayúscula; vacía o `null` = sin letra (400 `campos.letra`: "Una letra de la A a la Z, sin la V (es de los productos)"). **Un `PUT` sin `letra` la borra:** al renombrar, el frontend manda también la letra actual. **No es única:** varias especialidades pueden tener la misma, y comparten su serie. Cambiar o quitar la letra no toca los códigos que ya existen; solo cambia los de los servicios que se creen después.
 
 ## Empleados (`tb_empleados`, `tb_empleado_especialidad`, `tb_horarios_empleado`)
 
@@ -320,7 +320,7 @@ Todas las columnas de `tb_empleados` en camelCase, más:
 
 ## Inventario (`tb_productos`, `tb_lotes`, `tb_movimientos_inventario`, `tb_marcas`, `tb_categorias`)
 
-**Roles (2 dic):** todos consultan; crean y editan productos, marcas y categorías **solo la Administradora** (403 a los demás). Ajustar existencia: la pantalla lo deja a todos menos al auditor (falta confirmar que la API hace lo mismo). La pantalla esconde los botones a quien no puede.
+**Roles (2 dic):** todos consultan; crean y editan productos, marcas y categorías **solo la Administradora** (403 a los demás). Ajustar existencia: Administradora, Recepción y contador; el auditor recibe 403 (Katherine, 4 dic). La pantalla esconde los botones a quien no puede.
 
 Existencia y costo no se guardan en `tb_productos`: salen de los lotes (PEPS). La API los calcula en cada respuesta.
 
@@ -388,7 +388,7 @@ Todas las columnas de `tb_productos` en camelCase, más lo calculado para el det
 | Campo | Regla |
 |---|---|
 | `nombreProducto` | obligatorio, hasta 100 |
-| `codigo` | **opcional** (decisión del 2 dic: el salón no usa códigos de barra). Si viene vacío o `null`, la API pone `fn_siguiente_codigo('V')`: `V181`, `V182`… como en el sistema actual (1.11, 4 dic; antes era `P-0001`, y los que ya lo tienen lo conservan). Si viene: hasta 25 letras, números o guiones, en mayúsculas; **único entre productos y servicios** (409 `PRODUCTO_DUPLICADO` con `campos.codigo`; el trigger dice de quién es). En la base sigue `not null unique` porque va en `cuerpoDocumento[].codigo` del DTE. **No cambia nunca** una vez vendido: el `PUT` puede corregirlo solo si el producto no tiene ventas |
+| `codigo` | **opcional** (decisión del 2 dic: el salón no usa códigos de barra). Si viene vacío o `null`, la API pone `fn_siguiente_codigo('V')`: `V181`, `V182`… como en el sistema actual (1.11, 4 dic; antes era `P-0001`, y los que ya lo tienen lo conservan). Si viene: hasta 25 letras, números o guiones, en mayúsculas; **único entre productos y servicios** (409 `PRODUCTO_DUPLICADO` con `campos.codigo`; el trigger dice de quién es). En la base sigue `not null unique` porque va en `cuerpoDocumento[].codigo` del DTE. **No cambia nunca** una vez vendido: el `PUT` puede corregirlo solo si el producto no tiene ventas (si ya se vendió, 400 `DATOS_INVALIDOS` con `campos.codigo`); vacío o `null` en el `PUT` = se queda el que tenía |
 | `idMarca`, `idCategoria`, `codUnidadMedida` | obligatorios; que existan |
 | `precioVenta` | obligatorio, con IVA, ≥ 0, 2 decimales |
 | `comisionFija` | obligatoria, ≥ 0, 2 decimales, no mayor que el precio sin IVA |

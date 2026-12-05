@@ -65,7 +65,7 @@ export async function cobrarVenta(venta) {
   }
   if (!DATOS_PRUEBA.servicios) {
     const fichas = await Promise.all(venta.detalle.filter((l) => l.idServicio).map((l) => obtenerServicio(l.idServicio)));
-    for (const s of fichas) real.renglones[`S${s.idServicio}`] = { codigo: `S${String(s.idServicio).padStart(3, '0')}`, descripcion: s.nombreServicio };
+    for (const s of fichas) real.renglones[`S${s.idServicio}`] = { codigo: s.codigo ?? null, descripcion: s.nombreServicio };
   }
   if (!DATOS_PRUEBA.clientes && venta.idCliente) real.cliente = await obtenerCliente(venta.idCliente);
   return prueba(() => cobrarPrueba(venta, real));

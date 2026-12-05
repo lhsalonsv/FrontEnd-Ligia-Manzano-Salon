@@ -190,7 +190,7 @@ function pintarGrilla() {
   const servicios = estado.pestana === 'servicios';
   const texto = sinAcentos(estado.buscar.trim());
   const items = (servicios ? estado.servicios : estado.productos)
-    .filter((x) => !texto || sinAcentos(servicios ? x.nombreServicio : `${x.nombreProducto} ${x.codigo ?? ''}`).includes(texto));
+    .filter((x) => !texto || sinAcentos(`${servicios ? x.nombreServicio : x.nombreProducto} ${x.codigo ?? ''}`).includes(texto));
   $('grilla').innerHTML = items.map((x) => {
     const id = servicios ? x.idServicio : x.idProducto;
     const n = enTicket(servicios ? 'servicio' : 'producto', id);
