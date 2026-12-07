@@ -5,7 +5,7 @@
  *   GET  /api/productos?buscar=&filtro=&idCategoria=&pagina=0&tamano=50
  *        → { contenido: [resumen], totalElementos, conteos, valorTotal, comisionProducto, ivaPct }
  *   GET  /api/productos/{id}            → ficha: producto + existencia, lotes, ultimoCosto, vendidos30d, ultimosMovimientos
- *   POST /api/productos | PUT /api/productos/{id}   codigo opcional: sin él, la serie V (V181…, 1.11); en el PUT, vacío =
+ *   POST /api/productos | PUT /api/productos/{id}   codigo opcional: sin él, la serie V (V386…, 1.11); en el PUT, vacío =
  *                                                    se queda el que tenía, y no cambia si el producto ya se vendió
  *   POST /api/productos/{id}/ajustes    { tipo: 'DANADO' | 'USO_SALON' | 'CONTEO', cantidad, motivo } → ficha
  *   GET  /api/categorias · GET /api/marcas · POST /api/marcas { nombreMarca }
@@ -157,7 +157,7 @@ async function fichaPrueba(idProducto) {
 async function guardarPrueba(datos, idProducto) {
   await esperar();
   const anterior = idProducto ? buscarProducto(idProducto) : null;
-  // Sin código: en el alta, el siguiente de la serie V (después de V180 del sistema anterior); en la edición, el que tenía
+  // Sin código: en el alta, el siguiente de la serie V (después de V385 del sistema anterior); en la edición, el que tenía
   if (!datos.codigo) datos = { ...datos, codigo: anterior?.codigo ?? siguienteCodigo('V', productos.map((x) => x.codigo)) };
   if (anterior && datos.codigo !== anterior.codigo && anterior.movimientos.some((m) => m.tipo === 'SALIDA_VENTA')) {
     throw new ApiError(400, 'Revise los datos marcados.', { codigo: 'DATOS_INVALIDOS', campos: { codigo: 'Ya se vendió: el código está en sus facturas y no cambia.' } });

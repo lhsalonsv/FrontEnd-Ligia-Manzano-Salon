@@ -1,6 +1,6 @@
 /**
  * codigos.js — Ligia Manzano Salón
- * Códigos de servicios y productos como en el sistema anterior del salón: una letra y un número (S104, C047, V180).
+ * Códigos de servicios y productos como en el sistema anterior del salón: una letra y un número (S104, C047, V385).
  * Contrato: docs/contrato-api.md → "Servicios" (párrafo Códigos). La API es la que vale; esto valida el formulario y
  * arma la serie en los datos de prueba (igual que fn_siguiente_codigo de la migración 1.11). Prueba: npm test
  */
@@ -15,7 +15,7 @@ export const revisarCodigo = (codigo) => (/^[A-Z0-9-]{1,25}$/.test(codigo) ? nul
 export const revisarLetra = (letra) => (/^[A-UW-Z]$/.test(letra) ? null : 'Una letra de la A a la Z, sin la V (es de los productos).');
 
 /** Último código de cada serie en el sistema anterior (parámetro CODIGOS_SISTEMA_ANTERIOR). */
-export const CODIGOS_SISTEMA_ANTERIOR = ['B009', 'C047', 'D006', 'M007', 'O001', 'P012', 'S104', 'U014', 'V180'];
+export const CODIGOS_SISTEMA_ANTERIOR = ['B009', 'C047', 'D006', 'M007', 'O001', 'P012', 'S104', 'U014', 'V385'];
 
 /**
  * Siguiente código de la serie `letra`: el mayor <letra> seguido de números entre `codigos` y el sistema anterior, + 1,

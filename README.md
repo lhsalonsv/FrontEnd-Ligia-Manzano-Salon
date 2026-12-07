@@ -43,7 +43,9 @@ registro-inventario-imprimir.html  Registro de control de inventarios en hojas f
 inventario-fisico.html     Inventario físico (admin, contador, auditor): conteo al 31 de diciembre (art. 142 del Código Tributario), comparativo contra el sistema y cierre con ajustes PEPS
 inventario-fisico-imprimir.html  Acta de inventario físico en hojas foliadas con firma del sujeto pasivo y del contador, se abre desde inventario-fisico.html
 partidas.html              Contabilidad → Partidas (admin, contador; auditor solo lee): lista con filtros, detalle, formulario de borrador, aplicar, anular con partida inversa y Excel (art. 139 del Código Tributario)
-partida-imprimir.html      Una partida en hoja carta con las firmas Hecho por, Revisado por y Autorizado por, se abre desde partidas.htmlreportes-contables.html      Contabilidad → Reportes (admin, contador y auditor): Resumen con gráfica de 6 meses, Libro diario, Libro mayor, Balance de comprobación, Balance General y Estado de Resultados, con Excelreportes-contables-imprimir.html  Diario y Mayor foliados con firma del contador; comprobación, Balance General y Estado de Resultados con firmas (Representante legal, Contador, Auditor), se abre desde reportes-contables.html
+partida-imprimir.html      Una partida en hoja carta con las firmas Hecho por, Revisado por y Autorizado por, se abre desde partidas.html
+reportes-contables.html      Contabilidad → Reportes (admin, contador y auditor): Resumen con gráfica de 6 meses, Libro diario, Libro mayor, Balance de comprobación, Balance General y Estado de Resultados, con Excel
+reportes-contables-imprimir.html  Diario y Mayor foliados con firma del contador; comprobación, Balance General y Estado de Resultados con firmas (Representante legal, Contador, Auditor), se abre desde reportes-contables.html
 contabilidad-parametros.html  Contabilidad → Parámetros (admin, contador; auditor solo lee): plan de cuentas en árbol con Excel, ejercicios y períodos (cerrar/reabrir), tipos de partida y configuración contable
 bitacora.html              Bitácora: registros del día por módulo, persona o texto; qué cambió; exportar a Excel
 configuracion.html         Configuración (solo Administrador): negocio y Hacienda, reglas del salón, usuarios y la matriz de roles (borrador)
@@ -60,7 +62,7 @@ js/utils/formato.js        Dinero, fechas, duraciones, iniciales y escapar texto
 js/utils/calculos.js       Precio sin IVA, comisión y totales de una compra (probado en tests/: npm test)
 js/utils/horario.js        Horario semanal de una empleada dentro del horario del salón (probado en tests/)
 js/utils/peps.js           Lotes PEPS: existencia, valor al costo y de qué lotes sale una salida (probado en tests/)
-js/utils/codigos.js        Códigos de servicios y productos (S105, V181): validar y la serie de cada letra (probado en tests/)
+js/utils/codigos.js        Códigos de servicios y productos (S105, V386): validar y la serie de cada letra (probado en tests/)
 js/utils/panel.js          Panel derecho de las pantallas de catálogo (ficha / formulario)
 js/utils/xlsx.js           Archivo de Excel (.xlsx) sin librerías, con texto y números, para exportar (probado en tests/)
 js/utils/formulario.js     Campo con etiqueta y error; mostrar errores del frontend y del backend
