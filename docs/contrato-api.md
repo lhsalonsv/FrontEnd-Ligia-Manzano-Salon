@@ -129,7 +129,7 @@ Todas las columnas de `tb_clientes` en camelCase, más lo calculado para la fich
 ```json
 {
   "idCliente": 1, "nombre": "Carmen", "apellido": "Aguilar", "telefono": "7000-0012", "correo": "carmen@ejemplo.com",
-  "diaCumple": 23, "mesCumple": 1, "alergias": "Sensible al amoníaco.", "tipoDocumento": "13", "numDocumento": "00000001-1",
+  "diaCumple": 23, "mesCumple": 1, "alergias": "Sensible al amoníaco.", "tipoDocumento": "13", "numDocumento": "00000001-8",
   "razonSocial": null, "nit": null, "nrc": null, "nombreComercial": null, "codActividad": null, "idDistrito": null, "complemento": null,
   "activo": true, "creadoEn": "2025-03-08T10:00:00-06:00",
   "ultimaVisita": "2026-12-12", "visitas12m": 14, "gastado12m": 684.00, "empleadoFrecuente": "Karla Méndez",
@@ -165,7 +165,7 @@ Validaciones (el frontend las hace y el backend las repite; error 400 con `campo
 | `telefono` | obligatorio; 8 dígitos (`7000-0000`) o de 8 a 15 con `+` si es extranjero |
 | `correo` | correo válido, en minúsculas |
 | `diaCumple`, `mesCumple` | los dos o ninguno; día válido para el mes (29 de febrero sí) |
-| `numDocumento` | DUI `00000000-0`; si viene, `tipoDocumento` = `"13"` (CAT-022) |
+| `numDocumento` | DUI `00000000-0`; si viene, `tipoDocumento` = `"13"` (CAT-022). el último dígito es **verificador**: los 8 primeros × 9, 8, 7, 6, 5, 4, 3 y 2, sumados; verificador = (10 − suma % 10) % 10 (21415455 → 126 → 4). Hacienda lo revisa (rechazo 096) aunque el esquema no lo diga, así que la API responde 400 "Ese DUI no existe: revisa el último dígito." (7 dic) con `campos.numDocumento`. Lo mismo con un `nit` de 9 dígitos (`campos.nit`) |
 | crédito fiscal | si viene uno de `razonSocial`, `nit`, `nrc`, `codActividad`, `idDistrito`, `complemento`, vienen todos (`nombreComercial` siempre opcional) |
 | `nit` | solo dígitos: 14, o 9 si es el DUI homologado |
 | `nrc` | solo dígitos, de 2 a 8 (como lo pide el DTE) |
@@ -265,7 +265,7 @@ Todos, activos y de baja (la lista es corta; el frontend filtra y busca).
   "quincena": { "inicio": "2026-12-01", "fin": "2026-12-15" },
   "horarioSalon": [ { "diaSemana": 1, "abierto": true, "horaAbre": "08:00", "horaCierra": "18:00" } ],
   "empleados": [
-    { "idEmpleado": 1, "nombreEmpleado": "Karla", "apellido": "Méndez", "puesto": "Estilista", "dui": "00000000-4",
+    { "idEmpleado": 1, "nombreEmpleado": "Karla", "apellido": "Méndez", "puesto": "Estilista", "dui": "00000004-2",
       "rol": null, "sueldoBaseMensual": 408.80, "recibeComision": true, "comisionesQuincena": 178.00,
       "activo": true, "fechaBaja": null }
   ]
@@ -293,7 +293,7 @@ Todas las columnas de `tb_empleados` en camelCase, más:
 
 ```json
 {
-  "nombreEmpleado": "Paola Andrea", "apellido": "Guzmán Flores", "dui": "00000000-7", "telefono": "7000-0063",
+  "nombreEmpleado": "Paola Andrea", "apellido": "Guzmán Flores", "dui": "00000007-6", "telefono": "7000-0063",
   "correoEmpleado": null, "fechaIngreso": "2026-12-15", "puesto": "Estilista", "sueldoBaseMensual": 408.80,
   "recibeComision": true, "afpAdministradora": "CONFIA", "nupAfp": "000000003390", "numeroIsss": "000000472",
   "especialidades": [1, 3],
@@ -306,7 +306,7 @@ Todas las columnas de `tb_empleados` en camelCase, más:
 | Campo | Regla |
 |---|---|
 | `nombreEmpleado`, `apellido` | obligatorios, hasta 80 |
-| `dui` | obligatorio, `00000000-0`, **único** → 409 con `campos.dui` |
+| `dui` | obligatorio, `00000000-0`, **único** → 409 con `campos.dui`. el último dígito es **verificador**: los 8 primeros × 9, 8, 7, 6, 5, 4, 3 y 2, sumados; verificador = (10 − suma % 10) % 10 (21415455 → 126 → 4). Hacienda lo revisa (rechazo 096) aunque el esquema no lo diga, así que la API responde 400 "Ese DUI no existe: revisa el último dígito." (7 dic) con `campos.dui` |
 | `telefono` | obligatorio, 8 dígitos (`7000-0000`) o de 8 a 15 con `+` |
 | `fechaIngreso`, `puesto` | obligatorios; puesto hasta 40 (texto libre: Estilista, Manicurista, Recepcionista, Dueña) |
 | `sueldoBaseMensual` | obligatorio, ≥ 0, 2 decimales; 0 = no está en planilla (la dueña) |
@@ -1396,14 +1396,14 @@ Un documento con todo lo que pide el panel y la hoja impresa: lo de la lista má
 ### `POST /api/dtes/{id}/invalidar` (solo Recepción)
 ```json
 { "tipoAnulacion": 2, "motivo": "Cobro duplicado: la tarjeta se pasó dos veces.",
-  "solicitante": { "nombre": "Carmen Aguilar", "tipoDocumento": "13", "numDocumento": "00000001-1" },
+  "solicitante": { "nombre": "Carmen Aguilar", "tipoDocumento": "13", "numDocumento": "00000001-8" },
   "idClienteReemplazo": null,
   "reembolsos": [ { "idFormaPago": 3, "monto": 91.00, "referencia": "Anulación voucher 004512" } ] }
 ```
 - **`tipoAnulacion` 1 o 2** (CAT-024). El 3 no se usa: si cambió el servicio, se anula con 2 y se hace una venta nueva.
 - **Tipo 1, "Error en los datos de la clienta":** `idClienteReemplazo` = la clienta correcta (`null` = consumidor final sin datos, solo en factura; en CCF tiene que tener NIT y NRC). La API **emite primero el reemplazo** (mismo tipo, misma venta y mismas líneas, otro receptor), espera su sello y después manda la invalidación con `codigoGeneracionR` = el código del reemplazo y `tb_dtes_invalidaciones.id_dte_reemplazo`. La venta sigue `COBRADA`; no se toca inventario, comisiones ni dinero. `reembolsos` va vacío. Si la invalidación falla después de emitir el reemplazo, al reintentar se usa ese mismo reemplazo (el de la última invalidación `RECHAZADO` del documento), no se emite otro.
 - **Tipo 2, "Se deshizo la venta":** `codigoGeneracionR` = `null`. Con el sello del evento, en una transacción: `tb_ventas.estado = 'ANULADA'` con `motivo_anulacion`; los productos regresan a su lote (`DEVOLUCION_*` en el kardex); comisiones negativas (`tb_comisiones`); y `tb_reembolsos` con `id_invalidacion`, **una fila por forma de pago, por el mismo monto que se pagó con ella** (el frontend los manda así), `referencia` obligatoria si la forma la pide, `id_caja` = la caja abierta (409 `CAJA_CERRADA` si no hay). El efectivo devuelto se resta del `efectivoEsperado` de esa caja.
-- **Siempre:** `motivo` de 5 a 200 caracteres (va en `motivo.motivoAnulacion`); `solicitante` completo (los 3 campos de `motivo.*Solicita` son obligatorios; en una factura sin receptor, `documento.tipoDocumento`/`numDocumento`/`nombre` del evento van `null`); `responsable` del usuario (ver arriba). Fecha del evento: en CCF y NC, **la misma fecha de generación del documento** (Manual Funcional V2.0, cap. VII).
+- **Siempre:** `motivo` de 5 a 200 caracteres (va en `motivo.motivoAnulacion`); `solicitante` completo (los 3 campos de `motivo.*Solicita` son obligatorios; en una factura sin receptor, `documento.tipoDocumento`/`numDocumento`/`nombre` del evento van `null`); si el solicitante es DUI (`13`), con su dígito verificador como en Clientes (400 `campos.solicitante-numero`); `responsable` del usuario (ver arriba). Fecha del evento: en CCF y NC, **la misma fecha de generación del documento** (Manual Funcional V2.0, cap. VII).
 - El documento pasa a `INVALIDADO` solo cuando el evento recibe su sello.
 
 **200:** el `Detalle` del documento anulado (con `invalidacion` y, en tipo 1, `invalidacion.reemplazo`).
@@ -1428,7 +1428,7 @@ Errores: 400 con `campos` (`motivo`, `solicitante-nombre`, `solicitante-tipo`, `
 
 ### `POST /api/dtes/{id}/reenviar` (Administradora y Recepción; solo `RECHAZADO`)
 ```json
-{ "receptor": { "nombre": "Ana Ramírez", "tipoDocumento": "13", "numDocumento": "00000005-5", "correo": "ana.prueba@ejemplo.com" } }
+{ "receptor": { "nombre": "Ana Ramírez", "tipoDocumento": "13", "numDocumento": "00000005-0", "correo": "ana.prueba@ejemplo.com" } }
 ```
 Corrige los datos del receptor (o `"receptor": null` si el error era de otra cosa, por ejemplo del emisor, y ya se arregló en Configuración), vuelve a firmar y transmite **con el mismo código de generación** (Normativa V2.0, regla 10: dentro de 24 h) y el mismo número de control (la Normativa no lo dice; confirmarlo en las pruebas con Hacienda). **200:** el `Detalle`; puede volver a salir `RECHAZADO` con `rechazo` nuevo. En factura, nombre y documento del receptor son opcionales (consumidor final de menos de $25,000), pero tipo y número van juntos; en CCF y NC son obligatorios. Errores: 400 `receptor-nombre`, `receptor-tipo`, `receptor-numero`, `receptor-correo`; 409 `ESTADO_INVALIDO`. Bitácora: `HACIENDA` · `REENVIAR`.
 

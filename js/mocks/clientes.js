@@ -30,7 +30,7 @@ export const CLIENTES_PRUEBA = [
   {
     ...base, idCliente: 1, nombre: 'Carmen', apellido: 'Aguilar', telefono: '7000-0012', correo: 'carmen.prueba@ejemplo.com',
     diaCumple: 23, mesCumple: 1, alergias: 'Sensible al amoníaco. Usar productos sin amoníaco.',
-    tipoDocumento: '13', numDocumento: '00000001-1', creadoEn: '2025-03-08T10:00:00-06:00',
+    tipoDocumento: '13', numDocumento: '00000001-8', creadoEn: '2025-03-08T10:00:00-06:00',
     ultimaVisita: hace(0), visitas12m: 14, gastado12m: 684, empleadoFrecuente: 'Karla Méndez',
     ultimaFormula: { fecha: hace(36), empleado: 'Karla', formula: '6.1 + 6.0 (1:1) · oxidante 20 vol · 35 min', observaciones: 'Tinte de raíz. Sin amoníaco.' },
     ultimasVisitas: [

@@ -72,7 +72,7 @@ test('calcularNotaCredito: 1 de 4 a $50', () => {
 
 const pagos = [{ idFormaPago: 1, pideReferencia: false }, { idFormaPago: 4, pideReferencia: true }];
 const buenaAnulacion = {
-  tipoAnulacion: 1, motivo: 'Datos de la clienta equivocados', solicitante: { nombre: 'Carmen Aguilar', tipoDocumento: '13', numDocumento: '00000001-1' },
+  tipoAnulacion: 1, motivo: 'Datos de la clienta equivocados', solicitante: { nombre: 'Carmen Aguilar', tipoDocumento: '13', numDocumento: '00000001-8' },
   idClienteReemplazo: 2, clienteReemplazo: { nrc: null }, tipoDte: '01', idClienteOriginal: 1, reembolsos: [], pagos,
 };
 
@@ -81,6 +81,9 @@ test('revisarAnulacion', () => {
   const mala = revisarAnulacion({ ...buenaAnulacion, tipoAnulacion: null, motivo: 'no', solicitante: { nombre: '', tipoDocumento: '13', numDocumento: '123' } }).campos;
   assert.deepEqual(Object.keys(mala).sort(), ['motivo', 'solicitante-nombre', 'solicitante-numero', 'tipoAnulacion']);
   assert.ok(revisarAnulacion({ ...buenaAnulacion, motivo: 'x'.repeat(201) }).campos.motivo);
+  // DUI con el dígito verificador equivocado (Hacienda lo rechaza con 096)
+  const duiMalo = { ...buenaAnulacion, solicitante: { ...buenaAnulacion.solicitante, numDocumento: '00000001-1' } };
+  assert.match(revisarAnulacion(duiMalo).campos['solicitante-numero'], /no existe/);
   // NIT con o sin guiones
   const nit = (n) => revisarAnulacion({ ...buenaAnulacion, solicitante: { ...buenaAnulacion.solicitante, tipoDocumento: '36', numDocumento: n } }).campos;
   assert.deepEqual(nit('0614-010101-101-1'), {});
@@ -159,7 +162,7 @@ test('mock: detalle con json completo', () => {
 
 test('mock: anular exige caja abierta si devuelve dinero, nota de crédito y reemplazo', () => {
   const factura = hoy().documentos.find((x) => x.tipoDte === '01' && x.estado === 'PROCESADO');
-  const cuerpo = { tipoAnulacion: 2, motivo: 'La clienta se arrepintió', solicitante: { nombre: 'Ana', tipoDocumento: '13', numDocumento: '00000001-1' }, reembolsos: [] };
+  const cuerpo = { tipoAnulacion: 2, motivo: 'La clienta se arrepintió', solicitante: { nombre: 'Ana', tipoDocumento: '13', numDocumento: '00000001-8' }, reembolsos: [] };
   assert.throws(() => invalidarPrueba(factura.idDte, { ...cuerpo, motivo: '' }, usuario), (e) => e.estado === 400 && !!e.detalle.campos.motivo);
   assert.throws(() => invalidarPrueba(factura.idDte, cuerpo, usuario), (e) => e.estado === 409 && e.detalle.codigo === 'CAJA_CERRADA');
   abrirCajaPrueba({ fondoInicial: 50 }, 'Ligia');

@@ -8,7 +8,7 @@
  */
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, numero, plural, fechaCorta, fechaLarga, fechaHora, fechaIso, mesAnio, MESES, nitConGuiones, nrcConGuion } from '../utils/formato.js';
+import { escapar, dinero, numero, plural, fechaCorta, fechaLarga, fechaHora, fechaIso, mesAnio, MESES, nitConGuiones, nrcConGuion, duiValido, DUI_INVALIDO } from '../utils/formato.js';
 import { centavos, totalesCompra, DOCUMENTOS_CON_IVA, PERCEPCION_PCT } from '../utils/calculos.js';
 import { campo, entrada, mostrarErrores, aviso } from '../utils/formulario.js';
 import { leerArchivoDte, datosDeDte, emparejar } from '../utils/dteCompra.js';
@@ -540,6 +540,7 @@ function leerProveedor(form) {
   if (!datos.razonSocial) errores.razonSocial = 'Escriba la razón social (está en su crédito fiscal).';
   if (!datos.nit) errores.nit = 'Escriba el NIT.';
   else if (![9, 14].includes(datos.nit.length)) errores.nit = 'El NIT tiene 14 dígitos (o 9 si es un DUI).';
+  else if (datos.nit.length === 9 && !duiValido(datos.nit)) errores.nit = DUI_INVALIDO;
   if (!datos.nrc) errores.nrc = 'Escriba el NRC.';
   else if (datos.nrc.length < 2 || datos.nrc.length > 8) errores.nrc = 'El NRC tiene de 2 a 8 dígitos.';
   if (!datos.nacionalidad) errores.nacionalidad = 'Escriba el país del proveedor (El Salvador si es local).';

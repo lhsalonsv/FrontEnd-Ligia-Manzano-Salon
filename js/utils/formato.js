@@ -76,6 +76,19 @@ export function duracion(minutos) {
   return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
 }
 
+/**
+ * ¿El DUI existe? Sus 9 dígitos (con o sin guion): el último es verificador. Los 8 primeros se multiplican por
+ * 9, 8, 7, 6, 5, 4, 3 y 2 y se suman; el verificador es (10 − suma % 10) % 10. 21415455 → 126 → 4.
+ * Hacienda lo revisa (rechazo 096) aunque el esquema JSON no lo diga; la API también (Katherine, 7 dic).
+ */
+export function duiValido(dui) {
+  const d = String(dui ?? '').replace(/\D/g, '');
+  if (d.length !== 9) return false;
+  const suma = [...d.slice(0, 8)].reduce((s, c, i) => s + Number(c) * (9 - i), 0);
+  return (10 - (suma % 10)) % 10 === Number(d[8]);
+}
+export const DUI_INVALIDO = 'Ese DUI no existe: revise el último dígito.';
+
 /** NIT de 14 dígitos → 0614-120318-102-5; de 9 (DUI) → 01234567-8. Se guardan sin guiones. */
 export function nitConGuiones(nit) {
   const d = String(nit ?? '').replace(/\D/g, '');

@@ -5,7 +5,7 @@
  */
 import { montarLayout, NOMBRE_ROL } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, plural, fechaCorta, mesAnio, MESES } from '../utils/formato.js';
+import { escapar, dinero, plural, fechaCorta, mesAnio, MESES, duiValido, DUI_INVALIDO } from '../utils/formato.js';
 import { campo, entrada, mostrarErrores } from '../utils/formulario.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
 import { DIAS, validarHorario, textoDia12, partirJornada } from '../utils/horario.js';
@@ -435,6 +435,7 @@ function leerFormulario(form) {
   const dui = datos.dui.replace(/\D/g, '');
   if (!dui) errores.dui = 'Escriba el DUI.';
   else if (dui.length !== 9) errores.dui = 'El DUI tiene 9 dígitos: 00000000-0.';
+  else if (!duiValido(dui)) errores.dui = DUI_INVALIDO;
   else datos.dui = `${dui.slice(0, 8)}-${dui.slice(8)}`;
   const tel = datos.telefono.replace(/\D/g, '');
   if (!datos.telefono) errores.telefono = 'Escriba el teléfono.';

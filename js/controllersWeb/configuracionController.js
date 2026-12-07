@@ -8,7 +8,7 @@
  */
 import { montarLayout, NOMBRE_ROL } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, fechaCorta, fechaHora, iniciales, nitConGuiones, nrcConGuion } from '../utils/formato.js';
+import { escapar, dinero, fechaCorta, fechaHora, iniciales, nitConGuiones, nrcConGuion, duiValido, DUI_INVALIDO } from '../utils/formato.js';
 import { DIAS } from '../utils/horario.js';
 import { centavos } from '../utils/calculos.js';
 import { campo, entrada, mostrarErrores, htmlBuscable } from '../utils/formulario.js';
@@ -186,6 +186,7 @@ function leerNegocio(form) {
   const errores = {};
   if (!datos.nombre) errores.nombre = 'Escriba el nombre que tiene el NIT.';
   if (![9, 14].includes(datos.nit.length)) errores.nit = 'El NIT tiene 14 dígitos (o 9 si es un DUI).';
+  else if (datos.nit.length === 9 && !duiValido(datos.nit)) errores.nit = DUI_INVALIDO;
   if (datos.nrc.length < 2 || datos.nrc.length > 8) errores.nrc = 'El NRC tiene de 2 a 8 dígitos.';
   if (!datos.codActividad) errores.codActividad = 'Elija la actividad de la lista.';
   if (!datos.telefono) errores.telefono = 'Escriba el teléfono.';

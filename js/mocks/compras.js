@@ -40,7 +40,7 @@ export const PROVEEDORES_PRUEBA = [
   {
     // Persona natural: su NIT es el DUI (9 dígitos), así sale en la columna DUI del anexo de compras
     idProveedor: 7, nombreComercial: 'Mantenimiento Ejemplo', razonSocial: 'Persona Natural de Ejemplo',
-    nit: '000000071', nrc: '0000071', nacionalidad: 'El Salvador', contactoNombre: null, telefono: '7000-0037', correo: null,
+    nit: '000000076', nrc: '0000071', nacionalidad: 'El Salvador', contactoNombre: null, telefono: '7000-0037', correo: null,
     direccion: null, diasCredito: 0, notas: 'Revise secadores y planchas cada mes.', activo: true,
   },
   {

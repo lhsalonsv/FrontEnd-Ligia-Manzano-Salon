@@ -6,7 +6,7 @@
  */
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, iniciales, dinero, numero, fechaCorta, fechaCita, mesAnio, MESES } from '../utils/formato.js';
+import { escapar, iniciales, dinero, numero, fechaCorta, fechaCita, mesAnio, MESES, duiValido, DUI_INVALIDO } from '../utils/formato.js';
 import { listarClientes, obtenerCliente, guardarCliente } from '../services/clientesService.js';
 import { listarActividades, listarDistritos } from '../services/catalogosService.js';
 import { campo, entrada, mostrarErrores, htmlBuscable } from '../utils/formulario.js';
@@ -316,6 +316,7 @@ function leerFormulario(form, actividades) {
   if (datos.numDocumento) {
     const dui = datos.numDocumento.replace(/\D/g, '');
     if (dui.length !== 9) errores.numDocumento = 'El DUI tiene 9 dígitos: 00000000-0.';
+    else if (!duiValido(dui)) errores.numDocumento = DUI_INVALIDO;
     else datos.numDocumento = `${dui.slice(0, 8)}-${dui.slice(8)}`;
   }
   datos.tipoDocumento = datos.numDocumento ? '13' : null; // CAT-022: 13 = DUI
@@ -326,6 +327,7 @@ function leerFormulario(form, actividades) {
     if (!datos.razonSocial) errores.razonSocial = 'Escriba la razón social.';
     if (!datos.nit) errores.nit = 'Escriba el NIT.';
     else if (![9, 14].includes(datos.nit.length)) errores.nit = 'El NIT tiene 14 dígitos (o 9 si es el DUI).';
+    else if (datos.nit.length === 9 && !duiValido(datos.nit)) errores.nit = DUI_INVALIDO;
     if (!datos.nrc) errores.nrc = 'Escriba el NRC.';
     else if (datos.nrc.length < 2 || datos.nrc.length > 8) errores.nrc = 'Revise el NRC: de 2 a 8 dígitos.';
     if (!datos.codActividad) errores.codActividad = 'Elija la actividad económica.';

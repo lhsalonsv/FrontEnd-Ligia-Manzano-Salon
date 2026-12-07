@@ -4,6 +4,7 @@
  * El backend hace lo mismo y es el que vale (la API manda el plazo real en `anulacion.hasta`). Prueba: npm test
  */
 import { centavos } from './calculos.js';
+import { duiValido, DUI_INVALIDO } from './formato.js';
 
 export const NOMBRE_DTE = { '01': 'Factura', '03': 'Crédito fiscal', '05': 'Nota de crédito' };
 export const ESTADO_DTE = { PENDIENTE: 'Pendiente', PROCESADO: 'Aceptada', RECHAZADO: 'Rechazada', CONTINGENCIA: 'En contingencia', INVALIDADO: 'Anulada' };
@@ -100,6 +101,7 @@ const largo = (t) => String(t ?? '').trim().length;
 function errorDocumento(tipo, numero) {
   const n = String(numero).trim();
   if (tipo === '13' && !/^\d{8}-\d$/.test(n)) return 'El DUI se escribe así: 00000000-0';
+  if (tipo === '13' && !duiValido(n)) return DUI_INVALIDO;
   if (tipo === '36' && !/^\d{14}$/.test(n.replaceAll('-', ''))) return 'El NIT tiene 14 dígitos.';
   return null;
 }
