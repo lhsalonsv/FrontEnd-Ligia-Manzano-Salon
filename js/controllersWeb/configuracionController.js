@@ -502,7 +502,7 @@ function abrirUsuario(usuario = null, { idEmpleado = null } = {}) {
           </div>
           <p class="campo-error hidden" id="error-rol"></p>
         </fieldset>
-        ${campo({ nombre: 'idEmpleado', columna: 'id_empleado', etiqueta: 'Es empleada del salón', ayuda: 'Para ligar sus ventas y comisiones. El contador o el auditor externos no lo son.', control: `<select id="f-idEmpleado" name="idEmpleado" aria-describedby="ayuda-idEmpleado"><option value="">No</option>${opciones(empleadosLibres.map((e) => [e.idEmpleado, `${e.nombreEmpleado} ${e.apellido}`]), u.idEmpleado ?? '')}</select>` })}
+        ${campo({ nombre: 'idEmpleado', columna: 'id_empleado', etiqueta: 'Es empleada del salón', ayuda: 'Para ligar sus ventas y comisiones. Recepción la necesita para anular documentos: Hacienda pide el nombre y DUI de quien anula. El contador o el auditor externos no lo son.', control: `<select id="f-idEmpleado" name="idEmpleado" aria-describedby="ayuda-idEmpleado"><option value="">No</option>${opciones(empleadosLibres.map((e) => [e.idEmpleado, `${e.nombreEmpleado} ${e.apellido}`]), u.idEmpleado ?? '')}</select>` })}
         ${editando ? `
           <div class="rounded-medio border border-borde-default p-3 text-sm">
             <p class="mb-2 text-texto-secundario">Último acceso: ${u.ultimoAcceso ? fechaHora(u.ultimoAcceso) : 'nunca'}${u.debeCambiarContrasena ? ' · tiene una contraseña temporal' : ''}</p>

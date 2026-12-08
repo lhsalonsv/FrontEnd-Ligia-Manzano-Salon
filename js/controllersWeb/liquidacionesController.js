@@ -178,7 +178,7 @@ function mostrarFormulario(liq = null) {
       <div id="form-error" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
       <div class="flex flex-col gap-4 px-6">
         <div class="aviso aviso-info">${icono('info')}<p>Lo cobrado con tarjeta entró a Caja; esta liquidación lo pasa al banco. La comisión registra su CCF como compra de gasto.</p></div>
-        ${campo({ nombre: 'fecha', columna: 'fecha', etiqueta: 'Fecha', obligatorio: true, control: entrada('fecha', l.fecha, 'type="date"') })}
+        ${campo({ nombre: 'fecha', columna: 'fecha', etiqueta: 'Fecha', obligatorio: true, control: entrada('fecha', l.fecha, `type="date" max="${fechaIso()}"`) })}
         ${campo({ nombre: 'idProveedor', columna: 'id_proveedor', etiqueta: 'Banco', obligatorio: true, control: `<select id="f-idProveedor" name="idProveedor"><option value="">Elegir…</option>${opciones(estado.bancos, 'idProveedor', (b) => b.nombreComercial, l.idProveedor)}</select>` })}
         ${campo({ nombre: 'numeroDocumento', columna: 'numero_documento', etiqueta: 'Número del documento', obligatorio: true, control: entrada('numeroDocumento', l.numeroDocumento, 'maxlength="40" autocomplete="off"') })}
         ${campo({ nombre: 'codigoGeneracion', columna: 'codigo_generacion', etiqueta: 'Código de generación', ayuda: 'Del DTE 09: 36 caracteres.', control: entrada('codigoGeneracion', l.codigoGeneracion, 'maxlength="36" autocomplete="off" spellcheck="false" aria-describedby="ayuda-codigoGeneracion"') })}
@@ -237,6 +237,7 @@ function leerFormulario(form, liq) {
   };
   const errores = {};
   if (!datos.fecha) errores.fecha = 'Elija la fecha.';
+  else if (datos.fecha > fechaIso()) errores.fecha = 'No puede ser una fecha futura.';
   if (!datos.idProveedor) errores.idProveedor = 'Elija el banco.';
   if (!datos.numeroDocumento) errores.numeroDocumento = 'Escriba el número del documento.';
   if (datos.codigoGeneracion && !UUID.test(datos.codigoGeneracion)) errores.codigoGeneracion = 'El código tiene 36 caracteres, con guiones.';

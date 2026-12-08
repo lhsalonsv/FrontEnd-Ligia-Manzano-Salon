@@ -849,7 +849,7 @@ async function cargarRelacionadas() {
   const ccf = contenido.filter((c) => c.tipoDocumentoProveedor === 'CCF' && c.estado !== 'ANULADA');
   const elegida = select.value;
   select.innerHTML = ccf.length
-    ? `<option value="">Elegir…</option>${ccf.map((c) => `<option value="${c.idCompra}" ${String(c.idCompra) === elegida ? 'selected' : ''}>${escapar(c.numeroCompra)} · ${fechaCorta(c.fechaCompra)} · ${dinero(c.total)}</option>`).join('')}`
+    ? `<option value="">Elegir…</option>${ccf.map((c) => `<option value="${c.idCompra}" data-fecha="${escapar(c.fechaCompra)}" ${String(c.idCompra) === elegida ? 'selected' : ''}>${escapar(c.numeroCompra)} · ${fechaCorta(c.fechaCompra)} · ${dinero(c.total)}</option>`).join('')}`
     : '<option value="">Este proveedor no tiene créditos fiscales</option>';
 }
 
@@ -1188,6 +1188,11 @@ function leerCompra(form) {
     errores.codigoGeneracionProveedor = v('codigoGeneracionProveedor') ? 'Revise el código: son 32 letras y números (A a F, 0 a 9) con 4 guiones.' : 'Copie el código de generación del documento.';
   }
   if (nota && !datos.idCompraRelacionada) errores.idCompraRelacionada = 'Elija el crédito fiscal que corrige esta nota.';
+  else if (nota && !errores.fechaCompra) {
+    // La nota no puede ser anterior al crédito fiscal que corrige (el kardex quedaría con la devolución antes de la entrada)
+    const fechaCcf = form.elements.idCompraRelacionada.selectedOptions[0]?.dataset.fecha;
+    if (fechaCcf && datos.fechaCompra < fechaCcf) errores.fechaCompra = `No puede ser antes del crédito fiscal que corrige (${fechaCorta(fechaCcf)}).`;
+  }
   if (v('comprasExentas') && !montoValido(exentas)) errores.comprasExentas = 'Escriba un monto de hasta 2 decimales.';
   if (!datos.detalle.length) {
     if (tipo === 'NC') errores.agregarGasto = 'Agregue un producto devuelto o un concepto.';

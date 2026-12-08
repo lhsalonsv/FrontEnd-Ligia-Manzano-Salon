@@ -189,12 +189,15 @@ const panelEliminar = `<div class="aviso aviso-aviso flex-wrap items-center" rol
   <button type="button" class="${BOTON} btn-secundario" data-accion="panel-cerrar">Cancelar</button></span></div>`;
 
 function panelAnular(p, rango) {
+  // La inversa no puede quedar antes de la partida que anula
+  const min = p.fecha > rango.min ? p.fecha : rango.min;
+  const defecto = rango.defecto < min ? min : rango.defecto;
   return `<form id="form-anular" class="tarjeta flex max-w-xl flex-col gap-3 rounded-grande p-4 sm:p-5" novalidate>
     <h2 class="text-lg">Anular la partida ${escapar(p.codigoTipo)} ${escapar(p.numero)}</h2>
     <p class="text-13 text-texto-secundario">Se crea una partida inversa (debe y haber cambiados), ya aplicada y enlazada a esta. La original no se modifica (art. 139 del Código Tributario).</p>
     <div data-error class="aviso aviso-error hidden" role="alert"></div>
     ${campo({ nombre: 'motivo', columna: 'motivo', etiqueta: 'Motivo', obligatorio: true, control: entrada('motivo', '', 'maxlength="250" autocomplete="off"') })}
-    ${campo({ nombre: 'fecha', columna: 'fecha', etiqueta: 'Fecha de la anulación', obligatorio: true, ayuda: `Debe estar en un mes abierto: ${rango.texto}.`, control: entrada('fecha', rango.defecto, `type="date" min="${rango.min}" max="${rango.max}" aria-describedby="ayuda-fecha"`) })}
+    ${campo({ nombre: 'fecha', columna: 'fecha', etiqueta: 'Fecha de la anulación', obligatorio: true, ayuda: `Debe estar en un mes abierto (${rango.texto}) y no antes de la partida (${fechaDMY(p.fecha)}).`, control: entrada('fecha', defecto, `type="date" min="${min}" max="${rango.max}" aria-describedby="ayuda-fecha"`) })}
     <div class="flex flex-wrap gap-2"><button type="submit" class="${BOTON} btn-peligro">Anular partida</button>
       <button type="button" class="${BOTON} btn-secundario" data-accion="panel-cerrar">Cancelar</button></div></form>`;
 }
@@ -261,8 +264,10 @@ async function verDetalle(id) {
     const banner = form.querySelector('[data-error]');
     const datos = { motivo: form.elements.motivo.value.trim().replace(/\s+/g, ' '), fecha: form.elements.fecha.value };
     banner.classList.add('hidden');
-    mostrarErrores(form, { ...(datos.motivo ? {} : { motivo: 'Escriba el motivo de la anulación.' }), ...(datos.fecha ? {} : { fecha: 'Elija la fecha de la anulación.' }) });
-    if (!datos.motivo || !datos.fecha) return;
+    const errorFecha = !datos.fecha ? 'Elija la fecha de la anulación.'
+      : datos.fecha < p.fecha ? `No puede ser antes de la partida (${fechaDMY(p.fecha)}).` : '';
+    mostrarErrores(form, { ...(datos.motivo ? {} : { motivo: 'Escriba el motivo de la anulación.' }), ...(errorFecha ? { fecha: errorFecha } : {}) });
+    if (!datos.motivo || errorFecha) return;
     const boton = form.querySelector('[type="submit"]');
     boton.disabled = true;
     try {

@@ -53,6 +53,8 @@ const BLOQUEO_ANULAR = {
 const BLOQUEO_NC = { FUERA_DE_PLAZO: 'Venció el plazo para emitir notas de crédito.', TODO_ACREDITADO: 'Ya se acreditó todo este crédito fiscal.' };
 
 const diaTexto = (f) => `${DIAS[diaSemana(f) - 1]} ${fechaLarga(f)}`;
+/** Plazo dentro de una frase: «hasta hoy, 7:04 p. m.» o «hasta 9 dic, 12:53 p. m.». */
+const plazo = (v) => fechaHora(v).replace(/^Hoy/, 'hoy');
 const buscando = () => estado.buscar.trim().length >= 3;
 const nombreReceptor = (d) => (d.receptorNombre ? escapar(d.receptorNombre) : '<span class="text-texto-secundario">Consumidor final</span>');
 const mono = (t) => `<span class="${MONO}">${escapar(t)}</span>`;
@@ -119,7 +121,7 @@ function pintar() {
 
   const franjas = rechazados.map((r) => `<div class="aviso aviso-error flex-wrap items-center">${icono('alerta')}
     <p class="min-w-0 flex-1"><b class="font-semibold">${RECHAZADA[r.tipoDte]} por Hacienda:</b> <span class="font-mono text-sm">${escapar(numeroCorto(r.numeroControl))}</span>, ${r.receptorNombre ? escapar(r.receptorNombre) : 'consumidor final'}, ${dinero(r.totalPagar)}.
-      ${escapar(sinPunto(r.descripcionMsg))}${r.observaciones?.length ? ` (${escapar(r.observaciones.map(sinPunto).join('; '))})` : ''}. Tiene hasta el ${escapar(fechaHora(r.corregirHasta))} para corregirla.</p>
+      ${escapar(sinPunto(r.descripcionMsg))}${r.observaciones?.length ? ` (${escapar(r.observaciones.map(sinPunto).join('; '))})` : ''}. Tiene hasta ${escapar(plazo(r.corregirHasta))} para ${r.tipoDte === '03' ? 'corregirlo' : 'corregirla'}.</p>
     ${puedeOperar ? `<button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="corregir" data-id="${r.idDte}">Corregir y reenviar</button>` : ''}</div>`);
   if (contingencia) {
     const h = new Date(contingencia.inicio);
@@ -197,7 +199,7 @@ const pieForm = (texto, boton) => `<div class="mt-auto flex flex-col gap-3 borde
   ${texto ? `<p class="text-13 text-texto-secundario">${texto}</p>` : ''}
   <div class="grid grid-cols-2 gap-3"><button type="button" class="btn btn-secundario" data-accion="volver">Cancelar</button>${boton}</div></div>`;
 
-const selectTipoDoc = (valor, nombre) => `<select id="f-${nombre}" name="${nombre}"><option value="">Elige…</option>${Object.entries(TIPO_DOCUMENTO).map(([k, v]) => `<option value="${k}" ${k === valor ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
+const selectTipoDoc = (valor, nombre) => `<select id="f-${nombre}" name="${nombre}"><option value="">Elija…</option>${Object.entries(TIPO_DOCUMENTO).map(([k, v]) => `<option value="${k}" ${k === valor ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
 
 /** Nombre, tipo y número de documento de quien aparece en el documento (precarga de anular y corregir). */
 function personaDe(d) {
@@ -298,7 +300,7 @@ function pintarDetalle({ exito = '', error = '' } = {}) {
     ${exito ? htmlExito(exito) : ''}${error ? `${htmlError(error)}<div class="h-4"></div>` : ''}
     ${d.rechazo ? `<div class="aviso aviso-error mx-6 mb-4">${icono('alerta')}<div><b class="block font-semibold">Hacienda lo rechazó</b>${escapar(d.rechazo.descripcionMsg)}
       ${d.rechazo.observaciones.length ? `<ul class="mt-1 list-disc pl-5">${d.rechazo.observaciones.map((o) => `<li>${escapar(o)}</li>`).join('')}</ul>` : ''}
-      <span class="mt-1 block text-sm">Tiene hasta el ${escapar(fechaHora(d.rechazo.corregirHasta))} para corregirlo.</span></div></div>` : ''}
+      <span class="mt-1 block text-sm">Tiene hasta ${escapar(plazo(d.rechazo.corregirHasta))} para corregirlo.</span></div></div>` : ''}
     <dl class="datos">
       ${copiable('N.º de control', d.numeroControl)}
       ${copiable('Código', d.codigoGeneracion)}
@@ -545,7 +547,7 @@ function pintarCorregir() {
     <div id="error-general" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
     ${r ? `<div class="aviso aviso-error mx-6 mb-4">${icono('alerta')}<div><b class="block font-semibold">${escapar(r.descripcionMsg)}</b>
       ${r.observaciones.length ? `<ul class="list-disc pl-5">${r.observaciones.map((o) => `<li>${escapar(o)}</li>`).join('')}</ul>` : ''}
-      <span class="mt-1 block text-sm">Tiene hasta el ${escapar(fechaHora(r.corregirHasta))} (24 h).</span></div></div>` : ''}
+      <span class="mt-1 block text-sm">Tiene hasta ${escapar(plazo(r.corregirHasta))} (24 h).</span></div></div>` : ''}
     <div class="flex flex-col gap-4 px-6 pb-4">
       ${campo({ nombre: 'receptor-nombre', columna: 'receptor-nombre', etiqueta: 'Nombre', control: entrada('receptor-nombre', f['receptor-nombre'], 'maxlength="200" autocomplete="off"') })}
       <div class="grid grid-cols-2 gap-3">

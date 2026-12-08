@@ -30,6 +30,7 @@ const dialogo = $('dialogo');
 
 /** Quién cobra (la API también responde 403). */
 const ROLES = ['ADMINISTRADOR', 'RECEPCIONISTA'];
+const FONDO_MAXIMO = 2000;
 
 /** [clave, texto, código de Hacienda de la forma de pago]. Mixto no es una forma: es una lista de pagos. */
 const METODOS = [['efectivo', 'Efectivo', '01'], ['debito', 'Débito', '02'], ['credito', 'Crédito', '03'], ['transferencia', 'Transferencia', '05'], ['mixto', 'Mixto', null]];
@@ -113,7 +114,7 @@ function pintarAbrirCaja() {
       ${m ? aviso(m.clase, m.icono, m.texto) : ''}
       <form id="form-caja" class="tarjeta flex flex-col gap-4 rounded-grande p-6" novalidate>
         <div><h2 class="text-xl">Abrir caja</h2>
-        <p class="text-sm text-texto-secundario">Cuenta el efectivo que queda en la caja para empezar. Sin caja abierta no se puede cobrar.</p></div>
+        <p class="text-sm text-texto-secundario">Cuente el efectivo que queda en la caja para empezar. Sin caja abierta no se puede cobrar.</p></div>
         <div id="error-caja" class="aviso aviso-error hidden" role="alert"></div>
         ${campo({ nombre: 'fondoInicial', columna: 'fondo_inicial', etiqueta: 'Fondo inicial', obligatorio: true, ayuda: 'Puede ser $0.00. Dos decimales como máximo.',
           control: `<span class="text-texto-secundario" aria-hidden="true">$</span>${entrada('fondoInicial', '', 'type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" aria-describedby="ayuda-fondoInicial"')}` })}
@@ -317,7 +318,7 @@ function pintarLineas() {
         ${cantidad}${precio}
         <label class="flex min-w-0 items-center gap-1 text-sm"><span class="text-texto-secundario">${l.tipo === 'servicio' ? 'Realizó' : 'Vendió'}:</span>
           <select name="empleado-${i}" data-campo-linea="empleado" data-uid="${l.uid}" class="${SELECTOR} max-w-40" aria-describedby="error-empleado-${i}">
-            <option value="">Elige…</option>
+            <option value="">Elija…</option>
             ${l.opciones.map((o) => `<option value="${o.id}" ${o.id === l.idEmpleado ? 'selected' : ''}>${escapar(o.nombre)}</option>`).join('')}
           </select></label>
         <button type="button" class="${BOTON_QUITAR}" data-accion="quitar" data-uid="${l.uid}" aria-label="Quitar ${escapar(l.nombre)} de la venta">${icono('cerrar', 'size-4')}</button>
@@ -720,6 +721,8 @@ principal.addEventListener('submit', async (e) => {
   const form = e.target;
   const n = numero(form.elements.fondoInicial.value);
   if (!montoValido(n)) return mostrarErrores(form, { fondoInicial: 'Escriba un monto de cero o más, con dos decimales como máximo.' });
+  // ponytail: tope fijo contra ceros de más al teclear; si el salón maneja fondos mayores, subirlo o pasarlo a Configuración
+  if (n > FONDO_MAXIMO) return mostrarErrores(form, { fondoInicial: `Revise el monto: el fondo no pasa de ${dinero(FONDO_MAXIMO)}.` });
   mostrarErrores(form, {});
   $('error-caja').classList.add('hidden');
   try {
