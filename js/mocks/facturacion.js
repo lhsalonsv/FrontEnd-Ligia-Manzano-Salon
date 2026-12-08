@@ -49,6 +49,11 @@ const actividadDe = (cod) => ACTIVIDADES_PRUEBA.find((a) => a.codActividad === c
 /** Dirección con distrito (división territorial vigente). ponytail: códigos fijos de ejemplo; la API los saca de tb_cat_distritos. */
 const direccionDe = (complemento) => ({ departamento: '06', municipio: '23', distrito: '14', complemento });
 
+/** Como la API (7 dic): Hacienda rechaza el DUI con tipo 13 y guion; en la factura va como NIT (36) de 9 dígitos. */
+const documentoHacienda = (tipo, numero) => (tipo === '13' && numero
+  ? { tipoDocumento: '36', numDocumento: String(numero).replace(/\D/g, '') }
+  : { tipoDocumento: tipo || null, numDocumento: numero || null });
+
 function receptorDe(tipoDte, c) {
   if (!c) return { tipoDocumento: null, numDocumento: null, nrc: null, nombre: null, codActividad: null, descActividad: null, direccion: null, telefono: null, correo: null };
   const comun = {
@@ -58,7 +63,7 @@ function receptorDe(tipoDte, c) {
   // CCF: receptor.nit · NC: tipoDocumento 36 (NIT) + numDocumento, como pide fe-nc-v4
   if (tipoDte === '03') return { nit: c.nit, ...comun, nombreComercial: c.nombreComercial };
   if (tipoDte === '05') return { tipoDocumento: '36', numDocumento: c.nit, ...comun, nombreComercial: c.nombreComercial };
-  return { tipoDocumento: c.tipoDocumento ?? (c.nit ? '36' : null), numDocumento: c.numDocumento ?? c.nit, ...comun };
+  return { ...documentoHacienda(c.tipoDocumento ?? (c.nit ? '36' : null), c.numDocumento ?? c.nit), ...comun };
 }
 
 /** Líneas del documento a partir de las del cobro: [{ idServicio|idProducto, cantidad, precioUnitario (con IVA), idEmpleado }]. */
@@ -410,7 +415,7 @@ export function reenviarPrueba(id, receptor, usuario) {
     if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revise los datos de la clienta.', { campos });
   }
   if (receptor) {
-    Object.assign(doc.receptor, { nombre: String(receptor.nombre ?? '').trim() || null, tipoDocumento: receptor.tipoDocumento || null, numDocumento: String(receptor.numDocumento ?? '').trim() || null, correo: receptor.correo || null });
+    Object.assign(doc.receptor, { nombre: String(receptor.nombre ?? '').trim() || null, ...documentoHacienda(receptor.tipoDocumento, String(receptor.numDocumento ?? '').trim()), correo: receptor.correo || null });
     doc.receptorCorreo = receptor.correo || null;
   } else {
     doc.receptor.correo = doc.receptorCorreo = null;

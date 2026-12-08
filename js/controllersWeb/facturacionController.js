@@ -17,7 +17,7 @@ import { campo, entrada, aviso, mostrarErrores } from '../utils/formulario.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
 import { descargar } from '../utils/xlsx.js';
 import {
-  NOMBRE_DTE, ESTADO_DTE, TIPO_DOCUMENTO, TIPO_CONTINGENCIA, TIPO_ANULACION,
+  NOMBRE_DTE, ESTADO_DTE, TIPO_DOCUMENTO, TIPO_CONTINGENCIA, TIPO_ANULACION, documentoParaFormulario,
   numeroCorto, urlConsulta, conteos, filtrar, calcularNotaCredito, revisarAnulacion, revisarNotaCredito,
 } from '../utils/dte.js';
 import {
@@ -204,8 +204,7 @@ function personaDe(d) {
   const r = d.json?.receptor ?? {};
   return {
     nombre: d.receptorNombre ?? r.nombre ?? '',
-    tipo: r.tipoDocumento ?? (r.nit ? '36' : ''),
-    numero: r.numDocumento ?? r.nit ?? '',
+    ...documentoParaFormulario(r.tipoDocumento ?? (r.nit ? '36' : ''), r.numDocumento ?? r.nit ?? ''),
     correo: r.correo ?? d.receptorCorreo ?? '',
   };
 }

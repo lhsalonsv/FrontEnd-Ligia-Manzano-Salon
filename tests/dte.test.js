@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   numeroCorto, urlConsulta, sumarMeses, diaHabil, plazoAnulacion, plazoNotaCredito, conteos, filtrar,
-  calcularNotaCredito, revisarAnulacion, revisarNotaCredito, enLetras,
+  calcularNotaCredito, revisarAnulacion, revisarNotaCredito, enLetras, documentoReceptor, documentoParaFormulario,
 } from '../js/utils/dte.js';
 import { listarDtesPrueba, detalleDtePrueba, invalidarPrueba, notaCreditoPrueba, reintentarPrueba, reenviarPrueba } from '../js/mocks/facturacion.js';
 import { abrirCajaPrueba, cobrarPrueba } from '../js/mocks/ventas.js';
@@ -198,4 +198,17 @@ test('mock: lo cobrado en el POS aparece en Facturación', () => {
   assert.equal(d.totalPagar, 12);
   assert.equal(d.estado, 'PENDIENTE');
   assert.equal(d.selloRecibido, null);
+});
+
+test('el DUI que va como NIT de 9 dígitos (como lo pide Hacienda) se muestra y se precarga como DUI', () => {
+  assert.deepEqual(documentoReceptor({ tipoDocumento: '36', numDocumento: '071478420' }), { etiqueta: 'DUI', numero: '07147842-0' });
+  assert.deepEqual(documentoReceptor({ nit: '06142401191020' }), { etiqueta: 'NIT', numero: '0614-240119-102-0' });
+  assert.deepEqual(documentoReceptor({ tipoDocumento: '03', numDocumento: 'A1234567' }), { etiqueta: 'Pasaporte', numero: 'A1234567' });
+  assert.equal(documentoReceptor({ tipoDocumento: null, numDocumento: null }), null);
+  assert.deepEqual(documentoParaFormulario('36', '071478420'), { tipo: '13', numero: '07147842-0' });
+  assert.deepEqual(documentoParaFormulario('36', '06142401191020'), { tipo: '36', numero: '06142401191020' });
+  // el solicitante de una anulación puede venir así: NIT de 9 dígitos, con su verificador
+  const anul = { tipoAnulacion: 2, motivo: 'La clienta se arrepintió', solicitante: { nombre: 'Ana', tipoDocumento: '36', numDocumento: '071478420' }, reembolsos: [] };
+  assert.deepEqual(revisarAnulacion(anul).campos, {});
+  assert.match(revisarAnulacion({ ...anul, solicitante: { ...anul.solicitante, numDocumento: '071478421' } }).campos['solicitante-numero'], /no existe/);
 });

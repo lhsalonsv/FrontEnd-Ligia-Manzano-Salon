@@ -4,7 +4,7 @@
  * El backend hace lo mismo y es el que vale (la API manda el plazo real en `anulacion.hasta`). Prueba: npm test
  */
 import { centavos } from './calculos.js';
-import { duiValido, DUI_INVALIDO } from './formato.js';
+import { duiValido, DUI_INVALIDO, nitConGuiones } from './formato.js';
 
 export const NOMBRE_DTE = { '01': 'Factura', '03': 'Crédito fiscal', '05': 'Nota de crédito' };
 export const ESTADO_DTE = { PENDIENTE: 'Pendiente', PROCESADO: 'Aceptada', RECHAZADO: 'Rechazada', CONTINGENCIA: 'En contingencia', INVALIDADO: 'Anulada' };
@@ -22,6 +22,26 @@ export const TIPO_ANULACION = { 1: 'Error en la información del documento', 2: 
 export const numeroCorto = (numeroControl) => `${String(numeroControl).slice(0, 6)}-…${String(numeroControl).slice(-4)}`;
 
 /** Enlace de la consulta pública de Hacienda (Manual Técnico); también es el del QR. */
+/**
+ * Documento del receptor para mostrarlo. El CCF trae `nit`; la factura y la NC, `tipoDocumento` + `numDocumento`.
+ * Un NIT (36) de 9 dígitos es el DUI de la persona (homologado): Hacienda lo pide así en la factura (pruebas del 7 dic:
+ * con tipo 13 y guion lo rechaza) y aquí se muestra como DUI 00000000-0. null si no trae documento.
+ */
+export function documentoReceptor(r) {
+  const nit = r?.nit ?? (r?.tipoDocumento === '36' ? r.numDocumento : null);
+  if (nit) return { etiqueta: String(nit).replace(/\D/g, '').length === 9 ? 'DUI' : 'NIT', numero: nitConGuiones(nit) };
+  return r?.numDocumento ? { etiqueta: TIPO_DOCUMENTO[r.tipoDocumento] ?? 'Documento', numero: r.numDocumento } : null;
+}
+
+/**
+ * Tipo y número para precargar un formulario (anular, corregir): un DUI que vino como NIT de 9 dígitos vuelve a DUI con
+ * guion (tipo 13), que es como se escribe en pantalla; la API lo convierte al mandarlo.
+ */
+export function documentoParaFormulario(tipo, numero) {
+  const d = String(numero ?? '').replace(/\D/g, '');
+  return tipo === '36' && d.length === 9 ? { tipo: '13', numero: `${d.slice(0, 8)}-${d.slice(8)}` } : { tipo: tipo ?? '', numero: numero ?? '' };
+}
+
 export const urlConsulta = ({ ambiente, codigoGeneracion, fecEmi }) =>
   `https://admin.factura.gob.sv/consultaPublica?ambiente=${ambiente}&codGen=${codigoGeneracion}&fechaEmi=${fecEmi}`;
 
@@ -102,7 +122,9 @@ function errorDocumento(tipo, numero) {
   const n = String(numero).trim();
   if (tipo === '13' && !/^\d{8}-\d$/.test(n)) return 'El DUI se escribe así: 00000000-0';
   if (tipo === '13' && !duiValido(n)) return DUI_INVALIDO;
-  if (tipo === '36' && !/^\d{14}$/.test(n.replaceAll('-', ''))) return 'El NIT tiene 14 dígitos.';
+  const nit = n.replaceAll('-', '');
+  if (tipo === '36' && !/^(\d{14}|\d{9})$/.test(nit)) return 'El NIT tiene 14 dígitos (o 9 si es el DUI).';
+  if (tipo === '36' && nit.length === 9 && !duiValido(nit)) return DUI_INVALIDO;
   return null;
 }
 

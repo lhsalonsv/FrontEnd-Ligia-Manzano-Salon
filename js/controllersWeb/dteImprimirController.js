@@ -10,7 +10,7 @@ import { exigirSesion } from '../utils/session.js';
 import { icono } from '../utils/icons.js';
 import { escapar, nitConGuiones, nrcConGuion } from '../utils/formato.js';
 import { fechaDMY, montoHoja as monto } from '../utils/hojas.js';
-import { NOMBRE_DTE, ESTADO_DTE, TIPO_DOCUMENTO, urlConsulta } from '../utils/dte.js';
+import { NOMBRE_DTE, ESTADO_DTE, urlConsulta, documentoReceptor } from '../utils/dte.js';
 import { obtenerDte } from '../services/facturacionService.js';
 import { listarUnidadesMedida } from '../services/catalogosService.js';
 
@@ -44,10 +44,8 @@ function htmlEmisor(e, ubicacion) {
 
 function htmlReceptor(r, ubicacion, tipoDte) {
   r = r ?? {};
-  // CCF: receptor.nit · factura y NC (fe-nc-v4): tipoDocumento + numDocumento (36 = NIT)
-  const documento = r.nit || r.tipoDocumento === '36'
-    ? par('NIT', r.nit || r.numDocumento ? escapar(nitConGuiones(r.nit ?? r.numDocumento)) : '—')
-    : par(`${escapar(TIPO_DOCUMENTO[r.tipoDocumento] ?? 'Documento')}`, vacio(r.numDocumento));
+  const doc = documentoReceptor(r);
+  const documento = doc ? par(escapar(doc.etiqueta), escapar(doc.numero)) : par('Documento', vacio(null));
   const dir = [r.direccion?.complemento, ubicacion].filter(Boolean).join(', ');
   return seccion('Receptor', `<div class="grid grid-cols-2 gap-x-4">
     ${par('Nombre', vacio(r.nombre))}${documento}
@@ -144,9 +142,8 @@ function htmlTicket(d) {
   const dato = (rotulo, valor) => `<p>${rotulo}: ${valor}</p>`;
   const fila = (t, n, fuerte = false) => `<p class="fila${fuerte ? ' text-[13px] font-bold' : ''}"><span>${t}</span><span>${monto(n ?? 0)}</span></p>`;
   const siHay = (t, n) => (Number(n) ? fila(t, n) : '');
-  const nit = r.nit ?? (r.tipoDocumento === '36' ? r.numDocumento : null);
-  const documento = nit ? dato('NIT', escapar(nitConGuiones(nit)))
-    : r.numDocumento ? dato(escapar(TIPO_DOCUMENTO[r.tipoDocumento] ?? 'Documento'), escapar(r.numDocumento)) : '';
+  const doc = documentoReceptor(r);
+  const documento = doc ? dato(escapar(doc.etiqueta), escapar(doc.numero)) : '';
   const items = (j.cuerpoDocumento ?? []).map((i) => {
     const total = Number(i.ventaGravada) + Number(i.ventaExenta) + Number(i.ventaNoSuj) + Number(i.noGravado);
     return `<div class="mt-1"><p>${escapar(i.descripcion)}</p>
