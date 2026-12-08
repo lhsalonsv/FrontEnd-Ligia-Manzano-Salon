@@ -119,7 +119,7 @@ function pintar() {
 
   const franjas = rechazados.map((r) => `<div class="aviso aviso-error flex-wrap items-center">${icono('alerta')}
     <p class="min-w-0 flex-1"><b class="font-semibold">${RECHAZADA[r.tipoDte]} por Hacienda:</b> <span class="font-mono text-sm">${escapar(numeroCorto(r.numeroControl))}</span>, ${r.receptorNombre ? escapar(r.receptorNombre) : 'consumidor final'}, ${dinero(r.totalPagar)}.
-      ${escapar(sinPunto(r.descripcionMsg))}. Tiene hasta el ${escapar(fechaHora(r.corregirHasta))} para corregirla.</p>
+      ${escapar(sinPunto(r.descripcionMsg))}${r.observaciones?.length ? ` (${escapar(r.observaciones.map(sinPunto).join('; '))})` : ''}. Tiene hasta el ${escapar(fechaHora(r.corregirHasta))} para corregirla.</p>
     ${puedeOperar ? `<button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="corregir" data-id="${r.idDte}">Corregir y reenviar</button>` : ''}</div>`);
   if (contingencia) {
     const h = new Date(contingencia.inicio);
