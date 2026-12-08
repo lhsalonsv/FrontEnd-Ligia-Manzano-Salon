@@ -1208,7 +1208,7 @@ Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobr
   "dte": { "idDte": 158, "tipoDte": "01", "numeroControl": "DTE-01-M001P001-000000000000158", "codigoGeneracion": "8F2C…", "estado": "PROCESADO",
            "selloRecibido": "2026B5C8…", "fecEmi": "2026-11-29", "horEmi": "10:42:15" } }
 ```
-Errores: 400 con `campos` (`lineas` = el arreglo `detalle` del cuerpo, `empleado-<i>`, `cliente`, `descuento`, `motivoDescuento`, `pago-<i>` por cada pago con error, `pagos` si no suman el total; `<i>` = posición en el arreglo, desde 0); 409 `CAJA_CERRADA`; 409 `STOCK_INSUFICIENTE`; 409 `CITA_COBRADA` · `ESTADO_INVALIDO` (con `idCita`).
+Errores: 400 con `campos` (`lineas` = el arreglo `detalle` del cuerpo, `empleado-<i>`, `cliente` (también si la clienta tiene guardado un DUI que no pasa el verificador, 8 dic), `descuento`, `motivoDescuento`, `pago-<i>` por cada pago con error, `pagos` si no suman el total; `<i>` = posición en el arreglo, desde 0); 409 `CAJA_CERRADA`; 409 `STOCK_INSUFICIENTE`; 409 `CITA_COBRADA` · `ESTADO_INVALIDO` (con `idCita`).
 
 ## Agenda (`tb_citas`, `tb_cita_servicios`, vista `v_citas`, `tb_horarios`, `tb_horarios_empleado`)
 
@@ -1424,7 +1424,11 @@ Errores: 400 con `campos` (`motivo`, `solicitante-nombre`, `solicitante-tipo`, `
 **201:** el `Detalle` de la NC. Errores: 400 con `campos` (`motivo` de 5 a 3000, `lineas` si no hay ninguna, `linea-<i>`, `reembolso`); 409 `FUERA_DE_PLAZO`, `ESTADO_INVALIDO`, `CAJA_CERRADA`. Si Hacienda no responde, la NC queda en `CONTINGENCIA`, como una factura.
 
 ### `POST /api/dtes/{id}/correo` (Administradora y Recepción)
-`{ "correo": null }` manda el PDF y el JSON al `receptorCorreo`; con un correo, a ese (consumidor final que lo pide en el momento; no cambia el DTE). Sin publicidad en el correo (Normativa). **200:** `{ "correoEnviadoEn": "2026-12-12T15:02:00-06:00", "correo": "c…@gmail.com" }` y guarda `tb_dtes.correo_enviado_en`. Errores: 400 `campos.correo` (formato o falta); 409 `ESTADO_INVALIDO` (`RECHAZADO` o `PENDIENTE`: ese documento no se entrega).
+`{ "correo": null }` manda el PDF y el JSON al `receptorCorreo`; con un correo, a ese (consumidor final que lo pide en el momento; no cambia el DTE). Adjuntos: `<numeroControl>.pdf` (hoja carta, mismos campos y orden que `dte-imprimir.html?formato=carta`, con el QR a la consulta pública y el aviso de documento de prueba en ambiente 00; el DUI que va como NIT de 9 dígitos sale como "DUI" con guion) y `<codigoGeneracion>.json`. Texto corto, sin publicidad (Normativa), con el enlace de consulta de Hacienda. **200:** `{ "correoEnviadoEn": "2026-12-12T15:02:00-06:00", "correo": "c…@gmail.com" }` y guarda `tb_dtes.correo_enviado_en`. Errores: 400 `campos.correo` (formato o falta); 409 `ESTADO_INVALIDO` (solo se mandan `PROCESADO` y `CONTINGENCIA`: `RECHAZADO`, `PENDIENTE` e `INVALIDADO` no); 503 `CORREO_NO_DISPONIBLE` (el servidor de correo no está configurado o no aceptó el envío; la pantalla muestra el `mensaje`). API: commit 642f784 (Katherine, 8 dic).
+
+**Envío automático (8 dic):** al cobrar, al emitir una NC y al reenviar, si Hacienda acepta el documento y la clienta tiene correo, la API lo manda sola en segundo plano; la respuesta no espera al correo y, si falla, queda el botón. Los que salen de contingencia por lote todavía no se mandan solos (van con el botón).
+
+**Render:** el plan gratis bloquea el SMTP (desde sept. 2025): mientras el salón siga en ese plan, este endpoint responde 503 y no se manda nada. En el plan de pago se configuran `MAIL_HOST`, `MAIL_PUERTO`, `MAIL_USUARIO`, `MAIL_CLAVE` y `MAIL_REMITENTE` en Render, sin cambiar código.
 
 ### `POST /api/dtes/{id}/reenviar` (Administradora y Recepción; solo `RECHAZADO`)
 ```json
