@@ -421,4 +421,7 @@ if (sesion) {
   });
 
   cargarLista();
+  // clientes.html?id=N abre esa ficha (Facturación la enlaza para corregir un crédito fiscal rechazado)
+  const idUrl = Number(new URLSearchParams(location.search).get('id'));
+  if (idUrl) mostrarFicha(idUrl);
 }

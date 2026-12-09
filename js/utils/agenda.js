@@ -62,10 +62,14 @@ export function encadenar(lineas) {
  * @param {{ idCita?: number }} datos idCita = la que se reprograma (no choca consigo misma)
  * @returns {{ campos: Record<string, string> }}
  */
-export function revisarCita({ cliente, lineas, fecha, horario, estilistas, citas, servicios, idCita = null }) {
+export function revisarCita({ cliente, lineas, fecha, horario, estilistas, citas, servicios, idCita = null, hoy = null }) {
   const campos = {};
   if (!cliente) campos.cliente = 'Elija a la clienta.';
   if (!lineas.length) campos.servicios = 'Agregue al menos un servicio.';
+  if (hoy && fecha < hoy) { // la API responde 400 inicio-N (8 dic)
+    lineas.forEach((l, i) => { campos[`inicio-${i}`] = 'Ese día ya pasó: elija hoy o un día que venga.'; });
+    return { campos };
+  }
   lineas.forEach((l, i) => {
     const servicio = servicios.find((s) => s.idServicio === Number(l.idServicio));
     if (!servicio) campos[`servicio-${i}`] = 'Elija el servicio.';

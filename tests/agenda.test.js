@@ -78,6 +78,8 @@ test('revisarCita: cada regla', () => {
   assert.ok(campos([{ ...ok, duracionMin: 601 }])['duracion-0']);
   assert.ok(campos([{ ...ok, idEmpleado: 4 }])['empleado-0']); // Marta no hace cabello
   assert.ok(campos([{ ...ok, hora: '12:00' }])['empleado-0']); // almuerzo
+  assert.ok(campos([ok], { hoy: '2030-01-08' })['inicio-0']); // día que ya pasó
+  assert.deepEqual(campos([ok], { hoy: F }), {}); // hoy sí
   assert.ok(campos([{ ...ok, hora: '09:30' }])['empleado-0']); // choca con la cita 1
   assert.deepEqual(campos([{ ...ok, hora: '09:30' }], { idCita: 1 }), {}); // reprogramando la misma
   assert.ok(campos([ok, { ...ok, hora: '10:30' }])['empleado-1']); // se cruzan dos líneas de la misma cita

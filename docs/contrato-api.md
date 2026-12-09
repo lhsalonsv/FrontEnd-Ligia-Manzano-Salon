@@ -43,6 +43,28 @@ Toda respuesta de error usa la misma forma, para que el frontend muestre el mens
 
 Cuando una función o un trigger de la base rechaza algo ("La partida no cuadra…", "El mes 11/2026 está cerrado…", "Solo se puede cerrar el mes abierto más antiguo…"), la API responde **409 con `codigo: "REGLA_DE_LA_BASE"`** y el `mensaje` de la base tal cual: el frontend lo muestra sin cambiarlo. Excepciones con su propio código: la devolución al proveedor (`STOCK_INSUFICIENTE`) y los duplicados (`COMPRA_DUPLICADA`, `PROVEEDOR_DUPLICADO`, `MARCA_DUPLICADA`).
 
+### Reglas que agregó el QA del 8 dic (Katherine, 8 dic)
+
+Todos los mensajes de la API van **de usted**. Las cantidades son siempre enteras.
+
+| Dónde | Regla | Error |
+|---|---|---|
+| Ventas, compras, inventario físico | Cantidad con decimales | 400 en `lineas`, `detalle` o el conteo: "La línea N: la cantidad tiene que ser un número entero." |
+| Inventario físico | El mismo producto dos veces en el conteo | 400 |
+| Partidas: anular | Fecha anterior a la de la partida | 400 `campos.fecha`; en la base, `fn_anular_partida` (migración 1.12) |
+| Cuentas contables | Desactivar una cuenta que está en Parámetros | 409 `CUENTA_EN_USO` con `parametros: ["ctaCaja", …]` |
+| Compras: NC o ND del proveedor | Fecha anterior a la compra que corrige | 400 `campos.fechaCompra` |
+| Compras: línea | Producto y además descripción o cuenta | 400 `campos.detalle` |
+| Liquidaciones | Fecha futura / período de IVA de un mes cerrado | 400 `campos.fecha` / `campos.periodoIva` |
+| Liquidaciones | Editar o borrar una de un mes cerrado | 409 `PERIODO_CERRADO` |
+| Liquidaciones | Cuenta del banco que no es subcuenta de 110103 | 400 "Elija una cuenta de bancos (110103…)." |
+| Agenda | Agendar o mover una cita a un día que ya pasó | 400 `campos.inicio-N` |
+| Agenda | "Llegó" otro día que no sea el de la cita; "No se presentó" antes del día | 409 `ESTADO_INVALIDO` |
+| Servicios y productos | Precio negativo, más de 2 decimales, textos largos | 400: "No puede ser negativo", "Hasta 2 decimales", "Hasta N caracteres". El precio 0 de un servicio **sí** se acepta ("precio a consultar") |
+| Caja | Fondo inicial de más de $2,000.00 (la pantalla también lo frena) | 400 |
+| Facturación: anular tipo 1 | Sin la clienta de reemplazo | 400 `campos.cliente`: "Elija la clienta correcta." |
+| Facturación: corregir CCF | `receptor: null` vuelve a leer la ficha del cliente | 400 `campos.cliente` si a la ficha le falta algo |
+
 **`emisor` puede venir `null`** en los libros de IVA, el registro de inventarios, el acta del inventario físico, las partidas y los reportes contables mientras no esté cargada la fila de `tb_emisores` (necesita los catálogos CAT-019 y CAT-008). Las hojas impresas no fallan: en lugar del nombre, el NIT y el NRC muestran "Faltan los datos del negocio" (`htmlHoja` en `js/utils/hojas.js`).
 
 ## Autenticación
@@ -1158,7 +1180,7 @@ Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobr
 `{ "caja": null }` si no hay una abierta (solo puede haber una: `ux_una_caja_abierta`). `efectivoEsperado` = fondo + pagos en efectivo de sus ventas − reembolsos en efectivo con esa `id_caja` (comentario de `tb_cajas.efectivo_esperado`).
 
 ### `POST /api/cajas`
-`{ "fondoInicial": 50.00 }` (≥ 0, 2 decimales) → **201** con la caja como en el GET. 409 `CAJA_ABIERTA` si ya hay una. Bitácora: `CAJA` · `ABRIR`.
+`{ "fondoInicial": 50.00 }` (≥ 0 y hasta $2,000.00, 2 decimales; QA 8 dic) → **201** con la caja como en el GET. 409 `CAJA_ABIERTA` si ya hay una. Bitácora: `CAJA` · `ABRIR`.
 
 ### `POST /api/cajas/{id}/cerrar`
 `{ "efectivoContado": 415.00 }` → **200** `{ "idCaja": 12, "efectivoEsperado": 418.20, "efectivoContado": 415.00, "diferencia": -3.20, "cerradaEn": "2026-11-29T19:05:00-06:00" }`. Guarda `efectivo_esperado`, `efectivo_contado`, `diferencia` (= contado − esperado), `id_usuario_cierre`, `cerrada_en` y `estado = 'CERRADA'`. 409 si ya está cerrada. Bitácora: `CAJA` · `CERRAR`.
@@ -1274,8 +1296,8 @@ Reprogramar: el mismo cuerpo que el POST (reemplaza los servicios de la cita; la
 
 | De | A | En pantalla |
 |---|---|---|
-| `AGENDADA` | `EN_CURSO` | "Llegó" |
-| `AGENDADA` | `NO_VINO` | "No se presentó" (el horario **sigue** ocupado) |
+| `AGENDADA` | `EN_CURSO` | "Llegó" (solo el mismo día de la cita; otro día, 409 `ESTADO_INVALIDO`) |
+| `AGENDADA` | `NO_VINO` | "No se presentó" (el horario **sigue** ocupado; no antes del día de la cita, 409 `ESTADO_INVALIDO`) |
 | `AGENDADA` · `EN_CURSO` | `CANCELADA` | "Cancelar" (el trigger `tg_cita_estado` pone `activo = false` y libera el horario) |
 
 `ATENDIDA` no se pone aquí: la pone el cobro (`POST /api/ventas` con `idCita`). Otra transición: 409 `ESTADO_INVALIDO`. Bitácora: `AGENDA` · `EDITAR` (`CANCELAR` si cancela).
@@ -1434,7 +1456,7 @@ Errores: 400 con `campos` (`motivo`, `solicitante-nombre`, `solicitante-tipo`, `
 ```json
 { "receptor": { "nombre": "Ana Ramírez", "tipoDocumento": "13", "numDocumento": "00000005-0", "correo": "ana.prueba@ejemplo.com" } }
 ```
-El DUI se manda como en Clientes (`13` y con guion): la API lo convierte a `36` y 9 dígitos (ver "DUI del receptor en la factura" en Punto de venta). Corrige los datos del receptor (o `"receptor": null` si el error era de otra cosa, por ejemplo del emisor, y ya se arregló en Configuración), vuelve a firmar y transmite **con el mismo código de generación** (Normativa V2.0, regla 10: dentro de 24 h) y el mismo número de control (la Normativa no lo dice; confirmarlo en las pruebas con Hacienda). **200:** el `Detalle`; puede volver a salir `RECHAZADO` con `rechazo` nuevo. En factura, nombre y documento del receptor son opcionales (consumidor final de menos de $25,000), pero tipo y número van juntos; en CCF y NC son obligatorios. Errores: 400 `receptor-nombre`, `receptor-tipo`, `receptor-numero`, `receptor-correo`; 409 `ESTADO_INVALIDO`. Bitácora: `HACIENDA` · `REENVIAR`.
+El DUI se manda como en Clientes (`13` y con guion): la API lo convierte a `36` y 9 dígitos (ver "DUI del receptor en la factura" en Punto de venta). Corrige los datos del receptor (o `"receptor": null` si el error era de otra cosa, por ejemplo del emisor, y ya se arregló en Configuración), vuelve a firmar. **Crédito fiscal y NC (QA 8 dic, hallazgo #14):** se corrige la ficha del cliente en Clientes (NIT, NRC, actividad, dirección) y se manda `{ "receptor": null }`: la API vuelve a leer la ficha y arma el receptor de nuevo; si a la ficha le falta algo, 400 `campos.cliente` ("Empresa no tiene razón social: complételos en Clientes."). La pantalla muestra un enlace a la ficha y el botón "Ya corregí la ficha, reenviar" (falta confirmar que la NC hace lo mismo). Luego firma y transmite **con el mismo código de generación** (Normativa V2.0, regla 10: dentro de 24 h) y el mismo número de control (la Normativa no lo dice; confirmarlo en las pruebas con Hacienda). **200:** el `Detalle`; puede volver a salir `RECHAZADO` con `rechazo` nuevo. En factura, nombre y documento del receptor son opcionales (consumidor final de menos de $25,000), pero tipo y número van juntos; en CCF y NC son obligatorios. Errores: 400 `receptor-nombre`, `receptor-tipo`, `receptor-numero`, `receptor-correo`; 409 `ESTADO_INVALIDO`. Bitácora: `HACIENDA` · `REENVIAR`.
 
 ### `POST /api/contingencia/reintentar` (Administradora y Recepción)
 Fuerza el reintento que el backend hace solo. **200:** `{ "hacienda": …, "contingencia": … }` como en el `GET /api/dtes`. Si Hacienda respondió: manda el evento de contingencia (`/fesv/contingencia`, esquema v4, máximo 1000 DTE por evento, CAT-005) y después el lote; con cada sello, el DTE pasa a `PROCESADO`.

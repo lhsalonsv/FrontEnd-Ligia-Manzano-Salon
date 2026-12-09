@@ -227,11 +227,14 @@ function mostrarDetalle(idCita, { exito = '', error = '' } = {}) {
 
   const [textoEstado, claseInsignia] = ESTADOS[c.estado];
   const cobrable = (c.estado === 'AGENDADA' || c.estado === 'EN_CURSO') && !c.idVenta;
+  // La API (8 dic): «Llegó» solo el mismo día; «No se presentó» no antes del día; no se mueve a un día que ya pasó
+  const hoy = fechaIso();
+  const agendada = c.estado === 'AGENDADA';
   const acciones = !puedeEditar ? '' : [
     cobrable ? `<a class="btn btn-primario w-full" href="pos.html?idCita=${c.idCita}">Cobrar cita</a>` : '',
-    c.estado === 'AGENDADA' ? '<button type="button" class="btn btn-secundario w-full" data-accion="estado" data-estado="EN_CURSO">Llegó</button>' : '',
-    c.estado === 'AGENDADA' ? '<button type="button" class="btn btn-secundario w-full" data-accion="reprogramar">Reprogramar</button>' : '',
-    c.estado === 'AGENDADA' ? '<button type="button" class="btn btn-secundario w-full" data-accion="estado" data-estado="NO_VINO">No se presentó</button>' : '',
+    agendada && estado.fecha === hoy ? '<button type="button" class="btn btn-secundario w-full" data-accion="estado" data-estado="EN_CURSO">Llegó</button>' : '',
+    agendada && estado.fecha >= hoy ? '<button type="button" class="btn btn-secundario w-full" data-accion="reprogramar">Reprogramar</button>' : '',
+    agendada && estado.fecha <= hoy ? '<button type="button" class="btn btn-secundario w-full" data-accion="estado" data-estado="NO_VINO">No se presentó</button>' : '',
     c.estado === 'AGENDADA' || c.estado === 'EN_CURSO' ? '<button type="button" class="btn btn-secundario w-full text-estado-error" data-accion="estado" data-estado="CANCELADA">Cancelar cita</button>' : '',
   ].join('');
   const tel = String(c.cliente.telefono ?? '');
@@ -453,7 +456,7 @@ async function guardar(form) {
   const f = estado.form;
   const lineas = lineasParaRevisar();
   const { horario, estilistas, citas } = estado.agenda;
-  const { campos } = revisarCita({ cliente: f.cliente, lineas, fecha: estado.fecha, horario, estilistas, citas, servicios: estado.servicios, idCita: f.idCita });
+  const { campos } = revisarCita({ cliente: f.cliente, lineas, fecha: estado.fecha, horario, estilistas, citas, servicios: estado.servicios, idCita: f.idCita, hoy: fechaIso() });
   mostrarCampos(form, campos);
   if (Object.keys(campos).length) return;
 

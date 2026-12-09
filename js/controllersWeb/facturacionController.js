@@ -548,23 +548,36 @@ function pintarCorregir() {
     ${r ? `<div class="aviso aviso-error mx-6 mb-4">${icono('alerta')}<div><b class="block font-semibold">${escapar(r.descripcionMsg)}</b>
       ${r.observaciones.length ? `<ul class="list-disc pl-5">${r.observaciones.map((o) => `<li>${escapar(o)}</li>`).join('')}</ul>` : ''}
       <span class="mt-1 block text-sm">Tiene hasta ${escapar(plazo(r.corregirHasta))} (24 h).</span></div></div>` : ''}
-    <div class="flex flex-col gap-4 px-6 pb-4">
+    ${d.tipoDte === '01' ? htmlCamposReceptor(f) : htmlFichaReceptor(d)}
+    ${pieForm('Se reenvía con el mismo código de generación.', `<button type="submit" class="btn btn-primario" ${estado.enviando ? 'disabled' : ''}>${d.tipoDte === '01' ? 'Reenviar a Hacienda' : 'Ya corregí la ficha, reenviar'}</button>`)}
+  </form>`;
+}
+
+/** Crédito fiscal y NC: el receptor sale de la ficha del cliente; se corrige allá y la API la vuelve a leer (receptor: null). */
+function htmlFichaReceptor(d) {
+  return `<div class="flex flex-col gap-3 px-6 pb-4 text-15">
+      <p>Los datos fiscales (NIT, NRC, actividad, dirección) salen de la ficha de <b class="font-semibold">${escapar(d.receptorNombre ?? 'la clienta')}</b>. Corríjalos allá y vuelva aquí para reenviar: la API lee la ficha otra vez.</p>
+      ${d.idCliente ? `<a class="btn btn-secundario" href="clientes.html?id=${d.idCliente}" target="_blank" rel="noopener">Abrir la ficha en Clientes</a>` : ''}
+    </div>`;
+}
+
+function htmlCamposReceptor(f) {
+  return `<div class="flex flex-col gap-4 px-6 pb-4">
       ${campo({ nombre: 'receptor-nombre', columna: 'receptor-nombre', etiqueta: 'Nombre', control: entrada('receptor-nombre', f['receptor-nombre'], 'maxlength="200" autocomplete="off"') })}
       <div class="grid grid-cols-2 gap-3">
         ${campo({ nombre: 'receptor-tipo', columna: 'receptor-tipo', etiqueta: 'Documento', control: selectTipoDoc(f['receptor-tipo'], 'receptor-tipo') })}
         ${campo({ nombre: 'receptor-numero', columna: 'receptor-numero', etiqueta: 'Número', control: entrada('receptor-numero', f['receptor-numero'], 'maxlength="20" autocomplete="off"') })}
       </div>
       ${campo({ nombre: 'receptor-correo', columna: 'receptor-correo', etiqueta: 'Correo', control: entrada('receptor-correo', f['receptor-correo'], 'type="email" autocomplete="off"') })}
-    </div>
-    ${pieForm('Se reenvía con el mismo código de generación.', `<button type="submit" class="btn btn-primario" ${estado.enviando ? 'disabled' : ''}>Reenviar a Hacienda</button>`)}
-  </form>`;
+    </div>`;
 }
 
 async function reenviar(form) {
   if (estado.enviando) return;
   guardarForm(form);
   const f = estado.f;
-  const vacio = ['receptor-nombre', 'receptor-tipo', 'receptor-numero', 'receptor-correo'].every((k) => !f[k].trim());
+  const vacio = estado.detalle.tipoDte !== '01' // CCF y NC: la API vuelve a leer la ficha del cliente
+    || ['receptor-nombre', 'receptor-tipo', 'receptor-numero', 'receptor-correo'].every((k) => !f[k].trim());
   estado.enviando = true;
   form.querySelector('[type="submit"]').disabled = true;
   try {
