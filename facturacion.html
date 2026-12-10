@@ -25,10 +25,14 @@
           <div class="flex flex-wrap items-center gap-3">
             <div class="flex items-center gap-1" role="group" aria-label="Cambiar de día">
               <button type="button" class="btn btn-secundario h-9 px-2.5" data-accion="dia-anterior" aria-label="Día anterior"></button>
-              <button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="hoy">Hoy</button>
+              <button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="hoy" aria-pressed="false">Hoy</button>
               <button type="button" class="btn btn-secundario h-9 px-2.5" data-accion="dia-siguiente" aria-label="Día siguiente"></button>
             </div>
-            <label class="campo-caja h-9 min-h-0 w-40"><span class="sr-only">Ir a la fecha</span><input id="fecha" type="date"></label>
+            <div class="flex items-center gap-2 text-sm" role="group" aria-label="Fechas">
+              <label class="campo-caja h-9 min-h-0 w-40"><span class="sr-only">Desde</span><input id="desde" type="date"></label>
+              <span class="text-texto-secundario">al</span>
+              <label class="campo-caja h-9 min-h-0 w-40"><span class="sr-only">Hasta</span><input id="hasta" type="date"></label>
+            </div>
             <button type="button" id="hacienda" class="ml-auto" data-accion="contingencia"></button>
           </div>
           <label class="campo-caja h-10 min-h-0 w-full"><span class="sr-only">Buscar documentos</span>

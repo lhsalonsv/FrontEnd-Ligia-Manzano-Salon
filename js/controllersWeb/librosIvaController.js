@@ -162,7 +162,7 @@ async function pintarF07(id, mensaje = '') {
       ${fila('', aPagar >= 0 ? 'IVA a pagar' : 'Remanente para el mes siguiente', Math.abs(aPagar))}
       ${fila('', `Pago a cuenta (1.75 % de ${dinero(r.ingresosBrutos)} de ingresos)`, r.pagoACuenta)}
     </ul>
-    <p id="f07-mensaje" class="mt-2 text-13 text-texto-secundario">${mensaje || 'La partida de impuestos queda en borrador en Contabilidad para que la revises y la apliques.'}</p>`;
+    <p id="f07-mensaje" class="mt-2 text-13 text-texto-secundario">${mensaje || 'La partida de impuestos queda en borrador en Contabilidad para que la revise y la aplique.'}</p>`;
   caja.classList.remove('hidden');
   $('generar-impuestos')?.addEventListener('click', generarImpuestos);
 }

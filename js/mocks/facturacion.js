@@ -315,16 +315,18 @@ const masReciente = (a, b) => `${b.fecEmi}${b.horEmi}`.localeCompare(`${a.fecEmi
 
 // ---- Lecturas ----
 
-export function listarDtesPrueba({ fecha, buscar } = {}) {
+export function listarDtesPrueba({ desde, hasta, buscar } = {}) {
   const e = leer();
   const texto = String(buscar ?? '').trim();
-  const dia = texto ? null : fecha || fechaIso();
+  desde = texto ? null : desde || fechaIso();
+  hasta = texto ? null : hasta || desde;
+  if (desde > hasta) throw new ErrorPrueba(400, 'Revise las fechas.', { campos: { desde: 'Debe ser antes de «hasta».' } });
   const todos = e.docs.map(resumenDe);
-  const documentos = (texto.length >= 3 ? filtrar(todos, { texto }) : todos.filter((d) => d.fecEmi === dia))
+  const documentos = (texto.length >= 3 ? filtrar(todos, { texto }) : todos.filter((d) => d.fecEmi >= desde && d.fecEmi <= hasta))
     .sort(masReciente).slice(0, texto ? 50 : undefined);
   const rechazados = e.docs.filter((d) => d.estado === 'RECHAZADO').sort(masReciente)
     .map((d) => ({ ...resumenDe(d), descripcionMsg: d.rechazo.descripcionMsg, observaciones: d.rechazo.observaciones, rechazadoEn: d.rechazo.rechazadoEn, corregirHasta: d.rechazo.corregirHasta }));
-  return structuredClone({ fecha: dia, documentos, hacienda: e.hacienda, contingencia: contingenciaDe(e), rechazados });
+  return structuredClone({ fecha: desde === hasta ? desde : null, desde, hasta, documentos, hacienda: e.hacienda, contingencia: contingenciaDe(e), rechazados });
 }
 
 export const detalleDtePrueba = (id, usuario) => { const e = leer(); return detalleDe(e, buscarDoc(e, id), usuario); };

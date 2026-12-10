@@ -1,24 +1,28 @@
 /**
  * bitacoraController.js — Ligia Manzano Salón
- * Pantalla Bitácora (solo lectura): los registros de un día, filtrados por módulo, persona o texto,
- * el detalle de cada uno (qué cambió) y exportar el día a Excel.
+ * Pantalla Bitácora (solo lectura): los registros de un día o de varios, filtrados por módulo, persona o texto,
+ * el detalle de cada uno (qué cambió) y exportar a Excel lo que se ve.
  *
- * URL: bitacora.html?fecha=2026-12-12
+ * URL: bitacora.html?fecha=2026-12-12 | ?desde=2026-12-01&hasta=2026-12-12
  */
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, numero, fechaIso, fechaHora, iniciales, MESES } from '../utils/formato.js';
+import { escapar, dinero, numero, fechaIso, fechaCorta, fechaHora, iniciales, MESES } from '../utils/formato.js';
+import { FECHA, moverRango, ajustarRango, rangoDeUrl, textoRango, esHoy } from '../utils/rangoFechas.js';
 import { crearPanel, htmlCabecera, htmlError } from '../utils/panel.js';
 import { crearXlsx, descargar } from '../utils/xlsx.js';
-import { listarBitacora, obtenerRegistro, todoElDia } from '../services/bitacoraService.js';
+import { listarBitacora, obtenerRegistro, todoElRango } from '../services/bitacoraService.js';
 
 const sesion = montarLayout();
 const $ = (id) => document.getElementById(id);
 const lista = $('lista');
 const panelEl = $('panel');
 
+// La lista se pagina, así que cabe un año (como los reportes)
+const MAXIMO_DIAS = 366;
+
 const estado = {
-  fecha: fechaIso(),
+  rango: { desde: fechaIso(), hasta: fechaIso() },
   modulo: '',
   idUsuario: '',
   buscar: '',
@@ -51,6 +55,7 @@ function tituloDia(iso) {
 }
 
 const horaDe = (fechaHoraIso) => new Date(fechaHoraIso).toLocaleTimeString('es-SV', { hour: 'numeric', minute: '2-digit' });
+const variosDias = () => estado.rango.desde !== estado.rango.hasta;
 
 /** Rojo lo que un auditor busca primero: seguridad, anulaciones y rechazos de Hacienda. */
 function insigniaModulo(r) {
@@ -77,7 +82,7 @@ const panel = crearPanel({
 
 function htmlFila(r) {
   return `<button type="button" data-id="${r.idBitacora}" class="fila-b min-h-12 w-full cursor-pointer border-b border-neutro-100 py-2 text-left text-15 hover:bg-fondo-sutil aria-[current=true]:bg-fondo-sutil aria-[current=true]:shadow-[inset_3px_0_0_var(--color-neutro-900)]">
-    <span class="text-sm whitespace-nowrap text-texto-secundario tabular-nums">${horaDe(r.fechaHora)}</span>
+    <span class="text-sm whitespace-nowrap text-texto-secundario tabular-nums">${variosDias() ? `${fechaCorta(r.fechaHora)}<br>` : ''}${horaDe(r.fechaHora)}</span>
     <span class="flex min-w-0 items-center gap-2 text-sm @max-2xl:hidden">${quien(r)}</span>
     <span class="@max-2xl:hidden">${insigniaModulo(r)}</span>
     <span class="min-w-0"><span class="block">${escapar(r.descripcion)}</span>
@@ -112,15 +117,21 @@ async function cargar({ mas = false } = {}) {
   const idPeticion = ++estado.peticion;
   const estadoLista = $('lista-estado');
   if (!mas) {
-    $('titulo-dia').textContent = tituloDia(estado.fecha);
-    $('fecha').value = estado.fecha;
-    $('dia-siguiente').disabled = estado.fecha >= fechaIso();
-    history.replaceState(null, '', estado.fecha === fechaIso() ? location.pathname : `${location.pathname}?fecha=${estado.fecha}`);
+    const { desde, hasta } = estado.rango;
+    $('titulo-dia').textContent = variosDias() ? textoRango(estado.rango) : tituloDia(desde);
+    $('desde').value = desde;
+    $('hasta').value = hasta;
+    $('hoy').setAttribute('aria-pressed', String(esHoy(estado.rango)));
+    $('dia-anterior').setAttribute('aria-label', variosDias() ? 'Días anteriores' : 'Día anterior');
+    $('dia-siguiente').setAttribute('aria-label', variosDias() ? 'Días siguientes' : 'Día siguiente');
+    $('dia-siguiente').disabled = hasta >= fechaIso();
+    const q = esHoy(estado.rango) ? '' : variosDias() ? `?desde=${desde}&hasta=${hasta}` : `?fecha=${desde}`;
+    history.replaceState(null, '', `${location.pathname}${q}`);
   }
   lista.setAttribute('aria-busy', 'true');
   try {
     const { contenido, totalElementos, conteos, personas } = await listarBitacora({
-      fecha: estado.fecha, modulo: estado.modulo, idUsuario: estado.idUsuario, buscar: estado.buscar, pagina: estado.pagina,
+      ...estado.rango, modulo: estado.modulo, idUsuario: estado.idUsuario, buscar: estado.buscar, pagina: estado.pagina,
     });
     if (idPeticion !== estado.peticion) return; // llegó una respuesta más nueva
     const filas = contenido.map(htmlFila).join('');
@@ -134,7 +145,7 @@ async function cargar({ mas = false } = {}) {
     estadoLista.classList.toggle('hidden', !vacia);
     estadoLista.textContent = estado.buscar || estado.idUsuario || estado.modulo
       ? 'Ningún registro coincide con estos filtros.'
-      : 'No hay registros este día.';
+      : variosDias() ? 'No hay registros en estas fechas.' : 'No hay registros este día.';
     $('cargar-mas').classList.toggle('hidden', lista.children.length >= totalElementos);
     $('exportar').disabled = vacia;
   } catch (error) {
@@ -147,9 +158,14 @@ async function cargar({ mas = false } = {}) {
   }
 }
 
-function irA(fecha) {
-  if (!fecha || fecha > fechaIso()) return;
-  estado.fecha = fecha;
+/** Va a otro día o rango (nunca después de hoy); `cambio` = el campo que tocó la persona, para corregir el otro. */
+function irA(rango, cambio = 'desde') {
+  if (!FECHA.test(rango.desde) || !FECHA.test(rango.hasta) || rango.desde > fechaIso()) {
+    $('desde').value = estado.rango.desde;
+    $('hasta').value = estado.rango.hasta;
+    return;
+  }
+  estado.rango = ajustarRango(rango, cambio, { maximo: MAXIMO_DIAS, tope: fechaIso() });
   estado.idSeleccionado = null;
   panel.cerrar();
   cargar();
@@ -233,11 +249,13 @@ async function exportar(boton) {
   boton.disabled = true;
   boton.textContent = 'Preparando…';
   try {
-    const registros = await todoElDia({ fecha: estado.fecha, modulo: estado.modulo, idUsuario: estado.idUsuario, buscar: estado.buscar });
+    const registros = await todoElRango({ ...estado.rango, modulo: estado.modulo, idUsuario: estado.idUsuario, buscar: estado.buscar });
+    const { desde, hasta } = estado.rango;
+    const nombre = variosDias() ? `${desde}_${hasta}` : desde;
     const filas = [['Fecha y hora', 'Quién', 'Módulo', 'Acción', 'Registro', 'Qué pasó'],
-      ...registros.map((r) => [`${estado.fecha} ${horaDe(r.fechaHora)}`, r.nombreUsuario ?? 'Sistema', nombreModulo(r.modulo), r.accion, r.entidadId, r.descripcion])];
-    const archivo = crearXlsx(filas, { hoja: `Bitácora ${estado.fecha}`, anchos: [20, 18, 14, 24, 34, 90] });
-    descargar(`bitacora-${estado.fecha}${estado.modulo ? `-${estado.modulo.toLowerCase()}` : ''}.xlsx`, archivo);
+      ...registros.map((r) => [`${fechaIso(new Date(r.fechaHora))} ${horaDe(r.fechaHora)}`, r.nombreUsuario ?? 'Sistema', nombreModulo(r.modulo), r.accion, r.entidadId, r.descripcion])];
+    const archivo = crearXlsx(filas, { hoja: `Bitácora ${nombre}`, anchos: [20, 18, 14, 24, 34, 90] });
+    descargar(`bitacora-${nombre}${estado.modulo ? `-${estado.modulo.toLowerCase()}` : ''}.xlsx`, archivo);
   } catch (error) {
     alert(error.message);
   } finally {
@@ -251,13 +269,14 @@ async function exportar(boton) {
 if (sesion) {
   $('dia-anterior').innerHTML = icono('izquierda');
   $('dia-siguiente').innerHTML = icono('derecha');
-  $('exportar').innerHTML = `${icono('descargar')}Exportar día`;
-  $('fecha').max = fechaIso();
+  $('exportar').innerHTML = `${icono('descargar')}Exportar`;
+  $('desde').max = fechaIso();
+  $('hasta').max = fechaIso();
 
-  $('dia-anterior').addEventListener('click', () => irA(fechaIso(estado.fecha, -1)));
-  $('dia-siguiente').addEventListener('click', () => irA(fechaIso(estado.fecha, 1)));
-  $('hoy').addEventListener('click', () => irA(fechaIso()));
-  $('fecha').addEventListener('change', (e) => irA(e.target.value));
+  $('dia-anterior').addEventListener('click', () => irA(moverRango(estado.rango, -1)));
+  $('dia-siguiente').addEventListener('click', () => irA(moverRango(estado.rango, 1), 'hasta'));
+  $('hoy').addEventListener('click', () => irA({ desde: fechaIso(), hasta: fechaIso() }));
+  for (const k of ['desde', 'hasta']) $(k).addEventListener('change', (e) => irA({ ...estado.rango, [k]: e.target.value }, k));
 
   $('persona').addEventListener('change', (e) => { estado.idUsuario = e.target.value; cargar(); });
   let espera;
@@ -284,7 +303,6 @@ if (sesion) {
     if (e.target.closest('[data-accion="cerrar"]')) panel.cerrar();
   });
 
-  const fechaUrl = new URLSearchParams(location.search).get('fecha');
-  if (/^\d{4}-\d{2}-\d{2}$/.test(fechaUrl ?? '') && fechaUrl <= fechaIso()) estado.fecha = fechaUrl;
+  estado.rango = rangoDeUrl(new URLSearchParams(location.search), { maximo: MAXIMO_DIAS, tope: fechaIso() });
   cargar();
 }

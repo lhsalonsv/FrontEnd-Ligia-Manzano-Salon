@@ -92,6 +92,8 @@
   .btn-primario { @apply bg-accion-primaria text-texto-sobre-oscuro hover:bg-accion-primaria-hover; }
   .btn-acento { @apply bg-accion-acento text-texto-sobre-oscuro hover:bg-accion-acento-hover; }
   .btn-secundario { @apply border-borde-fuerte bg-fondo-superficie text-texto-principal hover:bg-fondo-sutil; }
+  /* "Hoy" marcado cuando la pantalla ya muestra hoy */
+  .btn-secundario[aria-pressed="true"] { @apply border-accion-primaria bg-accion-primaria text-texto-sobre-oscuro hover:bg-accion-primaria-hover; }
   .btn-peligro { @apply bg-estado-error text-texto-sobre-oscuro; }
   .btn-grande { @apply h-12 text-base; }
 

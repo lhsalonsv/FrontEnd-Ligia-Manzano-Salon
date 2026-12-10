@@ -2,7 +2,7 @@
  * facturacionService.js — Ligia Manzano Salón
  * Documentos tributarios (facturas, créditos fiscales y notas de crédito).
  *
- *   GET   /api/dtes?fecha=AAAA-MM-DD | ?buscar=texto → { fecha, documentos, hacienda, contingencia, rechazados }
+ *   GET   /api/dtes?fecha=AAAA-MM-DD | ?desde=&hasta= | ?buscar=texto → { fecha, desde, hasta, documentos, hacienda, contingencia, rechazados }
  *   GET   /api/dtes/{id}                              → Detalle
  *   POST  /api/dtes/{id}/invalidar     { tipoAnulacion, motivo, solicitante, idClienteReemplazo, reembolsos } → Detalle (RECEPCIONISTA)
  *   POST  /api/dtes/{id}/nota-credito  { motivo, lineas: [{ idDetalleVenta, cantidad }], reembolso } → 201 Detalle de la nota (ADMINISTRADOR)
@@ -15,6 +15,7 @@ import { DATOS_PRUEBA } from '../config.js';
 import { authFetch, ApiError } from '../utils/authFetch.js';
 import { obtenerSesion } from '../utils/session.js';
 import { ErrorPrueba } from '../mocks/ventas.js';
+import { paramsRango, exigirRango } from '../utils/rangoFechas.js';
 import {
   listarDtesPrueba, detalleDtePrueba, invalidarPrueba, notaCreditoPrueba, correoPrueba, reenviarPrueba, reintentarPrueba,
 } from '../mocks/facturacion.js';
@@ -34,11 +35,12 @@ async function prueba(fn) {
 
 const usuario = () => obtenerSesion()?.usuario ?? null;
 
-/** Sin `fecha` ni `buscar` trae los de hoy; con `buscar` (3 letras o más) busca en todos los días. */
-export async function listarDtes({ fecha, buscar } = {}) {
-  if (DATOS_PRUEBA.facturacion) return prueba(() => listarDtesPrueba({ fecha, buscar }));
-  const q = new URLSearchParams(buscar ? { buscar } : fecha ? { fecha } : {});
-  return authFetch(`/dtes${q.size ? `?${q}` : ''}`);
+/** `{ desde, hasta }` (un día: iguales); con `buscar` (3 letras o más) busca en todos los días. */
+export async function listarDtes({ desde, hasta, buscar } = {}) {
+  if (DATOS_PRUEBA.facturacion) return prueba(() => listarDtesPrueba({ desde, hasta, buscar }));
+  if (buscar) return authFetch(`/dtes?${new URLSearchParams({ buscar })}`);
+  const r = { desde, hasta };
+  return exigirRango(await authFetch(`/dtes?${new URLSearchParams(paramsRango(r))}`), r);
 }
 
 export async function obtenerDte(idDte) {

@@ -160,6 +160,7 @@ function pintarEncabezado() {
   const n = (e) => vivas.filter((c) => c.estado === e).length;
   $('titulo-fecha').textContent = diaTexto(estado.fecha);
   $('fecha').value = estado.fecha;
+  document.querySelector('[data-accion="hoy"]').setAttribute('aria-pressed', String(estado.fecha === fechaIso()));
   $('resumen').textContent = vivas.length
     ? `${vivas.length} ${vivas.length === 1 ? 'cita' : 'citas'} · ${n('EN_CURSO')} en curso · ${n('AGENDADA')} pendientes · ${n('ATENDIDA')} atendidas`
     : 'No hay citas este día.';

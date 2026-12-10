@@ -26,13 +26,14 @@
             <div class="flex items-center gap-1">
               <button type="button" id="dia-anterior" class="btn btn-secundario size-9 p-0" aria-label="Día anterior"></button>
               <button type="button" id="dia-siguiente" class="btn btn-secundario size-9 p-0" aria-label="Día siguiente"></button>
-              <button type="button" id="hoy" class="btn btn-secundario h-9 px-3 text-sm">Hoy</button>
+              <button type="button" id="hoy" class="btn btn-secundario h-9 px-3 text-sm" aria-pressed="false">Hoy</button>
             </div>
             <h2 id="titulo-dia" class="text-xl first-letter:uppercase"></h2>
-            <label class="campo-caja h-9 min-h-0 w-auto text-sm">
-              <span class="sr-only">Elegir día</span>
-              <input id="fecha" type="date" class="tabular-nums">
-            </label>
+            <div class="flex items-center gap-2 text-sm" role="group" aria-label="Fechas">
+              <label class="campo-caja h-9 min-h-0 w-auto"><span class="sr-only">Desde</span><input id="desde" type="date" class="tabular-nums"></label>
+              <span class="text-texto-secundario">al</span>
+              <label class="campo-caja h-9 min-h-0 w-auto"><span class="sr-only">Hasta</span><input id="hasta" type="date" class="tabular-nums"></label>
+            </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-3">

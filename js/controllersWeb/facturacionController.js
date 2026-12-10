@@ -1,10 +1,10 @@
 /**
  * facturacionController.js — Ligia Manzano Salón
- * Documentos tributarios (facturas, créditos fiscales, notas de crédito) de un día o de una búsqueda, con un panel
+ * Documentos tributarios (facturas, créditos fiscales, notas de crédito) de un día, de varios días o de una búsqueda, con un panel
  * derecho para el detalle, anular, nota de crédito, contingencia y corregir un rechazado.
  * Las reglas están en utils/dte.js y la API en services/facturacionService.js.
  *
- * URL: facturacion.html?fecha=2026-11-30&id=412&buscar=ana  (todo opcional; `id` abre el detalle)
+ * URL: facturacion.html?fecha=2026-11-30 | ?desde=2026-11-01&hasta=2026-11-30, &id=412&buscar=ana  (todo opcional; `id` abre el detalle)
  */
 import '../utils/estilos.js'; // la CSP bloquea style="…"
 import { montarLayout } from '../utils/layout.js';
@@ -16,6 +16,7 @@ import { diaSemana } from '../utils/agenda.js';
 import { campo, entrada, aviso, mostrarErrores } from '../utils/formulario.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
 import { descargar } from '../utils/xlsx.js';
+import { FECHA, moverRango, ajustarRango, rangoDeUrl, textoRango, esHoy } from '../utils/rangoFechas.js';
 import {
   NOMBRE_DTE, ESTADO_DTE, TIPO_DOCUMENTO, TIPO_CONTINGENCIA, TIPO_ANULACION, documentoParaFormulario,
   numeroCorto, urlConsulta, conteos, filtrar, calcularNotaCredito, revisarAnulacion, revisarNotaCredito,
@@ -36,10 +37,12 @@ const principal = $('principal');
 const panelEl = $('panel');
 const SIN_CAMBIOS = 'Hay cambios sin guardar. ¿Salir sin guardar?';
 const BTN = 'btn w-full';
+// ponytail: la lista no se pagina; un mes (~1,500 documentos) es el tope. Más, con paginación en la API.
+const MAXIMO_DIAS = 31;
 const MONO = 'font-mono text-sm break-all';
 
 const estado = {
-  fecha: '', buscar: '', filtro: '', tipo: '', datos: null, idDte: null, detalle: null, vista: '', f: {},
+  rango: { desde: '', hasta: '' }, buscar: '', filtro: '', tipo: '', datos: null, idDte: null, detalle: null, vista: '', f: {},
   sucio: false, enviando: false, peticion: 0, peticionClientes: 0, resultados: [], pidiendoCorreo: false,
 };
 
@@ -56,6 +59,7 @@ const diaTexto = (f) => `${DIAS[diaSemana(f) - 1]} ${fechaLarga(f)}`;
 /** Plazo dentro de una frase: «hasta hoy, 7:04 p. m.» o «hasta 9 dic, 12:53 p. m.». */
 const plazo = (v) => fechaHora(v).replace(/^Hoy/, 'hoy');
 const buscando = () => estado.buscar.trim().length >= 3;
+const variosDias = () => !buscando() && estado.rango.desde !== estado.rango.hasta;
 const nombreReceptor = (d) => (d.receptorNombre ? escapar(d.receptorNombre) : '<span class="text-texto-secundario">Consumidor final</span>');
 const mono = (t) => `<span class="${MONO}">${escapar(t)}</span>`;
 const enmascarar = (correo) => String(correo ?? '').replace(/^(.)[^@]*@/, '$1•••@');
@@ -76,7 +80,10 @@ const panel = crearPanel({
 
 function sincronizarUrl() {
   const url = new URL(location.href);
-  url.searchParams.set('fecha', estado.fecha);
+  const { desde, hasta } = estado.rango;
+  for (const k of ['fecha', 'desde', 'hasta']) url.searchParams.delete(k);
+  if (desde === hasta) url.searchParams.set('fecha', desde);
+  else { url.searchParams.set('desde', desde); url.searchParams.set('hasta', hasta); }
   for (const [k, v] of [['buscar', buscando() ? estado.buscar.trim() : ''], ['id', estado.idDte ?? '']]) {
     if (v) url.searchParams.set(k, v); else url.searchParams.delete(k);
   }
@@ -95,7 +102,7 @@ function htmlFila(d) {
   const anulado = d.estado === 'INVALIDADO';
   return `<li><button type="button" data-accion="doc" data-id="${d.idDte}"
     class="grid min-h-[56px] w-full cursor-pointer grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-neutro-100 px-4 py-2 text-left text-15 leading-tight tabular-nums hover:bg-fondo-sutil aria-[current=true]:bg-fondo-sutil aria-[current=true]:shadow-[inset_3px_0_0_var(--color-neutro-900)]">
-    <span class="whitespace-nowrap text-sm text-texto-secundario">${buscando() ? `${fechaCorta(d.fecEmi)}<br>` : ''}${hora12(d.horEmi)}</span>
+    <span class="whitespace-nowrap text-sm text-texto-secundario">${buscando() || variosDias() ? `${fechaCorta(d.fecEmi)}<br>` : ''}${hora12(d.horEmi)}</span>
     <span class="min-w-0"><b class="block truncate font-semibold">${nombreReceptor(d)}</b>
       <small class="block truncate text-13 text-texto-secundario">${NOMBRE_DTE[d.tipoDte]} · <span class="font-mono">${escapar(numeroCorto(d.numeroControl))}</span></small></span>
     <span class="flex flex-col items-end gap-1"><b class="font-semibold ${anulado ? 'text-texto-secundario line-through' : ''}">${dinero(d.totalPagar)}</b>
@@ -109,8 +116,13 @@ function pintar() {
   const { documentos, hacienda, contingencia, rechazados } = estado.datos;
   const cuenta = conteos(documentos);
 
-  $('titulo-fecha').textContent = buscando() ? `Resultados de «${estado.buscar.trim()}»` : diaTexto(estado.fecha);
-  $('fecha').value = estado.fecha;
+  const { desde, hasta } = estado.rango;
+  $('titulo-fecha').textContent = buscando() ? `Resultados de «${estado.buscar.trim()}»` : variosDias() ? textoRango(estado.rango) : diaTexto(desde);
+  $('desde').value = desde;
+  $('hasta').value = hasta;
+  document.querySelector('[data-accion="hoy"]').setAttribute('aria-pressed', String(!buscando() && esHoy(estado.rango)));
+  document.querySelector('[data-accion="dia-anterior"]').setAttribute('aria-label', variosDias() ? 'Días anteriores' : 'Día anterior');
+  document.querySelector('[data-accion="dia-siguiente"]').setAttribute('aria-label', variosDias() ? 'Días siguientes' : 'Día siguiente');
   const total = documentos.filter((d) => d.estado !== 'INVALIDADO').reduce((s, d) => s + Number(d.totalPagar), 0);
   $('resumen').textContent = documentos.length
     ? `${documentos.length} ${documentos.length === 1 ? 'documento' : 'documentos'} · ${dinero(total)}`
@@ -138,7 +150,7 @@ function pintar() {
   const visibles = filtrar(documentos, { estado: estado.filtro, tipo: estado.tipo, texto: '' });
   $('lista').innerHTML = visibles.length
     ? `<ul class="tarjeta overflow-hidden rounded-grande px-4">${visibles.map(htmlFila).join('')}</ul>`
-    : `<p class="tarjeta rounded-grande px-4 py-10 text-center text-texto-secundario">${buscando() ? 'No hay documentos con ese texto.' : 'No hay documentos este día.'}</p>`;
+    : `<p class="tarjeta rounded-grande px-4 py-10 text-center text-texto-secundario">${buscando() ? 'No hay documentos con ese texto.' : variosDias() ? 'No hay documentos en estas fechas.' : 'No hay documentos este día.'}</p>`;
   marcarSeleccion();
 }
 
@@ -146,7 +158,7 @@ async function cargar() {
   const id = ++estado.peticion;
   sincronizarUrl();
   try {
-    const datos = await listarDtes(buscando() ? { buscar: estado.buscar.trim() } : { fecha: estado.fecha });
+    const datos = await listarDtes(buscando() ? { buscar: estado.buscar.trim() } : estado.rango);
     if (id !== estado.peticion) return false;
     estado.datos = { ...datos, documentos: datos.documentos ?? [], rechazados: datos.rechazados ?? [], hacienda: datos.hacienda ?? { enLinea: true } };
     pintar();
@@ -157,11 +169,15 @@ async function cargar() {
   }
 }
 
-function irA(fecha) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || (fecha === estado.fecha && !buscando())) { $('fecha').value = estado.fecha; return; }
-  if (estado.sucio && !confirm(SIN_CAMBIOS)) { $('fecha').value = estado.fecha; return; }
+/** Va a otro día o rango; `cambio` = el campo que tocó la persona ('desde' | 'hasta'), para corregir el otro. */
+function irA(rango, cambio = 'desde') {
+  const devolver = () => { $('desde').value = estado.rango.desde; $('hasta').value = estado.rango.hasta; };
+  if (!FECHA.test(rango.desde) || !FECHA.test(rango.hasta)) return devolver();
+  const nuevo = ajustarRango(rango, cambio, { maximo: MAXIMO_DIAS });
+  if (nuevo.desde === estado.rango.desde && nuevo.hasta === estado.rango.hasta && !buscando()) return devolver();
+  if (estado.sucio && !confirm(SIN_CAMBIOS)) return devolver();
   estado.sucio = false;
-  estado.fecha = fecha;
+  estado.rango = nuevo;
   estado.buscar = '';
   $('buscar').value = '';
   panel.cerrar();
@@ -666,9 +682,9 @@ const ACCIONES = {
   'cliente-elegir': (b) => elegirCliente(Number(b.dataset.id)),
   'cliente-quitar': () => { estado.f.cliente = null; estado.f.consumidorFinal = false; pintarAnular(); $('f-cliente').focus(); },
   'consumidor-final': () => { estado.f.consumidorFinal = true; estado.sucio = true; pintarAnular(); $('f-motivo').focus(); },
-  'dia-anterior': () => irA(fechaIso(estado.fecha, -1)),
-  'dia-siguiente': () => irA(fechaIso(estado.fecha, 1)),
-  hoy: () => irA(fechaIso()),
+  'dia-anterior': () => irA(moverRango(estado.rango, -1)),
+  'dia-siguiente': () => irA(moverRango(estado.rango, 1)),
+  hoy: () => irA({ desde: fechaIso(), hasta: fechaIso() }),
 };
 
 principal.addEventListener('click', (e) => {
@@ -708,7 +724,7 @@ panelEl.addEventListener('change', (e) => {
   else if (t.name === 'reembolso') { pintarNc(); $('f-reembolso').focus(); }
 });
 
-$('fecha').addEventListener('change', (e) => irA(e.target.value));
+for (const k of ['desde', 'hasta']) $(k).addEventListener('change', (e) => irA({ ...estado.rango, [k]: e.target.value }, k));
 let esperaBuscar;
 $('buscar').addEventListener('input', (e) => {
   clearTimeout(esperaBuscar);
@@ -734,7 +750,7 @@ $('icono-buscar').innerHTML = icono('buscar');
 
 async function iniciar() {
   const params = new URLSearchParams(location.search);
-  estado.fecha = /^\d{4}-\d{2}-\d{2}$/.test(params.get('fecha') ?? '') ? params.get('fecha') : fechaIso();
+  estado.rango = rangoDeUrl(params, { maximo: MAXIMO_DIAS });
   estado.buscar = params.get('buscar') ?? '';
   $('buscar').value = estado.buscar;
   $('lista').innerHTML = '<p class="py-8 text-center text-texto-secundario" role="status">Cargando los documentos…</p>';

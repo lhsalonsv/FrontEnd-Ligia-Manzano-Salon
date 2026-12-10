@@ -1117,14 +1117,16 @@ Solo lectura: no hay endpoints para crear, editar ni borrar. Cada registro lo es
 
 Quién la ve: por ahora **Administrador y Auditor** (borrador de la matriz de roles); 403 para los demás.
 
-### `GET /api/bitacora?fecha=2026-12-12&modulo=&idUsuario=&buscar=&pagina=0&tamano=100`
+### `GET /api/bitacora?fecha=2026-12-12&modulo=&idUsuario=&buscar=&pagina=0&tamano=100` · `GET /api/bitacora?desde=2026-12-01&hasta=2026-12-12&…`
 
-- `fecha`: obligatoria, un día (hora de El Salvador). `modulo` (opcional): uno de la tabla de abajo. `idUsuario` (opcional): un usuario, o `sistema` para los registros sin usuario.
+- `fecha` (un día) **o** `desde` + `hasta` (varios días, los dos incluidos; 10 dic) — hora de El Salvador. `fecha=X` es lo mismo que `desde=X&hasta=X`. 400 con `campos.desde` / `campos.hasta` si falta una, `desde` es después de `hasta` o son más de 366 días.
+- La respuesta repite **`desde` y `hasta`** (con `fecha` también): el frontend los compara para saber que se filtró el rango. `modulo` (opcional): uno de la tabla de abajo. `idUsuario` (opcional): un usuario, o `sistema` para los registros sin usuario.
 - `buscar` (opcional): en `descripcion` y `entidad_id`, sin importar tildes ni mayúsculas ("0406", "Carmen", "C-0158").
 - Orden: el más reciente primero (`fecha_hora`, `id_bitacora`). Paginación como en Reglas generales (aquí `tamano` 100).
 
 ```json
 {
+  "desde": "2026-12-12", "hasta": "2026-12-12",
   "contenido": [
     { "idBitacora": 9120, "fechaHora": "2026-12-12T13:15:00-06:00", "idUsuario": 1, "nombreUsuario": "Ligia Manzano",
       "modulo": "ANULACIONES", "accion": "ANULAR", "entidad": "DTE", "entidadId": "DTE-01-M001P001-000000000000406",
@@ -1136,7 +1138,7 @@ Quién la ve: por ahora **Administrador y Auditor** (borrador de la matriz de ro
 }
 ```
 
-- `conteos`: por módulo **del día**, con `buscar` e `idUsuario` aplicados pero sin `modulo`; solo los módulos que tienen registros. `personas`: quienes tienen registros ese día (para el filtro). `nombreUsuario` es `null` si lo hizo el sistema.
+- `conteos`: por módulo **de las fechas pedidas**, con `buscar` e `idUsuario` aplicados pero sin `modulo`; solo los módulos que tienen registros. `personas`: quienes tienen registros en esas fechas (para el filtro). `nombreUsuario` es `null` si lo hizo el sistema.
 - `descripcion` la arma el backend al guardar, en pasado y con los datos que identifican (cliente, número, monto): es lo que se lee en la lista.
 
 | `modulo` | Ejemplos de `accion` |
@@ -1346,11 +1348,11 @@ Pantallas `facturacion.html` (`?fecha=2026-12-12`, `?id=412` abre el detalle, `?
 
 **Lo que hace el backend solo, sin pantalla:** transmitir, reintentar cuando Hacienda no responde, mandar el evento de contingencia y el lote, y mandar el correo con el PDF y el JSON al emitir. El PDF del correo lleva los mismos campos que la hoja impresa del frontend (`js/controllersWeb/dteImprimirController.js`).
 
-### `GET /api/dtes?fecha=2026-12-12` · `GET /api/dtes?buscar=aguilar`
-Con `fecha`: los documentos de ese día (por `fec_emi`), más reciente primero. Con `buscar` (3 letras o más): nombre del receptor, número de control o código de generación, de cualquier día, máximo 50, más reciente primero; `fecha` va `null`.
+### `GET /api/dtes?fecha=2026-12-12` · `GET /api/dtes?desde=2026-12-01&hasta=2026-12-12` · `GET /api/dtes?buscar=aguilar`
+Con `fecha`: los documentos de ese día (por `fec_emi`), más reciente primero. **Con `desde` + `hasta` (10 dic):** los de esos días, los dos incluidos, más reciente primero; la pantalla pide como máximo 31 días (la lista no se pagina). 400 con `campos.desde` / `campos.hasta` si falta una, `desde` es después de `hasta` o son más de 31 días. La respuesta repite **`desde` y `hasta`** (con `fecha` = un día también vienen, iguales; con `buscar` van `null`): el frontend los compara para saber que se filtró el rango. Con `buscar` (3 letras o más): nombre del receptor, número de control o código de generación, de cualquier día, máximo 50, más reciente primero; `fecha` va `null`.
 ```json
 {
-  "fecha": "2026-12-12",
+  "fecha": "2026-12-12", "desde": "2026-12-12", "hasta": "2026-12-12",
   "documentos": [
     { "idDte": 412, "tipoDte": "01", "numeroControl": "DTE-01-M001P001-000000000000412", "codigoGeneracion": "7C3E9A21-4B8D-4F6A-9E2C-1D5B8A0F3E64",
       "estado": "PROCESADO", "fecEmi": "2026-12-12", "horEmi": "14:04:10", "receptorNombre": "Carmen Aguilar", "totalPagar": 91.00,
