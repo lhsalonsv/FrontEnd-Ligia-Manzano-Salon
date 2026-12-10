@@ -153,7 +153,7 @@ function htmlTicket(d) {
   return `<article class="dte-ticket">
     ${id.ambiente === '00' ? '<p class="mb-1 border border-black py-0.5 text-center font-bold">DOCUMENTO DE PRUEBA<br>CARECE DE VALOR LEGAL</p>' : ''}
     <div class="text-center">
-      <img src="img/isotipo-ticket.svg" alt="" class="mx-auto mt-1 mb-1 h-[14mm] w-auto">
+      <img src="img/isotipo-ticket.svg" alt="" width="53" height="51" class="mx-auto my-1"><!-- 14 mm; el tamaño va en el HTML para no depender de que el CSS esté al día -->
       <p class="text-[13px] font-bold">${vacio(e.nombreComercial ?? e.nombre)}</p>
       ${e.nombreComercial ? `<p>${vacio(e.nombre)}</p>` : ''}
       <p>NIT ${e.nit ? escapar(nitConGuiones(e.nit)) : '—'} · NRC ${e.nrc ? escapar(nrcConGuion(e.nrc)) : '—'}</p>
