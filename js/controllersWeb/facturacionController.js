@@ -19,10 +19,10 @@ import { descargar } from '../utils/xlsx.js';
 import { FECHA, moverRango, ajustarRango, rangoDeUrl, textoRango, esHoy } from '../utils/rangoFechas.js';
 import {
   NOMBRE_DTE, ESTADO_DTE, TIPO_DOCUMENTO, TIPO_CONTINGENCIA, TIPO_ANULACION, documentoParaFormulario,
-  numeroCorto, urlConsulta, conteos, filtrar, calcularNotaCredito, revisarAnulacion, revisarNotaCredito,
+  numeroCorto, urlConsulta, conteos, filtrar, calcularNotaCredito, revisarAnulacion, revisarNotaCredito, rechazoVencido,
 } from '../utils/dte.js';
 import {
-  listarDtes, obtenerDte, invalidarDte, emitirNotaCredito, enviarCorreoDte, reenviarDte, reintentarContingencia,
+  listarDtes, obtenerDte, invalidarDte, emitirNotaCredito, enviarCorreoDte, reenviarDte, emitirNuevoDte, reintentarContingencia,
 } from '../services/facturacionService.js';
 import { listarClientes, obtenerCliente } from '../services/clientesService.js';
 
@@ -133,8 +133,10 @@ function pintar() {
 
   const franjas = rechazados.map((r) => `<div class="aviso aviso-error flex-wrap items-center">${icono('alerta')}
     <p class="min-w-0 flex-1"><b class="font-semibold">${RECHAZADA[r.tipoDte]} por Hacienda:</b> <span class="font-mono text-sm">${escapar(numeroCorto(r.numeroControl))}</span>, ${r.receptorNombre ? escapar(r.receptorNombre) : 'consumidor final'}, ${dinero(r.totalPagar)}.
-      ${escapar(sinPunto(r.descripcionMsg))}${r.observaciones?.length ? ` (${escapar(r.observaciones.map(sinPunto).join('; '))})` : ''}. Tiene hasta ${escapar(plazo(r.corregirHasta))} para ${r.tipoDte === '03' ? 'corregirlo' : 'corregirla'}.</p>
-    ${puedeOperar ? `<button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="corregir" data-id="${r.idDte}">Corregir y reenviar</button>` : ''}</div>`);
+      ${escapar(sinPunto(r.descripcionMsg))}${r.observaciones?.length ? ` (${escapar(r.observaciones.map(sinPunto).join('; '))})` : ''}. ${rechazoVencido(r)
+    ? `Venció el plazo para ${r.tipoDte === '03' ? 'corregirlo' : 'corregirla'} (era hasta ${escapar(plazo(r.corregirHasta))}): hay que emitir ${r.tipoDte === '03' ? 'uno nuevo' : 'una nueva'}.`
+    : `Tiene hasta ${escapar(plazo(r.corregirHasta))} para ${r.tipoDte === '03' ? 'corregirlo' : 'corregirla'}.`}</p>
+    ${puedeOperar ? `<button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="corregir" data-id="${r.idDte}">${rechazoVencido(r) ? 'Emitir nuevo' : 'Corregir y reenviar'}</button>` : ''}</div>`);
   if (contingencia) {
     const h = new Date(contingencia.inicio);
     franjas.push(`<div class="aviso aviso-aviso flex-wrap items-center">${icono('advertencia')}
@@ -274,6 +276,7 @@ function htmlRelaciones(d) {
   if (d.relacionado) filas.push(`<dt>Relación</dt><dd>Corrige el crédito fiscal ${enlaceDoc(d.relacionado)}</dd>`);
   if (d.notasCredito?.length) filas.push(`<dt>Notas de crédito</dt><dd>${d.notasCredito.map((n) => `${enlaceDoc(n)} <small>${ESTADO_DTE[n.estado]} · ${dinero(n.totalPagar)}</small>`).join('')}</dd>`);
   if (d.reemplazaA) filas.push(`<dt>Reemplaza a</dt><dd>${enlaceDoc(d.reemplazaA)}</dd>`);
+  if (d.reemplazadoPor) filas.push(`<dt>Emitido de nuevo</dt><dd>${enlaceDoc(d.reemplazadoPor)}<small>Este no tiene validez: el que vale es el nuevo.</small></dd>`);
   if (d.invalidacion) {
     const i = d.invalidacion;
     filas.push(`<dt>Anulado</dt><dd>${escapar(TIPO_ANULACION[i.tipoAnulacion])}<small>${escapar(i.motivo)}</small><small>La pidió ${escapar(i.solicitante)} · ${escapar(fechaHora(i.fecha))}</small>
@@ -306,7 +309,7 @@ function pintarDetalle({ exito = '', error = '' } = {}) {
     `<button type="button" class="${BTN} btn-secundario" data-accion="json">${icono('descargar')}Descargar JSON</button>`,
     puedeOperar && imprimible ? `<button type="button" class="${BTN} btn-secundario" data-accion="correo">Reenviar correo</button>` : '',
     d.estado === 'PROCESADO' || d.estado === 'INVALIDADO' ? `<a class="${BTN} btn-secundario" href="${escapar(urlConsulta(d))}" target="_blank" rel="noopener">Ver en Hacienda</a>` : '',
-    puedeOperar && d.estado === 'RECHAZADO' ? `<button type="button" class="${BTN} btn-primario" data-accion="vista" data-vista="corregir">Corregir y reenviar</button>` : '',
+    puedeOperar && d.estado === 'RECHAZADO' && !d.reemplazadoPor ? `<button type="button" class="${BTN} btn-primario" data-accion="vista" data-vista="corregir">${rechazoVencido(d.rechazo) ? 'Emitir nuevo' : 'Corregir y reenviar'}</button>` : '',
     puedeNotaCredito && d.tipoDte === '03' && nc && !nc.bloqueo ? `<button type="button" class="${BTN} btn-secundario" data-accion="vista" data-vista="nc">Emitir nota de crédito</button>` : '',
   ].join('');
   const sinNc = puedeNotaCredito && d.tipoDte === '03' && d.estado === 'PROCESADO' && nc?.bloqueo in BLOQUEO_NC ? `<p class="px-6 text-sm text-texto-secundario">${BLOQUEO_NC[nc.bloqueo]}</p>` : '';
@@ -316,7 +319,8 @@ function pintarDetalle({ exito = '', error = '' } = {}) {
     ${exito ? htmlExito(exito) : ''}${error ? `${htmlError(error)}<div class="h-4"></div>` : ''}
     ${d.rechazo ? `<div class="aviso aviso-error mx-6 mb-4">${icono('alerta')}<div><b class="block font-semibold">Hacienda lo rechazó</b>${escapar(d.rechazo.descripcionMsg)}
       ${d.rechazo.observaciones.length ? `<ul class="mt-1 list-disc pl-5">${d.rechazo.observaciones.map((o) => `<li>${escapar(o)}</li>`).join('')}</ul>` : ''}
-      <span class="mt-1 block text-sm">Tiene hasta ${escapar(plazo(d.rechazo.corregirHasta))} para corregirlo.</span></div></div>` : ''}
+      <span class="mt-1 block text-sm">${d.reemplazadoPor ? 'Ya se emitió uno nuevo para esta venta.' : rechazoVencido(d.rechazo)
+    ? `Venció el plazo para corregirlo (era hasta ${escapar(plazo(d.rechazo.corregirHasta))}): ya no se reenvía, se emite uno nuevo.` : `Tiene hasta ${escapar(plazo(d.rechazo.corregirHasta))} para corregirlo.`}</span></div></div>` : ''}
     <dl class="datos">
       ${copiable('N.º de control', d.numeroControl)}
       ${copiable('Código', d.codigoGeneracion)}
@@ -558,14 +562,16 @@ function pintarCorregir() {
   const d = estado.detalle;
   const f = estado.f;
   const r = d.rechazo;
+  const nuevo = rechazoVencido(r);
   panelEl.innerHTML = `<form id="form-corregir" class="flex min-h-0 flex-1 flex-col" novalidate>
-    ${cabeceraDoc(d, 'Corregir y reenviar')}
+    ${cabeceraDoc(d, nuevo ? 'Emitir documento nuevo' : 'Corregir y reenviar')}
     <div id="error-general" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
     ${r ? `<div class="aviso aviso-error mx-6 mb-4">${icono('alerta')}<div><b class="block font-semibold">${escapar(r.descripcionMsg)}</b>
       ${r.observaciones.length ? `<ul class="list-disc pl-5">${r.observaciones.map((o) => `<li>${escapar(o)}</li>`).join('')}</ul>` : ''}
-      <span class="mt-1 block text-sm">Tiene hasta ${escapar(plazo(r.corregirHasta))} (24 h).</span></div></div>` : ''}
-    ${d.tipoDte === '01' ? htmlCamposReceptor(f) : htmlFichaReceptor(d)}
-    ${pieForm('Se reenvía con el mismo código de generación.', `<button type="submit" class="btn btn-primario" ${estado.enviando ? 'disabled' : ''}>Reenviar a Hacienda</button>`)}
+      <span class="mt-1 block text-sm">${nuevo ? `El plazo de 24 h venció: era hasta ${escapar(plazo(r.corregirHasta))}` : `Tiene hasta ${escapar(plazo(r.corregirHasta))} (24 h).`}</span></div></div>` : ''}
+    ${nuevo ? '<p class="px-6 pb-4 text-15">Este documento nunca tuvo validez y ya no se puede reenviar. Se emite uno nuevo para la misma venta, con otro código de generación y otro número de control. La venta, la caja y el inventario no cambian.</p>' : ''}
+    ${d.tipoDte === '01' ? htmlCamposReceptor(f) : htmlFichaReceptor(d, nuevo)}
+    ${pieForm(nuevo ? 'Se emite con código y número nuevos.' : 'Se reenvía con el mismo código de generación.', `<button type="submit" class="btn btn-primario" ${estado.enviando ? 'disabled' : ''}>${nuevo ? 'Emitir nuevo' : 'Reenviar a Hacienda'}</button>`)}
   </form>`;
 }
 
@@ -574,9 +580,9 @@ function pintarCorregir() {
  * rel="opener": la sesión vive en sessionStorage y Chrome solo la copia a la pestaña nueva si conserva el opener
  * (target=_blank sin rel ya es noopener).
  */
-function htmlFichaReceptor(d) {
+function htmlFichaReceptor(d, nuevo = false) {
   return `<div class="flex flex-col gap-3 px-6 pb-4 text-15">
-      <p>Los datos fiscales (NIT, NRC, actividad, dirección) salen de la ficha de <b class="font-semibold">${escapar(d.receptorNombre ?? 'la clienta')}</b>. Corríjalos allá y vuelva aquí para reenviar: la API lee la ficha otra vez.</p>
+      <p>Los datos fiscales (NIT, NRC, actividad, dirección) salen de la ficha de <b class="font-semibold">${escapar(d.receptorNombre ?? 'la clienta')}</b>. Corríjalos allá y vuelva aquí para ${nuevo ? 'emitir el nuevo' : 'reenviar'}: la API lee la ficha otra vez.</p>
       ${d.idCliente ? `<a class="btn btn-secundario" href="clientes.html?id=${d.idCliente}" target="_blank" rel="opener">Abrir la ficha en Clientes</a>` : ''}
     </div>`;
 }
@@ -598,16 +604,17 @@ async function reenviar(form) {
   const f = estado.f;
   const vacio = estado.detalle.tipoDte !== '01' // CCF y NC: la API vuelve a leer la ficha del cliente
     || ['receptor-nombre', 'receptor-tipo', 'receptor-numero', 'receptor-correo'].every((k) => !f[k].trim());
+  const nuevo = rechazoVencido(estado.detalle.rechazo);
   estado.enviando = true;
   form.querySelector('[type="submit"]').disabled = true;
   try {
-    const r = await reenviarDte(estado.detalle.idDte, vacio ? null : {
+    const r = await (nuevo ? emitirNuevoDte : reenviarDte)(estado.detalle.idDte, vacio ? null : {
       nombre: f['receptor-nombre'].trim(), tipoDocumento: f['receptor-tipo'], numDocumento: f['receptor-numero'].trim(), correo: f['receptor-correo'].trim(),
     });
     estado.sucio = false;
     await cargar();
     await abrir(r.idDte, r.estado === 'RECHAZADO'
-      ? { error: 'Hacienda lo rechazó otra vez. Revise las observaciones y corríjalo.' } : { exito: 'Hacienda aceptó el documento.' });
+      ? { error: 'Hacienda lo rechazó otra vez. Revise las observaciones y corríjalo.' } : { exito: nuevo ? 'Hacienda aceptó el documento nuevo.' : 'Hacienda aceptó el documento.' });
   } catch (error) {
     errorApi(form, error);
     form.querySelector('[type="submit"]').disabled = false;

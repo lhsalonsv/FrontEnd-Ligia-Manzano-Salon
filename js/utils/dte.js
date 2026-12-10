@@ -84,6 +84,9 @@ export function plazoAnulacion(tipoDte, fechaSello) {
 /** Último día para una nota de crédito: 3 meses desde la fecha del crédito fiscal. */
 export const plazoNotaCredito = (fecEmiCcf) => sumarMeses(fecEmiCcf, 3);
 
+/** ¿Pasaron las 24 h para corregir y reenviar un rechazado? Entonces ya no se reenvía: se emite uno nuevo (emitir-nuevo). */
+export const rechazoVencido = (rechazo, ahora = new Date()) => Boolean(rechazo?.corregirHasta) && new Date(rechazo.corregirHasta) <= ahora;
+
 export function conteos(documentos) {
   const c = { todas: documentos.length, PENDIENTE: 0, PROCESADO: 0, RECHAZADO: 0, CONTINGENCIA: 0, INVALIDADO: 0 };
   for (const d of documentos) if (d.estado in c) c[d.estado]++;

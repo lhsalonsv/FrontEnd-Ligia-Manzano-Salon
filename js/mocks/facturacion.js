@@ -18,6 +18,7 @@ import { centavos, sinIva } from '../utils/calculos.js';
 import { fechaIso } from '../utils/formato.js';
 import {
   TIPO_DOCUMENTO, enLetras, calcularNotaCredito, filtrar, plazoAnulacion, plazoNotaCredito, revisarAnulacion, revisarNotaCredito,
+  rechazoVencido, numeroCorto,
 } from '../utils/dte.js';
 
 const CLAVE = 'lms.prueba-facturacion';
@@ -174,6 +175,13 @@ function inicial() {
       };
     }
   });
+  // Un CCF de hace dos días al que ya se le pasaron las 24 h: no se reenvía, se emite uno nuevo
+  const antier = diaAtras(2); antier.setHours(16, 30, 0);
+  const vencido = nuevoDoc(e, { tipoDte: '03', ...local(antier), cliente: cliente(10), entradas: [S(6, 1, 1)], forma: 4, estado: 'RECHAZADO', numero: e.numero++, cobradoPor: cobrado, idVenta: 800 + e.numero });
+  vencido.rechazo = {
+    descripcionMsg: 'NIT CONTRIBUYENTE NO EXISTE', observaciones: ['[receptor.nit] NIT CONTRIBUYENTE NO EXISTE'],
+    rechazadoEn: new Date(antier.getTime() + 60000).toISOString(), corregirHasta: new Date(antier.getTime() + 60000 + 86400000).toISOString(),
+  };
   e.contingencia = { inicio: new Date(Date.now() - 50 * 60000).toISOString(), tipoContingencia: 1 };
   e.hacienda = { enLinea: false, ultimoIntento: new Date(Date.now() - 2 * 60000).toISOString(), proximoIntento: new Date(Date.now() + 3 * 60000).toISOString() };
   return e;
@@ -297,7 +305,7 @@ function detalleDe(e, doc, usuario) {
     anulacion: anulacionDe(e, doc), notaCredito: notaCreditoDe(e, doc),
     notasCredito: esCcf ? e.docs.filter((d) => d.idDteRelacionado === doc.idDte).map((n) => ({ idDte: n.idDte, numeroControl: n.numeroControl, estado: n.estado, fecEmi: n.fecEmi, totalPagar: n.totales.total })) : [],
     relacionado: ccf && { idDte: ccf.idDte, tipoDte: ccf.tipoDte, numeroControl: ccf.numeroControl, codigoGeneracion: ccf.codigoGeneracion, fecEmi: ccf.fecEmi },
-    invalidacion: doc.invalidacion, reemplazaA: doc.reemplazaA, rechazo: doc.rechazo, responsable: responsableDe(usuario),
+    invalidacion: doc.invalidacion, reemplazaA: doc.reemplazaA, reemplazadoPor: doc.reemplazadoPor ?? null, rechazo: doc.rechazo, responsable: responsableDe(usuario),
     ubicacion: { emisor: ubicacionDe(NEGOCIO_PRUEBA.idDistrito), receptor: doc.ubicacionReceptor }, json: jsonDe(doc, ccf),
   });
 }
@@ -324,7 +332,7 @@ export function listarDtesPrueba({ desde, hasta, buscar } = {}) {
   const todos = e.docs.map(resumenDe);
   const documentos = (texto.length >= 3 ? filtrar(todos, { texto }) : todos.filter((d) => d.fecEmi >= desde && d.fecEmi <= hasta))
     .sort(masReciente).slice(0, texto ? 50 : undefined);
-  const rechazados = e.docs.filter((d) => d.estado === 'RECHAZADO').sort(masReciente)
+  const rechazados = e.docs.filter((d) => d.estado === 'RECHAZADO' && !d.reemplazadoPor).sort(masReciente)
     .map((d) => ({ ...resumenDe(d), descripcionMsg: d.rechazo.descripcionMsg, observaciones: d.rechazo.observaciones, rechazadoEn: d.rechazo.rechazadoEn, corregirHasta: d.rechazo.corregirHasta }));
   return structuredClone({ fecha: desde === hasta ? desde : null, desde, hasta, documentos, hacienda: e.hacienda, contingencia: contingenciaDe(e), rechazados });
 }
@@ -401,10 +409,8 @@ export function correoPrueba(id, correo) {
   return { correoEnviadoEn: doc.correoEnviadoEn, correo: destino };
 }
 
-export function reenviarPrueba(id, receptor, usuario) {
-  const e = leer();
-  const doc = buscarDoc(e, id);
-  if (doc.estado !== 'RECHAZADO') throw new ErrorPrueba(409, 'Solo se reenvían los documentos rechazados.', { codigo: 'ESTADO_INVALIDO' });
+/** Los 400 del receptor de reenviar y emitir-nuevo; si viene, lo pone en `doc`. */
+function aplicarReceptor(doc, receptor) {
   if (receptor) {
     const campos = {};
     // Factura a consumidor final (menos de $25,000): nombre y documento son opcionales, pero tipo y número van juntos
@@ -422,10 +428,43 @@ export function reenviarPrueba(id, receptor, usuario) {
   } else {
     doc.receptor.correo = doc.receptorCorreo = null;
   }
+}
+
+export function reenviarPrueba(id, receptor, usuario) {
+  const e = leer();
+  const doc = buscarDoc(e, id);
+  if (doc.estado !== 'RECHAZADO') throw new ErrorPrueba(409, 'Solo se reenvían los documentos rechazados.', { codigo: 'ESTADO_INVALIDO' });
+  if (rechazoVencido(doc.rechazo)) throw new ErrorPrueba(409, 'Venció el plazo para corregir este documento (24 h).', { codigo: 'FUERA_DE_PLAZO' });
+  aplicarReceptor(doc, receptor);
   const { fecha, hora } = local();
   Object.assign(doc, { estado: 'PROCESADO', selloRecibido: sello(), fhProcesamiento: isoLocal(fecha, hora), rechazo: null });
   guardar(e);
   return detalleDe(e, doc, usuario);
+}
+
+/** Rechazado vencido: otro documento (otro código y número) para la misma venta; el rechazado queda con reemplazadoPor. */
+export function emitirNuevoPrueba(id, receptor, usuario) {
+  const e = leer();
+  const doc = buscarDoc(e, id);
+  if (doc.estado !== 'RECHAZADO') throw new ErrorPrueba(409, 'Solo se emite de nuevo un documento rechazado.', { codigo: 'ESTADO_INVALIDO' });
+  if (doc.reemplazadoPor) throw new ErrorPrueba(409, `Ya se emitió el documento nuevo: ${numeroCorto(doc.reemplazadoPor.numeroControl)}.`, { codigo: 'YA_EMITIDO' });
+  if (!rechazoVencido(doc.rechazo)) throw new ErrorPrueba(409, 'Todavía está en plazo: corríjalo y reenvíelo con el mismo código.', { codigo: 'DENTRO_DE_PLAZO' });
+  const { fecha, hora } = local();
+  const nuevo = {
+    ...structuredClone(doc), idDte: ++e.ultimoDte, numeroControl: numeroDe(doc.tipoDte, tomarCorrelativoPrueba()), codigoGeneracion: crypto.randomUUID().toUpperCase(),
+    estado: 'PROCESADO', fecEmi: fecha, horEmi: hora, selloRecibido: sello(), fhProcesamiento: isoLocal(fecha, hora), correoEnviadoEn: null,
+    rechazo: null, reemplazaA: { idDte: doc.idDte, numeroControl: doc.numeroControl }, reemplazadoPor: null, invalidacion: null,
+  };
+  aplicarReceptor(nuevo, receptor);
+  if (doc.tipoDte === '03') {
+    // En la prueba, la ficha «corregida» es la del cliente: el NIT inventado del rechazado ya no viaja
+    const ficha = cliente(doc.idCliente);
+    if (ficha) Object.assign(nuevo, { receptor: receptorDe(doc.tipoDte, ficha), receptorCorreo: ficha.correo ?? null });
+  }
+  e.docs.push(nuevo);
+  doc.reemplazadoPor = { idDte: nuevo.idDte, numeroControl: nuevo.numeroControl };
+  guardar(e);
+  return detalleDe(e, nuevo, usuario);
 }
 
 export function reintentarPrueba() {

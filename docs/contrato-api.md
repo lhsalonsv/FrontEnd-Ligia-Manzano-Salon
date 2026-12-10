@@ -1145,7 +1145,7 @@ Quién la ve: por ahora **Administrador y Auditor** (borrador de la matriz de ro
 |---|---|
 | `SESION` | `ENTRAR`, `SALIR`, `CAMBIAR_CONTRASENA` |
 | `SEGURIDAD` | `CONTRASENA_INCORRECTA`, `CUENTA_BLOQUEADA` |
-| `VENTAS` · `ANULACIONES` · `HACIENDA` · `CAJA` | `COBRAR` · `ANULAR`, `NOTA_CREDITO` · `ACEPTADO`, `RECHAZADO`, `CONTINGENCIA`, `REENVIAR` · `ABRIR`, `CERRAR` |
+| `VENTAS` · `ANULACIONES` · `HACIENDA` · `CAJA` | `COBRAR` · `ANULAR`, `NOTA_CREDITO` · `ACEPTADO`, `RECHAZADO`, `CONTINGENCIA`, `REENVIAR`, `EMITIR_NUEVO` · `ABRIR`, `CERRAR` |
 | `AGENDA` · `CLIENTES` · `SERVICIOS` · `EMPLEADOS` | `CREAR`, `EDITAR`, `MOVER`, `CANCELAR`, `DAR_DE_BAJA` |
 | `INVENTARIO` · `COMPRAS` | `CREAR`, `EDITAR`, `AJUSTAR`, `REGISTRAR` |
 | `CONTABILIDAD` | `CREAR`, `EDITAR`, `BORRAR`, `APLICAR`, `ANULAR` (partidas) · `CERRAR_MES`, `REABRIR_MES` · `GENERAR_CIERRE`, `CERRAR_EJERCICIO` · `CONTABILIZAR`, `GENERAR_IMPUESTOS` (migración 1.10) |
@@ -1373,7 +1373,7 @@ Con `fecha`: los documentos de ese día (por `fec_emi`), más reciente primero. 
 | `receptorNombre` | `tb_dtes.receptor_nombre`; `null` = consumidor final sin datos |
 | `hacienda` | el último intento contra Hacienda (`tb_dtes_transmisiones`) y cuándo será el próximo reintento automático |
 | `contingencia` | la contingencia abierta (`tb_contingencias` sin lote completo) o `null`. `fin` = cuándo volvió la conexión. **`venceEvento` = `fin` + 24 h** (`null` mientras no vuelva). `eventoRecibido` = `fh_recepcion` del sello del evento. **`venceLote` = `eventoRecibido` + 72 h** (Normativa V2.0, Cuadro 7 y 13.2.2) |
-| `rechazados` | todos los `RECHAZADO` que siguen sin corregir, de cualquier día, con la respuesta de Hacienda (`tb_dtes_transmisiones.descripcion_msg` y `observaciones`). **`corregirHasta` = rechazo + 24 h** (Normativa V2.0, regla 10) |
+| `rechazados` | todos los `RECHAZADO` que siguen sin corregir, de cualquier día, con la respuesta de Hacienda (`tb_dtes_transmisiones.descripcion_msg` y `observaciones`). **`corregirHasta` = rechazo + 24 h** (Normativa V2.0, regla 10). **Los vencidos siguen en la lista** hasta que se emita el documento nuevo (`emitir-nuevo`) y después salen solos; la pantalla compara `corregirHasta` con la hora para cambiar «Corregir y reenviar» por «Emitir nuevo» |
 
 ### `GET /api/dtes/{id}`
 Un documento con todo lo que pide el panel y la hoja impresa: lo de la lista más
@@ -1391,6 +1391,7 @@ Un documento con todo lo que pide el panel y la hoja impresa: lo de la lista má
   "relacionado": null,
   "invalidacion": null,
   "reemplazaA": null,
+  "reemplazadoPor": null,
   "rechazo": null,
   "responsable": { "nombre": "Ligia Manzano", "tipoDocumento": "13", "numDocumento": "00000000-0" },
   "ubicacion": { "emisor": "San Salvador Centro, San Salvador, San Salvador", "receptor": null },
@@ -1411,7 +1412,8 @@ Un documento con todo lo que pide el panel y la hoja impresa: lo de la lista má
 | `notasCredito` | solo en CCF: sus NC (`id_dte_relacionado`) con `idDte`, `numeroControl`, `estado`, `fecEmi`, `totalPagar` |
 | `relacionado` | solo en NC: el CCF que corrige (`idDte`, `tipoDte`, `numeroControl`, `codigoGeneracion`, `fecEmi`) |
 | `invalidacion` | la invalidación más reciente (`tb_dtes_invalidaciones`): `tipoAnulacion`, `motivo`, `estado`, `fecha` (`creado_en`), `responsable` y `solicitante` (nombres), `reemplazo` (`id_dte_reemplazo` → `idDte`, `numeroControl`) |
-| `reemplazaA` | en un documento de reemplazo: el que reemplazó (la invalidación cuyo `id_dte_reemplazo` es este) |
+| `reemplazaA` | en un documento de reemplazo: el que reemplazó (la invalidación cuyo `id_dte_reemplazo` es este), o el rechazado vencido del que salió con `emitir-nuevo` (10 dic) → `idDte`, `numeroControl` |
+| `reemplazadoPor` | en un rechazado vencido: el documento nuevo que se emitió para su venta con `emitir-nuevo` (`idDte`, `numeroControl`), o `null`. Sigue `RECHAZADO` (nunca tuvo sello), pero ya no sale en `rechazados` |
 | `rechazo` | si está `RECHAZADO`: `descripcionMsg`, `observaciones`, `rechazadoEn`, `corregirHasta` |
 | `responsable` | **el usuario que consulta**: nombre, tipo y número de documento de su empleado (`tb_empleados` por `id_usuario`). Es lo que va en `motivo.*Responsable` del evento de invalidación. `null` si su usuario no es un empleado con documento (entonces no puede anular) |
 | `ubicacion` | distrito, municipio y departamento del emisor y del receptor en palabras (el JSON solo trae los códigos CAT-012/013) |
@@ -1458,12 +1460,19 @@ Errores: 400 con `campos` (`motivo`, `solicitante-nombre`, `solicitante-tipo`, `
 ```json
 { "receptor": { "nombre": "Ana Ramírez", "tipoDocumento": "13", "numDocumento": "00000005-0", "correo": "ana.prueba@ejemplo.com" } }
 ```
-El DUI se manda como en Clientes (`13` y con guion): la API lo convierte a `36` y 9 dígitos (ver "DUI del receptor en la factura" en Punto de venta). Corrige los datos del receptor (o `"receptor": null` si el error era de otra cosa, por ejemplo del emisor, y ya se arregló en Configuración), vuelve a firmar. **Crédito fiscal y NC (QA 8 dic, hallazgo #14):** se corrige la ficha del cliente en Clientes (NIT, NRC, actividad, dirección) y se manda `{ "receptor": null }`: la API vuelve a leer la ficha y arma el receptor de nuevo; si a la ficha le falta algo, 400 `campos.cliente` ("Empresa no tiene razón social: complételos en Clientes."). La pantalla muestra un enlace a la ficha y el botón "Reenviar a Hacienda" (falta confirmar que la NC hace lo mismo). Luego firma y transmite **con el mismo código de generación** (Normativa V2.0, regla 10: dentro de 24 h) y el mismo número de control (la Normativa no lo dice; confirmarlo en las pruebas con Hacienda). **200:** el `Detalle`; puede volver a salir `RECHAZADO` con `rechazo` nuevo. En factura, nombre y documento del receptor son opcionales (consumidor final de menos de $25,000), pero tipo y número van juntos; en CCF y NC son obligatorios. Errores: 400 `receptor-nombre`, `receptor-tipo`, `receptor-numero`, `receptor-correo`; 409 `ESTADO_INVALIDO`. Bitácora: `HACIENDA` · `REENVIAR`.
+El DUI se manda como en Clientes (`13` y con guion): la API lo convierte a `36` y 9 dígitos (ver "DUI del receptor en la factura" en Punto de venta). Corrige los datos del receptor (o `"receptor": null` si el error era de otra cosa, por ejemplo del emisor, y ya se arregló en Configuración), vuelve a firmar. **Crédito fiscal y NC (QA 8 dic, hallazgo #14):** se corrige la ficha del cliente en Clientes (NIT, NRC, actividad, dirección) y se manda `{ "receptor": null }`: la API vuelve a leer la ficha y arma el receptor de nuevo; si a la ficha le falta algo, 400 `campos.cliente` ("Empresa no tiene razón social: complételos en Clientes."). La pantalla muestra un enlace a la ficha y el botón "Reenviar a Hacienda" (falta confirmar que la NC hace lo mismo). Luego firma y transmite **con el mismo código de generación** (Normativa V2.0, regla 10: dentro de 24 h) y el mismo número de control (la Normativa no lo dice; confirmarlo en las pruebas con Hacienda). **200:** el `Detalle`; puede volver a salir `RECHAZADO` con `rechazo` nuevo. En factura, nombre y documento del receptor son opcionales (consumidor final de menos de $25,000), pero tipo y número van juntos; en CCF y NC son obligatorios. Errores: 400 `receptor-nombre`, `receptor-tipo`, `receptor-numero`, `receptor-correo`; 409 `ESTADO_INVALIDO`; **409 `FUERA_DE_PLAZO`** si ya pasó `corregirHasta`: "Venció el plazo para corregir este documento (24 h)." (10 dic; antes salía `ESTADO_INVALIDO` con "anúlelo y emita uno nuevo", pero un rechazado no tiene sello y no se anula). Bitácora: `HACIENDA` · `REENVIAR`.
+
+### `POST /api/dtes/{id}/emitir-nuevo` (Administradora y Recepción; solo `RECHAZADO` vencido) — 10 dic
+Para un rechazado al que se le pasaron las 24 h: **emite un documento nuevo para la misma venta**, del mismo tipo y con las mismas líneas, con **otro código de generación y otro número de control**. El rechazado nunca tuvo validez fiscal, así que no se anula ni se toca la venta (la clienta pagó: la caja, el inventario y la comisión se quedan como están). `tb_dtes` no tiene un único por `id_venta`, así que no hace falta migración.
+
+Cuerpo: el mismo que `reenviar` (`{ "receptor": { … } }` o `{ "receptor": null }` para volver a leer la ficha del cliente; en CCF y NC siempre `null`). Firma, transmite y responde **201** con el `Detalle` **del nuevo** (`reemplazaA` = el rechazado); el rechazado queda con `reemplazadoPor` y sale de `rechazados`. Si Hacienda también rechaza el nuevo, el 201 trae el nuevo `RECHAZADO` con su `rechazo` (y sus propias 24 h para `reenviar`).
+
+Errores: los 400 de `reenviar`; 409 `ESTADO_INVALIDO` si no está `RECHAZADO`; **409 `DENTRO_DE_PLAZO`** si todavía no pasa `corregirHasta` ("Todavía está en plazo: corríjalo y reenvíelo con el mismo código."); **409 `YA_EMITIDO`** si ya tiene `reemplazadoPor` ("Ya se emitió el documento nuevo: DTE-01-…0160."). Bitácora: `HACIENDA` · `EMITIR_NUEVO` (rechazado → nuevo). Pendiente de confirmar con Hacienda: que el número de control del rechazado pueda quedar sin usar.
 
 ### `POST /api/contingencia/reintentar` (Administradora y Recepción)
 Fuerza el reintento que el backend hace solo. **200:** `{ "hacienda": …, "contingencia": … }` como en el `GET /api/dtes`. Si Hacienda respondió: manda el evento de contingencia (`/fesv/contingencia`, esquema v4, máximo 1000 DTE por evento, CAT-005) y después el lote; con cada sello, el DTE pasa a `PROCESADO`.
 
-**Bitácora:** `ANULACIONES` · `ANULAR` (con tipo, motivo y reemplazo), `NOTA_CREDITO`; `HACIENDA` · `ACEPTADO`, `RECHAZADO`, `CONTINGENCIA`, `REENVIAR`.
+**Bitácora:** `ANULACIONES` · `ANULAR` (con tipo, motivo y reemplazo), `NOTA_CREDITO`; `HACIENDA` · `ACEPTADO`, `RECHAZADO`, `CONTINGENCIA`, `REENVIAR`, `EMITIR_NUEVO`.
 
 **Fuera por ahora:** anular una nota de crédito desde la pantalla, la invalidación tipo 3, el evento de retorno (el salón no recibe devoluciones de clientas), la nota de débito, el informe técnico de una contingencia de más de 3 días y exportar la lista.
 

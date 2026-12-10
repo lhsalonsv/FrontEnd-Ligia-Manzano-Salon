@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import {
   numeroCorto, urlConsulta, sumarMeses, diaHabil, plazoAnulacion, plazoNotaCredito, conteos, filtrar,
   calcularNotaCredito, revisarAnulacion, revisarNotaCredito, enLetras, documentoReceptor, documentoParaFormulario,
+  rechazoVencido,
 } from '../js/utils/dte.js';
-import { listarDtesPrueba, detalleDtePrueba, invalidarPrueba, notaCreditoPrueba, reintentarPrueba, reenviarPrueba } from '../js/mocks/facturacion.js';
+import { listarDtesPrueba, detalleDtePrueba, invalidarPrueba, notaCreditoPrueba, reintentarPrueba, reenviarPrueba, emitirNuevoPrueba } from '../js/mocks/facturacion.js';
 import { abrirCajaPrueba, cobrarPrueba } from '../js/mocks/ventas.js';
 
 test('numeroCorto y urlConsulta', () => {
@@ -130,8 +131,11 @@ test('mock: escenarios iniciales', () => {
   assert.equal(r.hacienda.enLinea, false);
   assert.equal(r.contingencia.documentos, 3);
   assert.equal(r.contingencia.fin, null);
-  assert.equal(r.rechazados.length, 1);
+  // la factura de hoy (en plazo) y un CCF de ayer al que ya se le pasaron las 24 h
+  assert.equal(r.rechazados.length, 2);
   assert.equal(r.rechazados[0].descripcionMsg, 'El correo del receptor no tiene un formato válido');
+  assert.equal(rechazoVencido(r.rechazados[0]), false);
+  assert.equal(rechazoVencido(r.rechazados[1]), true);
   assert.equal(r.documentos.filter((d) => d.estado === 'INVALIDADO').length, 1);
   assert.equal(r.documentos.filter((d) => d.estado === 'CONTINGENCIA').length, 3);
   // los dos CCF de días anteriores y la factura vieja
@@ -172,7 +176,7 @@ test('mock: anular exige caja abierta si devuelve dinero, nota de crédito y ree
   assert.equal(reintentarPrueba().contingencia, null);
   assert.equal(hoy().hacienda.enLinea, true);
   assert.equal(hoy().documentos.filter((d) => d.estado === 'CONTINGENCIA').length, 0);
-  assert.equal(hoy().rechazados.length, 0);
+  assert.equal(hoy().rechazados.length, 1); // queda el CCF vencido: ese no se reenvía
 
   const ccf = hoy().documentos.find((d) => d.tipoDte === '03');
   const antes = detalleDtePrueba(ccf.idDte, usuario);
@@ -189,6 +193,32 @@ test('mock: anular exige caja abierta si devuelve dinero, nota de crédito y ree
   assert.equal(anulada.estado, 'INVALIDADO');
   assert.equal(detalleDtePrueba(anulada.invalidacion.reemplazo.idDte, usuario).reemplazaA.idDte, factura.idDte);
   assert.throws(() => invalidarPrueba(factura.idDte, cuerpo, usuario), (e) => e.estado === 409 && e.detalle.codigo === 'ESTADO_INVALIDO');
+});
+
+test('rechazoVencido: a las 24 h exactas ya venció', () => {
+  const rechazo = { corregirHasta: '2026-12-10T12:00:00-06:00' };
+  assert.equal(rechazoVencido(rechazo, new Date('2026-12-10T11:59:59-06:00')), false);
+  assert.equal(rechazoVencido(rechazo, new Date('2026-12-10T12:00:00-06:00')), true);
+  assert.equal(rechazoVencido(null), false);
+});
+
+test('mock: un rechazado vencido no se reenvía: se emite uno nuevo para la misma venta', () => {
+  const vencido = hoy().rechazados.find((r) => rechazoVencido(r));
+  assert.throws(() => reenviarPrueba(vencido.idDte, null, usuario), (e) => e.estado === 409 && e.detalle.codigo === 'FUERA_DE_PLAZO');
+  const nuevo = emitirNuevoPrueba(vencido.idDte, null, usuario);
+  assert.equal(nuevo.estado, 'PROCESADO');
+  assert.equal(nuevo.tipoDte, vencido.tipoDte);
+  assert.equal(nuevo.totalPagar, vencido.totalPagar);
+  assert.equal(nuevo.idVenta, vencido.idVenta);
+  assert.notEqual(nuevo.codigoGeneracion, vencido.codigoGeneracion);
+  assert.notEqual(nuevo.numeroControl, vencido.numeroControl);
+  assert.equal(nuevo.reemplazaA.idDte, vencido.idDte);
+  const viejo = detalleDtePrueba(vencido.idDte, usuario);
+  assert.equal(viejo.estado, 'RECHAZADO');
+  assert.equal(viejo.reemplazadoPor.idDte, nuevo.idDte);
+  assert.ok(!hoy().rechazados.some((r) => r.idDte === vencido.idDte));
+  assert.throws(() => emitirNuevoPrueba(vencido.idDte, null, usuario), (e) => e.estado === 409 && e.detalle.codigo === 'YA_EMITIDO');
+  assert.throws(() => emitirNuevoPrueba(nuevo.idDte, null, usuario), (e) => e.estado === 409 && e.detalle.codigo === 'ESTADO_INVALIDO');
 });
 
 test('mock: lo cobrado en el POS aparece en Facturación', () => {
