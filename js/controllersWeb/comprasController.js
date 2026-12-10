@@ -9,6 +9,7 @@
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
 import { escapar, dinero, numero, plural, fechaCorta, fechaLarga, fechaHora, fechaIso, mesAnio, MESES, nitConGuiones, nrcConGuion, duiValido, DUI_INVALIDO } from '../utils/formato.js';
+import { pintarPaginador, alPaginar } from '../utils/paginador.js';
 import { centavos, totalesCompra, DOCUMENTOS_CON_IVA, PERCEPCION_PCT } from '../utils/calculos.js';
 import { campo, entrada, mostrarErrores, aviso } from '../utils/formulario.js';
 import { leerArchivoDte, datosDeDte, emparejar } from '../utils/dteCompra.js';
@@ -16,7 +17,7 @@ import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.j
 import { listarProductos, obtenerProducto } from '../services/inventarioService.js';
 import {
   listarProveedores, obtenerProveedor, guardarProveedor, cambiarActivoProveedor, listarCompras, obtenerCompra, buscarCompraPorCodigo, registrarCompra,
-  mesDe, RENTA_PRODUCTOS, RENTA_GASTOS, ultimaCuentaProveedor, asignarCuentasCompra,
+  mesDe, RENTA_PRODUCTOS, RENTA_GASTOS, ultimaCuentaProveedor, asignarCuentasCompra, TAMANO_PAGINA
 } from '../services/comprasService.js';
 import { listarCuentas } from '../services/contabilidadService.js';
 import { revisarCuentas } from '../mocks/compras.js';
@@ -162,8 +163,8 @@ function htmlFilaCompra(c) {
   </button>`;
 }
 
-async function cargarCompras({ mas = false } = {}) {
-  estado.pagina = mas ? estado.pagina + 1 : 0;
+async function cargarCompras({ pagina = 0 } = {}) {
+  estado.pagina = pagina;
   const idPeticion = ++estado.peticion;
   const lista = $('lista-compras');
   const estadoLista = $('compras-estado');
@@ -174,8 +175,7 @@ async function cargarCompras({ mas = false } = {}) {
     });
     if (idPeticion !== estado.peticion) return;
     const filas = contenido.map(htmlFilaCompra).join('');
-    if (mas) lista.insertAdjacentHTML('beforeend', filas);
-    else lista.innerHTML = filas;
+    lista.innerHTML = filas;
     marcarSeleccionado();
 
     for (const b of $('filtros').querySelectorAll('[data-filtro]')) b.querySelector('span').textContent = numero(conteos[b.dataset.filtro]);
@@ -185,7 +185,7 @@ async function cargarCompras({ mas = false } = {}) {
     const vacia = lista.children.length === 0;
     estadoLista.classList.toggle('hidden', !vacia);
     estadoLista.textContent = estado.buscar ? `Ninguna compra coincide con “${estado.buscar}”.` : 'No hay compras en este filtro.';
-    $('cargar-mas').classList.toggle('hidden', lista.children.length >= totalElementos);
+    pintarPaginador($('paginador'), { pagina: estado.pagina, tamano: TAMANO_PAGINA, total: totalElementos });
   } catch (error) {
     if (idPeticion !== estado.peticion) return;
     lista.innerHTML = '';
@@ -1595,7 +1595,7 @@ if (sesion) {
     cargarCompras();
   });
 
-  $('cargar-mas').addEventListener('click', () => cargarCompras({ mas: true }));
+  alPaginar($('paginador'), (pagina) => { cargarCompras({ pagina }); $('paginador').parentElement.scrollIntoView({ block: 'start' }); });
 
   $('lista-compras').addEventListener('click', (e) => {
     const fila = e.target.closest('[data-id]');

@@ -9,12 +9,13 @@
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
 import { escapar, dinero, fechaHora, fechaIso, MESES } from '../utils/formato.js';
+import { pintarPaginador, alPaginar } from '../utils/paginador.js';
 import { campo, entrada, mostrarErrores, aviso } from '../utils/formulario.js';
 import { crearXlsx, descargar } from '../utils/xlsx.js';
 import { fechaDMY } from '../utils/hojas.js';
 import {
   listarPartidas, obtenerPartida, crearPartida, actualizarPartida, eliminarPartida, aplicarPartida, anularPartida, listarEjercicios,
-  listarTiposPartida, listarCuentas, mesesAbiertos, mesAbierto, totalesLineas,
+  listarTiposPartida, listarCuentas, mesesAbiertos, mesAbierto, totalesLineas, TAMANO_PAGINA
 } from '../services/contabilidadService.js';
 
 const sesion = montarLayout();
@@ -78,21 +79,20 @@ function htmlFilaLista(p) {
     <span>${insigniaEstado(p)}</span></a>`;
 }
 
-async function cargarLista({ mas = false } = {}) {
-  lista.pagina = mas ? lista.pagina + 1 : 0;
+async function cargarLista({ pagina = 0 } = {}) {
+  lista.pagina = pagina;
   const idPeticion = ++lista.peticion;
   const f = lista.filtros;
   try {
     const { contenido, totalElementos } = await listarPartidas({ ...f, pagina: lista.pagina });
     if (idPeticion !== lista.peticion) return; // llegó una respuesta más nueva
     const filas = $('partidas-filas');
-    if (mas) filas.insertAdjacentHTML('beforeend', contenido.map(htmlFilaLista).join(''));
-    else filas.innerHTML = contenido.map(htmlFilaLista).join('');
+    filas.innerHTML = contenido.map(htmlFilaLista).join('');
     const vacia = filas.children.length === 0;
     $('partidas-estado').classList.toggle('hidden', !vacia);
     $('partidas-estado').textContent = f.buscar || f.mes || f.tipo || f.estado ? 'Ninguna partida coincide con estos filtros.' : 'No hay partidas en este año.';
-    $('partidas-resumen').textContent = `${filas.children.length} de ${totalElementos} partidas`;
-    $('cargar-mas').classList.toggle('hidden', filas.children.length >= totalElementos);
+    $('partidas-resumen').textContent = `${totalElementos} ${totalElementos === 1 ? 'partida' : 'partidas'}`;
+    pintarPaginador($('paginador'), { pagina: lista.pagina, tamano: TAMANO_PAGINA, total: totalElementos });
   } catch (e) {
     if (idPeticion !== lista.peticion) return;
     $('partidas-estado').classList.remove('hidden');
@@ -137,7 +137,7 @@ async function verLista() {
         <div id="partidas-filas"></div>
       </div>
       <div id="partidas-estado" class="hidden px-4 py-10 text-center text-texto-secundario"></div>
-      <div id="cargar-mas" class="hidden border-t border-borde-default p-3 text-center"><button type="button" class="${BOTON} btn-secundario">Mostrar más</button></div>
+      <div id="paginador" class="hidden border-t border-borde-default p-3"></div>
     </div>`;
   const form = $('filtros');
   form.addEventListener('submit', (e) => e.preventDefault());
@@ -147,7 +147,7 @@ async function verLista() {
     clearTimeout(lista.temporizador);
     lista.temporizador = setTimeout(() => { lista.filtros.buscar = e.target.value.trim(); cargarLista(); }, 250);
   });
-  $('cargar-mas').addEventListener('click', () => cargarLista({ mas: true }));
+  alPaginar($('paginador'), (pagina) => { cargarLista({ pagina }); $('paginador').parentElement.scrollIntoView({ block: 'start' }); });
   cargarLista();
 }
 

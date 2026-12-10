@@ -8,10 +8,11 @@
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
 import { escapar, dinero, numero, fechaIso, fechaCorta, fechaHora, iniciales, MESES } from '../utils/formato.js';
+import { pintarPaginador, alPaginar } from '../utils/paginador.js';
 import { FECHA, moverRango, ajustarRango, rangoDeUrl, textoRango, esHoy } from '../utils/rangoFechas.js';
 import { crearPanel, htmlCabecera, htmlError } from '../utils/panel.js';
 import { crearXlsx, descargar } from '../utils/xlsx.js';
-import { listarBitacora, obtenerRegistro, todoElRango } from '../services/bitacoraService.js';
+import { listarBitacora, obtenerRegistro, todoElRango, TAMANO_PAGINA } from '../services/bitacoraService.js';
 
 const sesion = montarLayout();
 const $ = (id) => document.getElementById(id);
@@ -112,11 +113,11 @@ function pintarPersonas(personas) {
   select.innerHTML = `<option value="">Todas</option>${opciones.map(([v, t]) => `<option value="${escapar(v)}" ${String(v) === estado.idUsuario ? 'selected' : ''}>${escapar(t)}</option>`).join('')}`;
 }
 
-async function cargar({ mas = false } = {}) {
-  estado.pagina = mas ? estado.pagina + 1 : 0;
+async function cargar({ pagina = 0 } = {}) {
+  estado.pagina = pagina;
   const idPeticion = ++estado.peticion;
   const estadoLista = $('lista-estado');
-  if (!mas) {
+  {
     const { desde, hasta } = estado.rango;
     $('titulo-dia').textContent = variosDias() ? textoRango(estado.rango) : tituloDia(desde);
     $('desde').value = desde;
@@ -135,8 +136,7 @@ async function cargar({ mas = false } = {}) {
     });
     if (idPeticion !== estado.peticion) return; // llegó una respuesta más nueva
     const filas = contenido.map(htmlFila).join('');
-    if (mas) lista.insertAdjacentHTML('beforeend', filas);
-    else lista.innerHTML = filas;
+    lista.innerHTML = filas;
     marcarSeleccionado();
     pintarFiltros(conteos);
     pintarPersonas(personas);
@@ -146,7 +146,7 @@ async function cargar({ mas = false } = {}) {
     estadoLista.textContent = estado.buscar || estado.idUsuario || estado.modulo
       ? 'Ningún registro coincide con estos filtros.'
       : variosDias() ? 'No hay registros en estas fechas.' : 'No hay registros este día.';
-    $('cargar-mas').classList.toggle('hidden', lista.children.length >= totalElementos);
+    pintarPaginador($('paginador'), { pagina: estado.pagina, tamano: TAMANO_PAGINA, total: totalElementos });
     $('exportar').disabled = vacia;
   } catch (error) {
     if (idPeticion !== estado.peticion) return;
@@ -290,7 +290,7 @@ if (sesion) {
     estado.modulo = boton.dataset.modulo;
     cargar();
   });
-  $('cargar-mas').addEventListener('click', () => cargar({ mas: true }));
+  alPaginar($('paginador'), (pagina) => { cargar({ pagina }); $('paginador').parentElement.scrollIntoView({ block: 'start' }); });
   $('exportar').addEventListener('click', (e) => exportar(e.currentTarget));
 
   lista.addEventListener('click', (e) => {

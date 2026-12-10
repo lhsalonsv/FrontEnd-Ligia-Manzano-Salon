@@ -7,7 +7,8 @@
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
 import { escapar, iniciales, dinero, numero, fechaCorta, fechaCita, mesAnio, MESES, duiValido, DUI_INVALIDO } from '../utils/formato.js';
-import { listarClientes, obtenerCliente, guardarCliente } from '../services/clientesService.js';
+import { pintarPaginador, alPaginar } from '../utils/paginador.js';
+import { listarClientes, obtenerCliente, guardarCliente, TAMANO_PAGINA } from '../services/clientesService.js';
 import { listarActividades, listarDistritos } from '../services/catalogosService.js';
 import { campo, entrada, mostrarErrores, htmlBuscable } from '../utils/formulario.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
@@ -71,8 +72,8 @@ function htmlFila(c) {
   </li>`;
 }
 
-async function cargarLista({ mas = false } = {}) {
-  estado.pagina = mas ? estado.pagina + 1 : 0;
+async function cargarLista({ pagina = 0 } = {}) {
+  estado.pagina = pagina;
   const idPeticion = ++estado.peticion;
   const estadoLista = $('lista-estado');
   lista.setAttribute('aria-busy', 'true');
@@ -83,8 +84,7 @@ async function cargarLista({ mas = false } = {}) {
     if (idPeticion !== estado.peticion) return; // llegó una respuesta más nueva
 
     const filas = contenido.map(htmlFila).join('');
-    if (mas) lista.insertAdjacentHTML('beforeend', filas);
-    else lista.innerHTML = filas;
+    lista.innerHTML = filas;
 
     for (const boton of document.querySelectorAll('[data-filtro]')) {
       boton.querySelector('span').textContent = numero(conteos[boton.dataset.filtro]);
@@ -96,7 +96,7 @@ async function cargarLista({ mas = false } = {}) {
     const vacia = lista.children.length === 0;
     estadoLista.classList.toggle('hidden', !vacia);
     estadoLista.textContent = estado.buscar ? `Nadie coincide con “${estado.buscar}”.` : 'No hay clientes en este filtro.';
-    $('cargar-mas').classList.toggle('hidden', lista.children.length >= totalElementos);
+    pintarPaginador($('paginador'), { pagina: estado.pagina, tamano: TAMANO_PAGINA, total: totalElementos });
   } catch (error) {
     if (idPeticion !== estado.peticion) return;
     lista.innerHTML = '';
@@ -398,7 +398,7 @@ if (sesion) {
     mostrarFicha(fila.dataset.id);
   });
 
-  $('cargar-mas').querySelector('button').addEventListener('click', () => cargarLista({ mas: true }));
+  alPaginar($('paginador'), (pagina) => { cargarLista({ pagina }); $('paginador').parentElement.scrollIntoView({ block: 'start' }); });
 
   $('btn-nuevo')?.addEventListener('click', (e) => {
     if (!sePuedeSalir()) return;

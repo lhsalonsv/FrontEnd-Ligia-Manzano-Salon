@@ -6,6 +6,7 @@
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
 import { escapar, dinero, numero, fechaCorta, fechaLarga } from '../utils/formato.js';
+import { pintarPaginador, alPaginar } from '../utils/paginador.js';
 import { sinIva } from '../utils/calculos.js';
 import { salidaPeps } from '../utils/peps.js';
 import { campo, entrada, mostrarErrores, htmlAgregarOpcion, activarAgregarOpcion } from '../utils/formulario.js';
@@ -14,7 +15,7 @@ import { htmlCatalogo, activarCatalogo } from '../utils/catalogoEditable.js';
 import { listarUnidadesMedida } from '../services/catalogosService.js';
 import {
   listarProductos, obtenerProducto, guardarProducto, ajustarExistencia, listarCategorias, listarMarcas, crearMarca, crearCategoria,
-  renombrarMarca, borrarMarca, renombrarCategoria, borrarCategoria,
+  renombrarMarca, borrarMarca, renombrarCategoria, borrarCategoria, TAMANO_PAGINA
 } from '../services/inventarioService.js';
 
 const sesion = montarLayout({ accion: { id: 'btn-nuevo', texto: 'Nuevo producto', icono: 'mas' } });
@@ -96,8 +97,8 @@ function marcarSeleccionado() {
   }
 }
 
-async function cargarLista({ mas = false } = {}) {
-  estado.pagina = mas ? estado.pagina + 1 : 0;
+async function cargarLista({ pagina = 0 } = {}) {
+  estado.pagina = pagina;
   const idPeticion = ++estado.peticion;
   const estadoLista = $('lista-estado');
   lista.setAttribute('aria-busy', 'true');
@@ -110,8 +111,7 @@ async function cargarLista({ mas = false } = {}) {
     estado.parametros = { comisionProducto, ivaPct };
 
     const filas = contenido.map(htmlFila).join('');
-    if (mas) lista.insertAdjacentHTML('beforeend', filas);
-    else lista.innerHTML = filas;
+    lista.innerHTML = filas;
 
     for (const boton of $('filtros').querySelectorAll('[data-filtro]')) {
       boton.querySelector('span').textContent = numero(conteos[boton.dataset.filtro]);
@@ -122,7 +122,7 @@ async function cargarLista({ mas = false } = {}) {
     const vacia = lista.children.length === 0;
     estadoLista.classList.toggle('hidden', !vacia);
     estadoLista.textContent = estado.buscar ? `Ningún producto coincide con “${estado.buscar}”.` : 'No hay productos en este filtro.';
-    $('cargar-mas').classList.toggle('hidden', lista.children.length >= totalElementos);
+    pintarPaginador($('paginador'), { pagina: estado.pagina, tamano: TAMANO_PAGINA, total: totalElementos });
   } catch (error) {
     if (idPeticion !== estado.peticion) return;
     lista.innerHTML = '';
@@ -574,7 +574,7 @@ if (sesion) {
     mostrarCatalogos();
   });
 
-  $('cargar-mas').addEventListener('click', () => cargarLista({ mas: true }));
+  alPaginar($('paginador'), (pagina) => { cargarLista({ pagina }); $('paginador').parentElement.scrollIntoView({ block: 'start' }); });
 
   lista.addEventListener('click', (e) => {
     const fila = e.target.closest('[data-id]');
