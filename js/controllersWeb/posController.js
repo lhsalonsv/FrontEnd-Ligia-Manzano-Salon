@@ -521,7 +521,7 @@ function pintarCobrada() {
       </ul>
       ${DATOS_PRUEBA.ventas && !DATOS_PRUEBA.inventario ? aviso('aviso-aviso', 'advertencia', 'Venta de prueba: no se guardó en la base ni descontó inventario. Eso empieza cuando el servidor tenga el cobro (POST /api/ventas).') : ''}
       ${d.estado === 'PENDIENTE' ? '<p class="text-sm text-texto-secundario">Todavía no se transmite a Hacienda: se podrá imprimir cuando tenga sello.</p>' : ''}
-      ${d.idDte ? `<div class="mt-auto grid ${imprimible ? 'grid-cols-2' : ''} gap-3">${imprimible ? `<a class="btn btn-secundario" href="dte-imprimir.html?id=${encodeURIComponent(d.idDte)}" target="_blank" rel="noopener">Imprimir ${escapar((NOMBRE_DTE[r.tipoDte ?? d.tipoDte] ?? 'documento').toLowerCase())}</a>` : ''}<a class="btn btn-secundario" href="facturacion.html?id=${encodeURIComponent(d.idDte)}">Ver en Facturación</a></div>` : ''}
+      ${d.idDte ? `<div class="mt-auto grid ${imprimible ? 'grid-cols-2' : ''} gap-3">${imprimible ? `<a class="btn btn-secundario" href="dte-imprimir.html?id=${encodeURIComponent(d.idDte)}" target="_blank" rel="opener">Imprimir ${escapar((NOMBRE_DTE[r.tipoDte ?? d.tipoDte] ?? 'documento').toLowerCase())}</a>` : ''}<a class="btn btn-secundario" href="facturacion.html?id=${encodeURIComponent(d.idDte)}">Ver en Facturación</a></div>` : ''}
       <button type="button" class="btn btn-primario btn-grande ${d.idDte ? '' : 'mt-auto '}w-full" data-accion="nueva-venta" id="btn-nueva-venta">Nueva venta</button>
     </div>`;
   $('btn-nueva-venta').focus();

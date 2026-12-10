@@ -565,15 +565,19 @@ function pintarCorregir() {
       ${r.observaciones.length ? `<ul class="list-disc pl-5">${r.observaciones.map((o) => `<li>${escapar(o)}</li>`).join('')}</ul>` : ''}
       <span class="mt-1 block text-sm">Tiene hasta ${escapar(plazo(r.corregirHasta))} (24 h).</span></div></div>` : ''}
     ${d.tipoDte === '01' ? htmlCamposReceptor(f) : htmlFichaReceptor(d)}
-    ${pieForm('Se reenvía con el mismo código de generación.', `<button type="submit" class="btn btn-primario" ${estado.enviando ? 'disabled' : ''}>${d.tipoDte === '01' ? 'Reenviar a Hacienda' : 'Ya corregí la ficha, reenviar'}</button>`)}
+    ${pieForm('Se reenvía con el mismo código de generación.', `<button type="submit" class="btn btn-primario" ${estado.enviando ? 'disabled' : ''}>Reenviar a Hacienda</button>`)}
   </form>`;
 }
 
-/** Crédito fiscal y NC: el receptor sale de la ficha del cliente; se corrige allá y la API la vuelve a leer (receptor: null). */
+/**
+ * Crédito fiscal y NC: el receptor sale de la ficha del cliente; se corrige allá y la API la vuelve a leer (receptor: null).
+ * rel="opener": la sesión vive en sessionStorage y Chrome solo la copia a la pestaña nueva si conserva el opener
+ * (target=_blank sin rel ya es noopener).
+ */
 function htmlFichaReceptor(d) {
   return `<div class="flex flex-col gap-3 px-6 pb-4 text-15">
       <p>Los datos fiscales (NIT, NRC, actividad, dirección) salen de la ficha de <b class="font-semibold">${escapar(d.receptorNombre ?? 'la clienta')}</b>. Corríjalos allá y vuelva aquí para reenviar: la API lee la ficha otra vez.</p>
-      ${d.idCliente ? `<a class="btn btn-secundario" href="clientes.html?id=${d.idCliente}" target="_blank" rel="noopener">Abrir la ficha en Clientes</a>` : ''}
+      ${d.idCliente ? `<a class="btn btn-secundario" href="clientes.html?id=${d.idCliente}" target="_blank" rel="opener">Abrir la ficha en Clientes</a>` : ''}
     </div>`;
 }
 
