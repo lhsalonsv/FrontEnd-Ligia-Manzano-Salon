@@ -6,7 +6,7 @@
  *  - si el backend responde 401, cierra la sesión;
  *  - si responde 403 CAMBIO_CONTRASENA_REQUERIDO, manda a cambiar la contraseña;
  *  - convierte los errores en ApiError con el mensaje que mande el backend;
- *  - si una petición tarda, avisa que el servidor puede estar iniciando (Render gratis se duerme y tarda ~1 min en despertar),
+ *  - si una petición tarda, avisa que sigue conectando (el plan Starter de Render no se duerme desde el 11 dic; queda por un reinicio o una red lenta),
  *    y corta las consultas (GET) que no responden a tiempo, para que la pantalla muestre un error con «Reintentar».
  */
 import { API_BASE_URL, PAGINA_CAMBIO_CONTRASENA } from '../config.js';
@@ -28,7 +28,7 @@ function avisoLento(visible) {
   el.id = 'aviso-lento';
   el.setAttribute('role', 'status');
   el.className = 'fixed bottom-4 left-1/2 z-50 w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 rounded-grande bg-neutro-900 px-4 py-3 text-15 text-texto-sobre-oscuro shadow-lg';
-  el.textContent = 'Conectando con el servidor… Si nadie lo usó en un rato, puede tardar hasta un minuto en iniciar.';
+  el.textContent = 'Conectando con el servidor…';
   document.body.append(el);
 }
 
@@ -78,7 +78,7 @@ export async function authFetch(ruta, { cuerpo, conSesion = true, headers, limit
     });
   } catch (error) {
     if (error.name === 'TimeoutError') {
-      throw new ApiError(0, 'El servidor no respondió a tiempo. Puede estar iniciando: intente de nuevo en un momento.', { codigo: 'SIN_RESPUESTA' });
+      throw new ApiError(0, 'El servidor no respondió a tiempo. Revise la conexión a internet e intente de nuevo.', { codigo: 'SIN_RESPUESTA' });
     }
     throw new ApiError(0, 'No hay conexión con el servidor. Revise el internet e intente de nuevo.', { causa: error.message });
   } finally {
@@ -95,7 +95,7 @@ export async function authFetch(ruta, { cuerpo, conSesion = true, headers, limit
     texto = await respuesta.text();
   } catch (error) {
     // El límite de la consulta también corta la lectura del cuerpo
-    throw new ApiError(0, 'El servidor no respondió a tiempo. Puede estar iniciando: intente de nuevo en un momento.', { codigo: 'SIN_RESPUESTA', causa: error.message });
+    throw new ApiError(0, 'El servidor no respondió a tiempo. Revise la conexión a internet e intente de nuevo.', { codigo: 'SIN_RESPUESTA', causa: error.message });
   }
   let datos = null;
   try {

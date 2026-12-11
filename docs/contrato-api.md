@@ -1468,7 +1468,7 @@ Errores: 400 con `campos` (`motivo`, `solicitante-nombre`, `solicitante-tipo`, `
 
 **Envío automático (8 dic):** al cobrar, al emitir una NC y al reenviar, si Hacienda acepta el documento y la clienta tiene correo, la API lo manda sola en segundo plano; la respuesta no espera al correo y, si falla, queda el botón. Los que salen de contingencia por lote todavía no se mandan solos (van con el botón).
 
-**Render:** el plan gratis bloquea el SMTP (desde sept. 2025): mientras el salón siga en ese plan, este endpoint responde 503 y no se manda nada. En el plan de pago se configuran `MAIL_HOST`, `MAIL_PUERTO`, `MAIL_USUARIO`, `MAIL_CLAVE` y `MAIL_REMITENTE` en Render, sin cambiar código.
+**Render:** el salón está en el plan Starter (11 dic): la API no se duerme y puede mandar correos. Variables: `MAIL_HOST=smtp.gmail.com`, `MAIL_PUERTO=587`, `MAIL_USUARIO=lhsalonsv@gmail.com` y `MAIL_CLAVE` (contraseña de aplicación de Gmail). Con Gmail no se usa `MAIL_REMITENTE`: el remitente tiene que ser la misma cuenta. El 503 `CORREO_NO_DISPONIBLE` queda solo para cuando Gmail rechaza un envío.
 
 ### `POST /api/dtes/{id}/reenviar` (Administradora y Recepción; solo `RECHAZADO`)
 ```json
