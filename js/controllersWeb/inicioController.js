@@ -299,14 +299,23 @@ const PANELES = {
 const AVISOS_VISIBLES = 4;
 const DOS_TERCIOS = 'grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_360px]';
 /** Filas de la pantalla según el rol (DISENO.md → "Qué ve cada rol"). */
+/** [[a, b, c], [x, y]] → [a, x, b, y, c]: el orden de lectura en una sola columna */
+function intercalar(columnas) {
+  return Array.from({ length: Math.max(...columnas.map((c) => c.length)) }, (_, i) => columnas.map((c) => c[i])).flat().filter(Boolean);
+}
+// Clases literales para que Tailwind las genere
+const ORDEN = ['order-1', 'order-2', 'order-3', 'order-4', 'order-5', 'order-6'];
+
 const FILAS = [
   { clase: 'flex flex-wrap items-center justify-between gap-4', paneles: ['encabezado'] },
   { clase: '', paneles: ['kpis'] },
-  // Sin agenda (contador), «Requiere atención» va junto a la gráfica y «El mes» junto a «Lo más vendido», para no dejar un panel solo a todo el ancho
-  { clase: DOS_TERCIOS, paneles: VE_SALON ? ['ahora', 'atencion'] : VE_REPORTES ? ['ventas', 'atencion'] : ['atencion'] },
-  { clase: DOS_TERCIOS, paneles: !VE_REPORTES ? [] : VE_SALON ? ['ventas', 'mes'] : ['mas', 'mes'] },
-  { clase: '', paneles: VE_REPORTES && VE_SALON ? ['mas'] : [] },
-];
+  // Por columnas, no por filas: «Requiere atención» puede ser largo y, en filas, dejaba un hueco a su lado.
+  // Cada columna apila sus paneles; en pantalla angosta se intercalan (salón, avisos, ventas, mes, …).
+  { clase: DOS_TERCIOS, columnas: [
+    [VE_SALON && 'ahora', VE_REPORTES && 'ventas', VE_REPORTES && 'mas'].filter(Boolean),
+    ['atencion', VE_REPORTES && 'mes'].filter(Boolean),
+  ] },
+].map((f) => ({ ...f, paneles: f.paneles ?? intercalar(f.columnas) }));
 
 async function cargarPanel(p, reintento = false) {
   const el = $(`p-${p.id}`);
@@ -326,10 +335,16 @@ async function cargarPanel(p, reintento = false) {
 
 function iniciar() {
   const raiz = $('inicio');
-  raiz.innerHTML = FILAS.filter((f) => f.paneles.length).map((f) => `<div class="${f.clase} empty:hidden [&>:only-child]:col-span-full">${f.paneles.map((id) => {
+  const panel = (id, orden = '') => {
     const p = PANELES[id];
-    return `<${p.sinMarco ? 'div' : 'section'} id="p-${id}" class="min-w-0 ${p.sinMarco ? 'contents' : 'tarjeta @container overflow-hidden rounded-grande'}" ${p.titulo ? (p.sinCab ? `aria-label="${p.titulo}"` : `aria-labelledby="t-${id}"`) : ''}></${p.sinMarco ? 'div' : 'section'}>`;
-  }).join('')}</div>`).join('');
+    return `<${p.sinMarco ? 'div' : 'section'} id="p-${id}" class="min-w-0 ${orden} ${p.sinMarco ? 'contents' : 'tarjeta @container overflow-hidden rounded-grande'}" ${p.titulo ? (p.sinCab ? `aria-label="${p.titulo}"` : `aria-labelledby="t-${id}"`) : ''}></${p.sinMarco ? 'div' : 'section'}>`;
+  };
+  // Columnas: en angosto son `contents` (los paneles quedan sueltos en la cuadrícula y los ordena `order-*`);
+  // en ancho, cada una es su propia pila. Si una columna se vacía (403), la otra toma todo el ancho.
+  const columna = (ids, f) => `<div class="contents @4xl:grid @4xl:content-start @4xl:gap-6 @4xl:empty:hidden">${ids.map((id) => panel(id, ORDEN[f.paneles.indexOf(id)])).join('')}</div>`;
+  raiz.innerHTML = FILAS.filter((f) => f.paneles.length).map((f) => f.columnas
+    ? `<div class="${f.clase} @4xl:has-[>:empty]:grid-cols-1">${f.columnas.filter((c) => c.length).map((c) => columna(c, f)).join('')}</div>`
+    : `<div class="${f.clase} empty:hidden [&>:only-child]:col-span-full">${f.paneles.map((id) => panel(id)).join('')}</div>`).join('');
   raiz.addEventListener('click', (e) => {
     const id = e.target.closest('[data-reintentar]')?.dataset.reintentar;
     if (id) cargarPanel(PANELES[id], true);
