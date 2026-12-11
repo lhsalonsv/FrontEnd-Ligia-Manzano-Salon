@@ -15,7 +15,7 @@ import { escapar, dinero, fechaHora, iniciales, duracion } from '../utils/format
 import { centavos, sinIva } from '../utils/calculos.js';
 import { campo, entrada, aviso, mostrarErrores } from '../utils/formulario.js';
 import { calcularVenta, revisarPagos, revisarVenta } from '../utils/venta.js';
-import { obtenerCajaActual, abrirCaja, cerrarCaja, listarFormasPago, cobrarVenta } from '../services/ventasService.js';
+import { obtenerCajaActual, abrirCaja, cerrarCaja, listarFormasPago, listarCuentasBanco, cobrarVenta } from '../services/ventasService.js';
 import { listarServicios, listarEspecialidades } from '../services/serviciosService.js';
 import { listarProductos } from '../services/inventarioService.js';
 import { listarClientes, obtenerCliente } from '../services/clientesService.js';
@@ -41,11 +41,11 @@ const SELECTOR = 'h-8 min-w-0 rounded-chico border border-borde-fuerte bg-fondo-
 const BOTON_QUITAR = 'ml-auto grid size-8 cursor-pointer place-items-center rounded-chico text-texto-secundario hover:bg-fondo-sutil';
 
 const estado = {
-  caja: null, mensaje: null, formas: [], ivaPct: 13,
+  caja: null, mensaje: null, formas: [], bancos: [], ivaPct: 13,
   servicios: [], productos: [], especialidades: [], empleados: [],
   pestana: 'servicios', buscar: '',
   tipoDte: '01', cliente: null, lineas: [], descuento: 0, motivo: '', cita: null,
-  metodo: 'efectivo', recibido: '', referencia: '', pagos: [], pagosVistos: false,
+  metodo: 'efectivo', recibido: '', referencia: '', banco: '', pagos: [], pagosVistos: false,
   cobrando: false, cobrada: null, uid: 0, peticionClientes: 0,
 };
 
@@ -78,23 +78,26 @@ const revisar = () => revisarVenta({
   tipoDte: estado.tipoDte, cliente: estado.cliente, lineas: lineasParaRevisar(), descuento: estado.descuento, motivoDescuento: estado.motivo, ivaPct: estado.ivaPct,
 });
 
+/** Con una sola cuenta bancaria no hay nada que elegir: va esa. */
+const bancoUnico = () => (estado.bancos.length === 1 ? estado.bancos[0].codigoCuenta : null);
+
 /** Los pagos tal como los espera revisarPagos: uno por el total, o la lista del pago mixto. */
 function pagosActuales(total) {
   if (estado.metodo === 'mixto') {
     return estado.pagos.map((p) => ({
-      idFormaPago: Number(p.idFormaPago), monto: p.monto === '' ? 0 : Number(p.monto), referencia: p.referencia,
+      idFormaPago: Number(p.idFormaPago), monto: p.monto === '' ? 0 : Number(p.monto), referencia: p.referencia, codigoCuentaBanco: p.banco || bancoUnico(),
       montoRecibido: formaPorId(p.idFormaPago)?.codFormaPagoMh === '01' ? p.recibido : null,
     }));
   }
   const f = forma(METODOS.find((m) => m[0] === estado.metodo)[2]);
   if (!f) return [];
-  return [{ idFormaPago: f.idFormaPago, monto: total, referencia: estado.referencia, montoRecibido: f.codFormaPagoMh === '01' ? estado.recibido : null }];
+  return [{ idFormaPago: f.idFormaPago, monto: total, referencia: estado.referencia, codigoCuentaBanco: estado.banco || bancoUnico(), montoRecibido: f.codFormaPagoMh === '01' ? estado.recibido : null }];
 }
 
 function estadoCobro() {
   const c = calc();
   const pagos = pagosActuales(c.total);
-  const pg = revisarPagos(c.total, pagos, estado.formas);
+  const pg = revisarPagos(c.total, pagos, estado.formas, estado.bancos);
   const { campos } = revisar();
   const listo = !Object.keys(campos).length && pg.falta === 0 && !Object.keys(pg.errores).length && !estado.cobrando;
   return { c, pagos, pg, campos, listo };
@@ -351,6 +354,16 @@ function campoPago(i, etiqueta, k, valor, extra = '', placeholder = '') {
 }
 const NUM = 'type="number" inputmode="decimal" min="0" step="0.01"';
 
+/** El banco del voucher (tarjeta) o el que recibe la transferencia: una de las cuentas del catálogo. Sin lista, no se pide. */
+function campoBanco(i, f, valor) {
+  if (!estado.bancos.length) return '';
+  const elegido = valor || bancoUnico();
+  return `<div class="min-w-0"><label class="mb-1 block text-sm text-texto-secundario" for="f-pago-${i}-banco">${f.codFormaPagoMh === '05' ? 'Cuenta que recibe la transferencia' : 'Banco del voucher'}</label>
+    <select id="f-pago-${i}-banco" data-k="banco" data-i="${i}" class="${SELECTOR} h-10 w-full text-15">
+      <option value="">Elegir…</option>${estado.bancos.map((b) => `<option value="${escapar(b.codigoCuenta)}" ${b.codigoCuenta === elegido ? 'selected' : ''}>${escapar(b.nombre)}${b.numero ? ` · ${escapar(b.numero)}` : ''}</option>`).join('')}
+    </select></div>`;
+}
+
 function pintarPago() {
   const { c } = estadoCobro();
   const botones = METODOS.map(([k, texto, cod]) => `<button type="button" data-accion="metodo" data-metodo="${k}" aria-pressed="${estado.metodo === k}" ${cod && !forma(cod) ? 'disabled' : ''}
@@ -364,7 +377,7 @@ function pintarPago() {
         <div><label class="sr-only" for="f-pago-${i}-monto">Monto ${i + 1}</label><div class="campo-caja h-9 min-h-0 px-2"><input id="f-pago-${i}-monto" name="pago-${i}" data-k="monto" data-i="${i}" ${NUM} value="${escapar(p.monto)}" class="text-right tabular-nums"></div></div>
         <button type="button" class="${BOTON_QUITAR} ml-0" data-accion="quitar-pago" data-i="${i}" aria-label="Quitar pago ${i + 1} con ${escapar(f?.nombre ?? '')}" ${estado.pagos.length === 1 ? 'disabled' : ''}>${icono('cerrar', 'size-4')}</button>
         <p class="campo-error col-span-full hidden" id="error-pago-${i}"></p>
-        ${f?.pideReferencia ? `<div class="col-span-full">${campoPago(i, 'Referencia (autorización o transferencia)', 'referencia', p.referencia, 'autocomplete="off"')}</div>` : ''}
+        ${f?.pideReferencia ? `<div class="col-span-full flex flex-col gap-2">${campoBanco(i, f, p.banco)}${campoPago(i, 'Referencia (autorización o transferencia)', 'referencia', p.referencia, 'autocomplete="off"')}</div>` : ''}
         ${f?.codFormaPagoMh === '01' ? `<div class="col-span-full grid grid-cols-2 gap-2">${campoPago(i, 'Recibido', 'recibido', p.recibido, NUM)}
           <div><span class="mb-1 block text-sm text-texto-secundario">Cambio</span><div class="flex h-10 items-center rounded-chico bg-estado-exito-fondo px-3 font-semibold text-estado-exito tabular-nums" data-cambio="${i}"></div></div></div>` : ''}
       </li>`;
@@ -377,7 +390,8 @@ function pintarPago() {
         <div><span class="mb-1 block text-sm text-texto-secundario">Cambio</span><div class="flex h-10 items-center rounded-chico bg-estado-exito-fondo px-3 font-semibold text-estado-exito tabular-nums" id="cambio" aria-live="polite"></div></div></div>
       <div class="flex flex-wrap gap-2">${rapidos.map((v) => `<button type="button" class="h-8 cursor-pointer rounded-full border border-borde-fuerte bg-fondo-superficie px-3 text-sm font-semibold tabular-nums hover:bg-fondo-sutil" data-accion="rapido" data-valor="${v}">${dinero(v)}</button>`).join('')}</div>`;
   } else if (forma(METODOS.find((m) => m[0] === estado.metodo)[2])?.pideReferencia) {
-    cuerpo = campoPago(0, 'Referencia (autorización del voucher o transferencia)', 'referencia', estado.referencia, 'autocomplete="off"');
+    const f = forma(METODOS.find((m) => m[0] === estado.metodo)[2]);
+    cuerpo = `<div class="flex flex-col gap-3">${campoBanco(0, f, estado.banco)}${campoPago(0, 'Referencia (autorización del voucher o transferencia)', 'referencia', estado.referencia, 'autocomplete="off"')}</div>`;
   }
   $('t-pago').innerHTML = `<div class="grid grid-cols-[1fr_1fr_1fr_1.4fr_1fr] gap-1 rounded-medio bg-neutro-100 p-1" role="group" aria-label="Método de pago">${botones}</div>${cuerpo}`;
 }
@@ -459,6 +473,7 @@ async function cobrar() {
     detalle: estado.lineas.map((l) => ({ [l.tipo === 'servicio' ? 'idServicio' : 'idProducto']: l.id, cantidad: l.cantidad, precioUnitario: l.precio, idEmpleado: l.idEmpleado })),
     pagos: pagos.map((p) => ({
       idFormaPago: p.idFormaPago, monto: p.monto, referencia: String(p.referencia ?? '').trim() || null,
+      codigoCuentaBanco: formaPorId(p.idFormaPago)?.pideReferencia ? p.codigoCuentaBanco : null,
       // efectivo sin "Recibido" escrito = pagó justo
       montoRecibido: formaPorId(p.idFormaPago)?.codFormaPagoMh !== '01' ? null : (p.montoRecibido === '' ? p.monto : Number(p.montoRecibido)),
     })),
@@ -529,7 +544,7 @@ function pintarCobrada() {
 
 async function nuevaVenta() {
   if (estado.cita) history.replaceState(null, '', 'pos.html'); // que recargar no vuelva a cargar la cita cobrada
-  Object.assign(estado, { tipoDte: '01', cliente: null, cita: null, lineas: [], descuento: 0, motivo: '', metodo: 'efectivo', recibido: '', referencia: '', pagos: [], pagosVistos: false, cobrada: null, buscar: '' });
+  Object.assign(estado, { tipoDte: '01', cliente: null, cita: null, lineas: [], descuento: 0, motivo: '', metodo: 'efectivo', recibido: '', referencia: '', banco: '', pagos: [], pagosVistos: false, cobrada: null, buscar: '' });
   try { estado.productos = await todosProductos(); } catch { /* sigue con las existencias de antes */ }
   pintarVenta(); // conserva la caja
 }
@@ -647,11 +662,12 @@ async function todosProductos() {
 }
 
 async function cargar() {
-  const [caja, formas, catalogo, especialidades, empleados, productos] = await Promise.all([
-    obtenerCajaActual(), listarFormasPago(), listarServicios(), listarEspecialidades(), listarEmpleados(), todosProductos(),
+  const [caja, formas, bancos, catalogo, especialidades, empleados, productos] = await Promise.all([
+    obtenerCajaActual(), listarFormasPago(), listarCuentasBanco(), listarServicios(), listarEspecialidades(), listarEmpleados(), todosProductos(),
   ]);
   estado.caja = caja.caja;
   estado.formas = formas;
+  estado.bancos = bancos;
   estado.ivaPct = catalogo.ivaPct ?? estado.ivaPct;
   estado.servicios = catalogo.servicios.filter((s) => s.activo);
   estado.especialidades = especialidades;
@@ -660,7 +676,7 @@ async function cargar() {
 }
 
 function nuevoPago(monto = '') {
-  return { idFormaPago: (forma('01') ?? estado.formas[0]).idFormaPago, monto, referencia: '', recibido: '' };
+  return { idFormaPago: (forma('01') ?? estado.formas[0]).idFormaPago, monto, referencia: '', recibido: '', banco: '' };
 }
 
 // --- Eventos ---------------------------------------------------------------------
@@ -754,7 +770,7 @@ principal.addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset.forma !== undefined) {
     const p = estado.pagos[Number(t.dataset.forma)];
-    Object.assign(p, { idFormaPago: Number(t.value), referencia: '', recibido: '' });
+    Object.assign(p, { idFormaPago: Number(t.value), referencia: '', recibido: '', banco: '' });
     estado.pagosVistos = false;
     pintarPago();
     actualizarCobro();

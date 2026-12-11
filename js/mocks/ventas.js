@@ -12,6 +12,13 @@ import { atenderCitaPrueba } from './agenda.js';
 import { registrarVentaPrueba } from './facturacion.js';
 
 const CLAVE = 'lms.prueba-ventas';
+
+/** GET /api/cuentas-banco: las cuentas corrientes del catálogo (hijas de 11010301 con movimiento), con el número recortado. */
+export const CUENTAS_BANCO_PRUEBA = [
+  { codigoCuenta: '1101030101', nombre: 'Banco Agrícola', numero: '••••1331' },
+  { codigoCuenta: '1101030102', nombre: 'Banco Cuscatlán', numero: '••••8140' },
+  { codigoCuenta: '1101030103', nombre: 'BAC', numero: '••••8689' },
+];
 const IVA_PCT = 13;
 
 export const FORMAS_PAGO_PRUEBA = [
@@ -128,7 +135,7 @@ export function cobrarPrueba(venta, real = {}) {
   const { campos } = revisarVenta({ tipoDte, cliente, lineas, descuento, motivoDescuento: venta.motivoDescuento, ivaPct: IVA_PCT });
   if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revise los datos de la venta.', { campos });
   const calculo = calcularVenta({ tipoDte, lineas, descuento, ivaPct: IVA_PCT });
-  const { errores, falta, cambio } = revisarPagos(calculo.total, pagos, FORMAS_PAGO_PRUEBA);
+  const { errores, falta, cambio } = revisarPagos(calculo.total, pagos, FORMAS_PAGO_PRUEBA, CUENTAS_BANCO_PRUEBA);
   if (Object.keys(errores).length || falta > 0) {
     const porPago = Object.fromEntries(Object.entries(errores).map(([i, t]) => [`pago-${i}`, t]));
     if (falta > 0 && !Object.keys(errores).length) porPago.pagos = `Faltan $${falta.toFixed(2)} por cobrar.`;
@@ -147,7 +154,7 @@ export function cobrarPrueba(venta, real = {}) {
   Object.assign(dte, registrarVentaPrueba({ idVenta, dte, cliente, lineas: entradas, descuento, pagos, cobradoPor: estado.caja.usuarioApertura }));
   estado.ventas.push({
     idVenta, idCaja: estado.caja.idCaja, total: calculo.total,
-    pagos: pagos.map((p) => ({ idFormaPago: Number(p.idFormaPago), monto: Number(p.monto) })),
+    pagos: pagos.map((p) => ({ idFormaPago: Number(p.idFormaPago), monto: Number(p.monto), codigoCuentaBanco: p.codigoCuentaBanco ?? null })),
   });
   guardar(estado);
   return { idVenta, tipoDte, subtotalSinIva: calculo.subtotalSinIva, iva: calculo.iva, descuento: calculo.descuento, total: calculo.total, cambio, dte };

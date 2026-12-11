@@ -1191,6 +1191,18 @@ Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobr
 ### `GET /api/formas-pago`
 `[ { "idFormaPago": 1, "nombre": "Efectivo", "codFormaPagoMh": "01", "pideReferencia": false }, … ]`: las activas de `tb_formas_pago` (débito `02`, crédito `03` y transferencia `05` piden referencia). "Mixto" no es una forma: son varios pagos.
 
+### `GET /api/cuentas-banco` — nuevo, 11 dic (pendiente en la API)
+El salón tiene tres POS, cada uno de un banco con su cuenta: **Banco Agrícola, Banco Cuscatlán y BAC** (la cuenta `1101030103` era del Hipotecario; el salón la cambió al BAC en el catálogo). Al cobrar con tarjeta o transferencia, el Punto de venta pregunta en cuál cayó.
+```json
+[ { "codigoCuenta": "1101030101", "nombre": "Banco Agrícola", "numero": "••••1331" },
+  { "codigoCuenta": "1101030102", "nombre": "Banco Cuscatlán", "numero": "••••8140" },
+  { "codigoCuenta": "1101030103", "nombre": "BAC", "numero": "••••8689" } ]
+```
+- Las cuentas activas con movimiento hijas de `11010301` (Cuentas corrientes), en orden de código.
+- `nombre`: el del banco, corto, para el selector (sin "Cta. Cte."). `numero`: **solo los últimos 4 dígitos**: lo leen Administradora y Recepción, y Recepción no ve el catálogo completo (los números enteros solo los ven Administrador, Contador y Auditor).
+- Roles: los cuatro (`GET`).
+- Mientras no exista (404), el Punto de venta cobra como antes, sin pedir el banco.
+
 ### `POST /api/ventas`
 ```json
 {
@@ -1200,8 +1212,8 @@ Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobr
     { "idProducto": 7, "cantidad": 2, "precioUnitario": 12.50, "idEmpleado": 4 }
   ],
   "pagos": [
-    { "idFormaPago": 2, "monto": 50.00, "referencia": "004512", "montoRecibido": null },
-    { "idFormaPago": 1, "monto": 5.00, "referencia": null, "montoRecibido": 10.00 }
+    { "idFormaPago": 2, "monto": 50.00, "referencia": "004512", "montoRecibido": null, "codigoCuentaBanco": "1101030101" },
+    { "idFormaPago": 1, "monto": 5.00, "referencia": null, "montoRecibido": 10.00, "codigoCuentaBanco": null }
   ]
 }
 ```
@@ -1213,6 +1225,7 @@ Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobr
 | `detalle` | al menos una línea; cada una con `idServicio` **o** `idProducto` activos. `precioUnitario` **con IVA**: el del catálogo o, en un servicio con precio "desde", uno mayor (nunca menor). `idEmpleado` obligatorio: quien realizó el servicio o vendió el producto (de ahí sale su comisión) |
 | `descuento` · `motivoDescuento` | uno por venta, en dólares (en crédito fiscal, sin IVA); con descuento, el motivo es obligatorio (hasta 100) |
 | `pagos` | suman exactamente el total (trigger `tg_pagos_cuadran`). `referencia` obligatoria si la forma la pide; `montoRecibido` solo en efectivo y ≥ `monto` (`tg_pago_valido`); `cambio` = recibido − monto |
+| `pagos[].codigoCuentaBanco` | **nuevo (11 dic):** obligatorio si la forma pide referencia (débito, crédito, transferencia): la cuenta de `GET /api/cuentas-banco` donde cae el voucher o la transferencia; `null` en efectivo. Si falta o no es una de esas: 400 `campos.pago-<i>` "Elija el banco del voucher o de la transferencia.". Se guarda en `tb_pagos` (columna nueva `codigo_cuenta_banco`, FK a `tb_cuentas_contables`; las ventas anteriores quedan con `null`). Pendiente de confirmar con la contadora si la partida de ventas (`TARJETAS`/`VENTAS`) usa esta cuenta o sigue igual; por ahora sirve para cuadrar cada liquidación con los vouchers de su banco |
 
 **Cálculo** (igual que `calcularVenta` en `js/utils/venta.js`; el backend lo repite y es el que vale):
 - **Factura:** bruto de cada línea = precio × cantidad (con IVA). El descuento se reparte en proporción al bruto (la última línea recibe el resto de centavos). `subtotal_sin_iva` de la línea = neto ÷ 1.13 a 2 decimales; `iva` = neto − subtotal. Total = suma de los netos.

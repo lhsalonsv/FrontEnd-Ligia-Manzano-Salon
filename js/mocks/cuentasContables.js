@@ -615,7 +615,7 @@ export const CUENTAS_PRUEBA = [
   ["61020203", "Exportaciones Exentas", "INGRESO", "A", 4, "610202", true],
   ["1101030101", "Banco Agrícola Cta. Cte. #••••1331", "ACTIVO", "D", 6, "11010301", true],
   ["1101030102", "Banco Cuscatlan Cta. Cte. #••••8140", "ACTIVO", "D", 6, "11010301", true],
-  ["1101030103", "Banco Hipotecario Cta. Cte. #••••8689", "ACTIVO", "D", 6, "11010301", true],
+  ["1101030103", "BAC Cta. Cte. #••••8689", "ACTIVO", "D", 6, "11010301", true], // era el Hipotecario: el salón la cambió al BAC el 11 dic
   ["1102030101", "Personal de Venta", "ACTIVO", "D", 5, "11020301", true],
   ["1102030102", "Personal de Administracion", "ACTIVO", "D", 5, "11020301", true],
   ["1207010101", "Valor Razonable de Inversiones en Terrenos", "ACTIVO", "D", 5, "12070101", true],

@@ -6,8 +6,9 @@
  *   POST /api/cajas                   { fondoInicial } → la caja (409 CAJA_ABIERTA)
  *   POST /api/cajas/{id}/cerrar       { efectivoContado } → { idCaja, efectivoEsperado, efectivoContado, diferencia, cerradaEn }
  *   GET  /api/formas-pago             → [{ idFormaPago, nombre, codFormaPagoMh, pideReferencia }]
+ *   GET  /api/cuentas-banco           → [{ codigoCuenta, nombre, numero }] (11 dic, falta en la API: sin ella el banco no se pide)
  *   POST /api/ventas                  { tipoDte, idCliente, descuento, motivoDescuento, detalle: [{ idServicio | idProducto, cantidad, precioUnitario, idEmpleado }],
- *                                       pagos: [{ idFormaPago, monto, referencia, montoRecibido }] }
+ *                                       pagos: [{ idFormaPago, monto, referencia, montoRecibido, codigoCuentaBanco }] }
  *         → 201 { idVenta, tipoDte, subtotalSinIva, iva, descuento, total, cambio, dte }
  *         (400 con campos, 409 CAJA_CERRADA, 409 STOCK_INSUFICIENTE)
  */
@@ -17,7 +18,7 @@ import { obtenerSesion } from '../utils/session.js';
 import { obtenerProducto } from './inventarioService.js';
 import { obtenerCliente } from './clientesService.js';
 import { obtenerServicio } from './serviciosService.js';
-import { ErrorPrueba, FORMAS_PAGO_PRUEBA, cajaActualPrueba, abrirCajaPrueba, cerrarCajaPrueba, cobrarPrueba } from '../mocks/ventas.js';
+import { ErrorPrueba, FORMAS_PAGO_PRUEBA, CUENTAS_BANCO_PRUEBA, cajaActualPrueba, abrirCajaPrueba, cerrarCajaPrueba, cobrarPrueba } from '../mocks/ventas.js';
 
 const esperar = () => new Promise((r) => setTimeout(r, 250));
 
@@ -50,6 +51,20 @@ export async function cerrarCaja(idCaja, { efectivoContado }) {
 export async function listarFormasPago() {
   if (DATOS_PRUEBA.ventas) return prueba(() => structuredClone(FORMAS_PAGO_PRUEBA));
   return authFetch('/formas-pago');
+}
+
+/**
+ * Las cuentas bancarias donde caen los vouchers y las transferencias. Mientras la API no tenga el endpoint
+ * (403/404/405) responde [] y el Punto de venta cobra como antes, sin pedir el banco: nunca deja de cargar por esto.
+ */
+export async function listarCuentasBanco() {
+  if (DATOS_PRUEBA.ventas) return prueba(() => structuredClone(CUENTAS_BANCO_PRUEBA));
+  try {
+    return await authFetch('/cuentas-banco');
+  } catch (error) {
+    if ([403, 404, 405].includes(error.estado)) return [];
+    throw error;
+  }
 }
 
 /** Cobra la venta: la API calcula los totales, emite el DTE y descuenta el inventario. */

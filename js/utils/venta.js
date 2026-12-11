@@ -55,13 +55,18 @@ export function calcularVenta({ tipoDte, lineas, descuento = 0, ivaPct = 13 }) {
  * Revisa los pagos contra el total (fn_pago_valido y fn_pagos_cuadran).
  * @returns {{errores: Object<number,string>, falta: number, cambio: number}} falta = lo que aún no se paga; cambio = vuelto del efectivo
  */
-export function revisarPagos(total, pagos, formas) {
+/**
+ * @param {{codigoCuenta: string}[]} [bancos] cuentas bancarias de GET /api/cuentas-banco. Con la lista, cada pago con
+ *   tarjeta o transferencia exige `codigoCuentaBanco` (el banco del voucher o el que recibe). Sin ella (la API todavía no la da), no se pide.
+ */
+export function revisarPagos(total, pagos, formas, bancos = []) {
   const errores = {};
   let cambio = 0;
   pagos.forEach((p, i) => {
     const forma = formas.find((f) => f.idFormaPago === Number(p.idFormaPago));
     const monto = Number(p.monto);
     if (!(monto > 0) || centavos(monto) !== monto) errores[i] = 'Escriba un monto mayor que cero, con dos decimales como máximo.';
+    else if (forma?.pideReferencia && bancos.length && !bancos.some((b) => b.codigoCuenta === p.codigoCuentaBanco)) errores[i] = 'Elija el banco del voucher o de la transferencia.';
     else if (forma?.pideReferencia && !String(p.referencia ?? '').trim()) errores[i] = 'Escriba la referencia del voucher o la transferencia.';
     else if (p.montoRecibido != null && p.montoRecibido !== '') {
       if (forma?.codFormaPagoMh !== '01') errores[i] = 'Solo el efectivo lleva monto recibido.';

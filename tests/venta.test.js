@@ -39,6 +39,19 @@ test('pago sin referencia, y pago que se pasa', () => {
   assert.equal(pasa.falta, 0);
 });
 
+test('pago con tarjeta o transferencia: con la lista de bancos exige uno de ellos', () => {
+  const bancos = [{ codigoCuenta: '1101030101' }, { codigoCuenta: '1101030103' }];
+  const sinBanco = revisarPagos(50, [{ idFormaPago: 2, monto: 50, referencia: '004512' }], FORMAS_PAGO_PRUEBA, bancos);
+  assert.equal(sinBanco.errores[0], 'Elija el banco del voucher o de la transferencia.');
+  const otro = revisarPagos(50, [{ idFormaPago: 4, monto: 50, referencia: 'T-1', codigoCuentaBanco: '9999' }], FORMAS_PAGO_PRUEBA, bancos);
+  assert.ok(otro.errores[0]);
+  const bien = revisarPagos(50, [{ idFormaPago: 3, monto: 50, referencia: '7781', codigoCuentaBanco: '1101030103' }], FORMAS_PAGO_PRUEBA, bancos);
+  assert.deepEqual(bien.errores, {});
+  // El efectivo nunca lleva banco; y sin la lista (la API todavía no la da) no se pide
+  assert.deepEqual(revisarPagos(50, [{ idFormaPago: 1, monto: 50 }], FORMAS_PAGO_PRUEBA, bancos).errores, {});
+  assert.deepEqual(revisarPagos(50, [{ idFormaPago: 2, monto: 50, referencia: '1' }], FORMAS_PAGO_PRUEBA).errores, {});
+});
+
 test('revisarVenta: CCF sin NRC, línea sin empleado, descuento sin motivo', () => {
   const { campos } = revisarVenta({
     tipoDte: '03', cliente: { nit: '1', nrc: null }, descuento: 5,
