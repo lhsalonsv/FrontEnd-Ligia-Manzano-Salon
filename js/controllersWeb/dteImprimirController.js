@@ -195,6 +195,20 @@ function htmlTicket(d) {
   </article>`;
 }
 
+/**
+ * La página del ticket mide lo mismo que el ticket: 80 mm de ancho y su largo, para que la ticketera
+ * no deje un tramo en blanco ni encoja la hoja. Por CSSOM (la CSP no deja meter <style>).
+ */
+let reglaTicket = null;
+function largoDelTicket() {
+  const ticket = document.querySelector('.dte-ticket');
+  const hoja = [...document.styleSheets].find((h) => h.href?.includes('styles.css'));
+  if (!ticket || !hoja) return;
+  const mm = Math.ceil(ticket.getBoundingClientRect().height * 25.4 / 96) + 8; // + 8 mm para que el corte no toque el texto
+  if (reglaTicket !== null) hoja.deleteRule(reglaTicket);
+  reglaTicket = hoja.insertRule(`@page ticket { size: 80mm ${mm}mm; margin: 0; }`, hoja.cssRules.length);
+}
+
 async function iniciar() {
   const params = new URLSearchParams(location.search);
   const id = params.get('id') ?? '';
@@ -213,6 +227,10 @@ async function iniciar() {
       return;
     }
     $('hojas').innerHTML = carta ? htmlHoja(d, Object.fromEntries(unidades.map((u) => [u.codUnidadMedida, u.nombre]))) : htmlTicket(d);
+    if (!carta) {
+      requestAnimationFrame(largoDelTicket);
+      window.addEventListener('beforeprint', largoDelTicket);
+    }
     $('imprimir').disabled = false;
   } catch (error) {
     aviso('alerta', 'aviso-error', escapar(error.message));

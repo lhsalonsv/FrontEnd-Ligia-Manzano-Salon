@@ -254,15 +254,17 @@
   }
 }
 
-/* Ticket del DTE para la ticketera del salón (2 dic: no tienen impresora carta). 72 mm imprimibles de un rollo de 80 mm;
-   el largo lo pone el rollo, así que la página no fija tamaño. ponytail: si la ticketera es de 58 mm, --ancho-ticket: 48mm */
-@page ticket { margin: 2mm; }
+/* Ticket del DTE para la ticketera del salón (rollo de 80 mm, 72 mm imprimibles; probado en el salón el 11 dic).
+   La página tiene que medir 80 mm de ancho: sin tamaño heredaba la carta horizontal de arriba y la ticketera la encogía.
+   Sin margen, Chrome no agrega la fecha ni «1/1». El largo exacto lo pone dteImprimirController (mide el ticket);
+   este es solo el de respaldo. ponytail: si la ticketera es de 58 mm, 58mm aquí y --ancho-ticket: 48mm */
+@page ticket { size: 80mm 297mm; margin: 0; }
 @layer components {
   .dte-ticket { --ancho-ticket: 72mm; @apply mx-auto mb-6 bg-white text-[11px] leading-snug text-black shadow-md; page: ticket; width: var(--ancho-ticket); padding: 3mm; }
   .dte-ticket .linea { @apply my-1.5 border-t border-dashed border-black; }
   .dte-ticket .fila { @apply flex justify-between gap-2 tabular-nums; }
   .dte-ticket .mono { @apply font-mono text-[10px] break-all; }
   @media print {
-    .dte-ticket { @apply m-0 p-0 shadow-none; }
+    .dte-ticket { @apply mx-auto my-0 px-0 pt-2 pb-0 shadow-none; }
   }
 }
