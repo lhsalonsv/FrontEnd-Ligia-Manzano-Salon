@@ -217,11 +217,14 @@ function pintarVentas(r) {
   const bruto = d.servicios + d.productos;
   const pct = (x) => (bruto > 0 ? Math.round((x / bruto) * 100) : 0);
   const dias = alturas(d.porDia);
+  // Solo el día más alto lleva su monto encima: es la barra más alta, así que el texto no pisa a otra.
+  // El de hoy va en la leyenda (encima de su barra, casi vacía, se montaba sobre la de ayer).
+  const totalHoy = dias.find((x) => x.fecha === HOY)?.total ?? 0;
   const barras = dias.map((x, i) => {
     const hoy = x.fecha === HOY;
     const alto = x.abierto ? Math.max(x.pct, 1) : 2;
     return `<div class="relative flex h-full min-w-0 flex-1 items-end justify-center">
-      ${x.maximo || hoy ? `<b class="absolute ${i >= dias.length - 2 ? 'right-0' : i < 2 ? 'left-0' : 'left-1/2 -translate-x-1/2'} text-xs font-semibold whitespace-nowrap tabular-nums" data-estilo="bottom:calc(${alto}% + 2px)">${dinero(x.total)}</b>` : ''}
+      ${x.maximo ? `<b class="absolute ${i >= dias.length - 2 ? 'right-0' : i < 2 ? 'left-0' : 'left-1/2 -translate-x-1/2'} text-xs font-semibold whitespace-nowrap tabular-nums" data-estilo="bottom:calc(${alto}% + 2px)">${dinero(x.total)}</b>` : ''}
       <div class="w-full rounded-t-sm ${hoy ? 'bg-rojo-600' : x.abierto ? 'bg-neutro-400' : 'bg-neutro-200'}" data-estilo="height:${alto}%"></div></div>`;
   }).join('');
   const rotulos = dias.map((x, i) => `<span class="min-w-0 flex-1 text-center text-xs tabular-nums ${x.fecha === HOY ? 'font-semibold text-rojo-600' : 'text-texto-secundario'} ${x.fecha !== HOY && (i % 7 || i > dias.length - 5) ? 'invisible' : ''}">${x.fecha === HOY ? 'Hoy' : fechaCorta(x.fecha).replace(' ', '&nbsp;')}</span>`).join('');
@@ -235,7 +238,7 @@ function pintarVentas(r) {
     <div class="mt-1 flex gap-1" aria-hidden="true">${rotulos}</div>
     <div class="mt-3 flex flex-wrap gap-4 text-sm text-texto-secundario" aria-hidden="true">
       <span class="flex items-center gap-1.5"><i class="size-2.5 rounded-sm bg-neutro-200"></i>Día cerrado</span>
-      <span class="flex items-center gap-1.5"><i class="size-2.5 rounded-sm bg-rojo-600"></i>Hoy, hasta ahora</span></div>
+      <span class="flex items-center gap-1.5"><i class="size-2.5 rounded-sm bg-rojo-600"></i>Hoy, hasta ahora: <b class="font-semibold text-texto-principal tabular-nums">${dinero(totalHoy)}</b></span></div>
     <div class="sr-only"><table><caption>Ventas por día, con IVA</caption><thead><tr><th>Día</th><th>Total</th></tr></thead><tbody>${tabla}</tbody></table></div>
   </div>`;
 }
