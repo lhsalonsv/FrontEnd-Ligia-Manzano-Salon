@@ -145,6 +145,17 @@ function pintarKpisCaja(r) {
   ]);
 }
 
+/** Sin más citas por delante: cómo fue el día, para que no parezca que no hubo citas. */
+function resumenDia(citas, ahora) {
+  const hoy = citas.filter((c) => c.estado !== 'CANCELADA');
+  if (!hoy.length) return 'Hoy no hay citas agendadas.';
+  const atendidas = hoy.filter((c) => c.estado === 'ATENDIDA').length;
+  const cobrar = citasPorCobrar(hoy, ahora).length;
+  const novino = hoy.filter((c) => c.estado === 'NO_VINO').length;
+  const partes = [plural(atendidas, 'atendida', 'atendidas'), cobrar ? `${numero(cobrar)} sin cobrar` : '', novino ? `${numero(novino)} no ${novino === 1 ? 'vino' : 'vinieron'}` : ''].filter(Boolean);
+  return `No quedan citas por atender. Hoy: ${plural(hoy.length, 'cita', 'citas')} · ${partes.join(' · ')}.`;
+}
+
 function pintarAhora(r) {
   const { horario, estilistas, citas } = r.agenda.valor;
   const ahora = new Date();
@@ -162,7 +173,7 @@ function pintarAhora(r) {
     c.sinEstilista ? `<span class="${ETIQUETA} bg-estado-aviso-fondo text-estado-aviso">Sin estilista</span>` : ''));
   return `${cab}<div class="grid @lg:grid-cols-2 @lg:divide-x @lg:divide-borde-default">
     <div><h3 class="px-6 pb-2 text-sm font-semibold text-texto-secundario">Estilistas</h3>${lista(est, 'Nadie con horario hoy.')}</div>
-    <div><h3 class="px-6 pb-2 text-sm font-semibold text-texto-secundario">Próximas citas</h3>${lista(prox, 'No quedan citas por atender hoy.')}</div>
+    <div><h3 class="px-6 pb-2 text-sm font-semibold text-texto-secundario">Próximas citas</h3>${lista(prox, resumenDia(citas, ahora))}</div>
   </div>`;
 }
 
