@@ -38,18 +38,30 @@ export function estadoEstilistas(estilistas, citas, ahora = new Date()) {
   });
 }
 
-/** Hasta `max` citas de más tarde hoy (sin canceladas ni «no vino»); `sinEstilista` si algún servicio no tiene quién lo haga. */
-export function proximasCitas(citas, ahora = new Date(), max = 5) {
-  return citas
-    .filter((c) => vigente(c) && new Date(c.inicio) > ahora)
-    .sort((a, b) => new Date(a.inicio) - new Date(b.inicio))
-    .slice(0, max)
-    .map((c) => ({
-      idCita: c.idCita, inicio: c.inicio, cliente: `${c.cliente.nombre} ${c.cliente.apellido ?? ''}`.trim(),
-      servicios: c.servicios.map((s) => s.nombreServicio).join(', '),
-      estilistas: [...new Set(c.servicios.map((s) => s.empleado?.split(' ')[0]).filter(Boolean))].join(', '),
-      sinEstilista: c.servicios.some((s) => s.idEmpleado === null),
-    }));
+/**
+ * Las citas de hoy para «Ahora en el salón», sin canceladas: primero las en curso y por venir (en orden),
+ * después las que ya pasaron (la más reciente primero). Hasta `max`; `total` = todas las del día.
+ * `vista`: 'en-curso' | 'proxima' | 'sin-cobrar' | 'atendida' | 'no-vino'.
+ */
+export function citasDelDia(citas, ahora = new Date(), max = 6) {
+  const vista = (c) => {
+    if (c.estado === 'ATENDIDA') return 'atendida';
+    if (c.estado === 'NO_VINO') return 'no-vino';
+    if (new Date(c.fin) < ahora) return c.idVenta ? 'atendida' : 'sin-cobrar';
+    return c.estado === 'EN_CURSO' ? 'en-curso' : 'proxima';
+  };
+  const lista = citas.filter((c) => c.estado !== 'CANCELADA').map((c) => ({
+    idCita: c.idCita, inicio: c.inicio, vista: vista(c), cliente: `${c.cliente.nombre} ${c.cliente.apellido ?? ''}`.trim(),
+    servicios: c.servicios.map((s) => s.nombreServicio).join(', '),
+    estilistas: [...new Set(c.servicios.map((s) => s.empleado?.split(' ')[0]).filter(Boolean))].join(', '),
+    sinEstilista: c.servicios.some((s) => s.idEmpleado === null),
+  }));
+  const porHacer = (c) => c.vista === 'en-curso' || c.vista === 'proxima';
+  const orden = (a, b) => new Date(a.inicio) - new Date(b.inicio);
+  return {
+    citas: [...lista.filter(porHacer).sort(orden), ...lista.filter((c) => !porHacer(c)).sort((a, b) => orden(b, a))].slice(0, max),
+    total: lista.length,
+  };
 }
 
 /**

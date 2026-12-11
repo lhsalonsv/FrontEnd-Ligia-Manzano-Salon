@@ -1,7 +1,7 @@
 // npm test  (dashboard de inicio: por cobrar, estilistas, próximas citas y orden de «Requiere atención»)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { citasPorCobrar, citasSinEstilista, estadoEstilistas, proximasCitas, avisos } from '../js/utils/inicio.js';
+import { citasPorCobrar, citasSinEstilista, estadoEstilistas, citasDelDia, avisos } from '../js/utils/inicio.js';
 
 const AHORA = new Date('2026-12-10T13:20:00-06:00');
 const t = (h) => `2026-12-10T${h}:00-06:00`;
@@ -40,13 +40,13 @@ test('estadoEstilistas: ocupada con quién y hasta cuándo, o libre con su próx
   assert.equal(daniela.proxima, t('14:00')); // la cancelada de las 14:30 no cuenta
 });
 
-test('proximasCitas: sin canceladas ni no vino, en orden, máximo 5, marca «sin estilista»', () => {
-  const p = proximasCitas(citas, AHORA);
-  assert.deepEqual(p.map((c) => c.idCita), [5, 4]);
-  assert.equal(p[1].sinEstilista, true);
-  assert.equal(p[0].sinEstilista, false);
-  const muchas = Array.from({ length: 8 }, (_, i) => cita(100 + i, 'AGENDADA', `${14 + i % 4}:00`, '18:00'));
-  assert.equal(proximasCitas(muchas, AHORA).length, 5);
+test('citasDelDia: primero lo que viene, luego lo que pasó; sin canceladas; máximo 6', () => {
+  const { citas: lista, total } = citasDelDia(citas, AHORA);
+  assert.equal(total, 7);
+  assert.deepEqual(lista.map((c) => c.idCita), [1, 5, 4, 7, 2, 8]);
+  assert.deepEqual(lista.map((c) => c.vista), ['en-curso', 'proxima', 'proxima', 'no-vino', 'sin-cobrar', 'atendida']);
+  assert.equal(lista.find((c) => c.idCita === 4).sinEstilista, true);
+  assert.equal(citasDelDia([], AHORA).total, 0);
 });
 
 test('avisos: orden de lo más grave a lo menos y textos con datos', () => {

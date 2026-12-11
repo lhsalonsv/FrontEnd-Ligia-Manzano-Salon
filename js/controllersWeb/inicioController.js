@@ -10,7 +10,7 @@ import { icono } from '../utils/icons.js';
 import { escapar, dinero, numero, plural, fechaIso, fechaCorta, iniciales, MESES } from '../utils/formato.js';
 import { aviso } from '../utils/formulario.js';
 import { alturas, variacion } from '../utils/reportesVentas.js';
-import { hora, citasPorCobrar, estadoEstilistas, proximasCitas, avisos } from '../utils/inicio.js';
+import { hora, citasPorCobrar, estadoEstilistas, citasDelDia, avisos } from '../utils/inicio.js';
 import { obtenerCajaActual } from '../services/ventasService.js';
 import { obtenerAgenda } from '../services/agendaService.js';
 import { obtenerReporteVentas } from '../services/reportesService.js';
@@ -94,7 +94,9 @@ const panelKpis = (celdas) => `<dl class="grid grid-cols-2 gap-px bg-borde-defau
 
 const ROL = sesion?.usuario.rol;
 const ACTUA = ROL === 'ADMINISTRADOR' || ROL === 'RECEPCIONISTA';
-const VE_SALON = ACTUA || ROL === 'AUDITOR'; // caja y agenda
+const VE_SALON = ACTUA || ROL === 'AUDITOR'; // agenda
+// /api/cajas es solo de administradora y recepción: al auditor le responde 403 (Katherine, 10 dic)
+const VE_CAJA = ACTUA;
 const VE_REPORTES = ROL !== 'RECEPCIONISTA'; // reportes, contabilidad, libros de IVA, inventario físico
 
 function pintarEncabezado(r) {
@@ -145,15 +147,15 @@ function pintarKpisCaja(r) {
   ]);
 }
 
-/** Sin más citas por delante: cómo fue el día, para que no parezca que no hubo citas. */
+/** «1 atendida · 5 sin cobrar · 1 no vino» (vacío si no hay citas). */
 function resumenDia(citas, ahora) {
   const hoy = citas.filter((c) => c.estado !== 'CANCELADA');
-  if (!hoy.length) return 'Hoy no hay citas agendadas.';
+  if (!hoy.length) return '';
   const atendidas = hoy.filter((c) => c.estado === 'ATENDIDA').length;
   const cobrar = citasPorCobrar(hoy, ahora).length;
   const novino = hoy.filter((c) => c.estado === 'NO_VINO').length;
   const partes = [plural(atendidas, 'atendida', 'atendidas'), cobrar ? `${numero(cobrar)} sin cobrar` : '', novino ? `${numero(novino)} no ${novino === 1 ? 'vino' : 'vinieron'}` : ''].filter(Boolean);
-  return `No quedan citas por atender. Hoy: ${plural(hoy.length, 'cita', 'citas')} · ${partes.join(' · ')}.`;
+  return partes.join(' · ');
 }
 
 function pintarAhora(r) {
@@ -168,12 +170,23 @@ function pintarAhora(r) {
   const est = estadoEstilistas(estilistas, citas, ahora).map((e) => e.ocupada
     ? fila(iniciales(e.nombre), 'border-accion-acento', dato(e.nombre, `Con ${e.con} · ${e.servicio}`), `Libre a las<b class="block text-15 font-semibold text-texto-principal">${hora(e.hasta)}</b>`)
     : fila(iniciales(e.nombre), 'border-exito-600', dato(e.nombre, e.proxima ? `Próxima cita a las ${hora(e.proxima)}` : 'Sin más citas hoy'), `<span class="${ETIQUETA} bg-estado-exito-fondo text-estado-exito">Libre</span>`));
-  const prox = proximasCitas(citas, ahora).map((c) => fila(null, '',
-    `<span class="flex items-center gap-3"><b class="w-16 shrink-0 text-15 font-semibold tabular-nums">${hora(c.inicio)}</b><span class="min-w-0">${dato(c.cliente, [c.servicios, c.estilistas].filter(Boolean).join(' · '))}</span></span>`,
-    c.sinEstilista ? `<span class="${ETIQUETA} bg-estado-aviso-fondo text-estado-aviso">Sin estilista</span>` : ''));
+  const dia = citasDelDia(citas, ahora);
+  const marca = (c) => ({
+    'en-curso': `<span class="${ETIQUETA} bg-rojo-50 text-rojo-700">En curso</span>`,
+    'sin-cobrar': `<span class="${ETIQUETA} bg-estado-aviso-fondo text-estado-aviso">Sin cobrar</span>`,
+    atendida: `<span class="${ETIQUETA} bg-neutro-100 text-texto-secundario">Atendida</span>`,
+    'no-vino': `<span class="${ETIQUETA} bg-neutro-100 text-texto-secundario">No vino</span>`,
+  }[c.vista] ?? (c.sinEstilista ? `<span class="${ETIQUETA} bg-estado-aviso-fondo text-estado-aviso">Sin estilista</span>` : ''));
+  // Lo que ya pasó va más tenue: la vista va primero a lo que viene
+  const pasada = (c) => c.vista !== 'en-curso' && c.vista !== 'proxima';
+  const citasHoy = dia.citas.map((c) => fila(null, '',
+    `<span class="flex items-center gap-3 ${pasada(c) ? 'text-texto-secundario' : ''}"><b class="w-[5.5rem] shrink-0 text-15 font-semibold whitespace-nowrap tabular-nums">${hora(c.inicio)}</b><span class="min-w-0">${dato(c.cliente, [c.servicios, c.estilistas].filter(Boolean).join(' · '))}</span></span>`,
+    marca(c)));
+  const resto = dia.total - dia.citas.length;
+  const mas = resto > 0 ? `<p class="px-6 pb-4 text-sm"><a class="${ENLACE}" href="agenda.html">Ver ${plural(resto, 'cita más', 'citas más')} en la agenda</a></p>` : '';
   return `${cab}<div class="grid @lg:grid-cols-2 @lg:divide-x @lg:divide-borde-default">
-    <div><h3 class="px-6 pb-2 text-sm font-semibold text-texto-secundario">Estilistas</h3>${lista(est, 'Nadie con horario hoy.')}</div>
-    <div><h3 class="px-6 pb-2 text-sm font-semibold text-texto-secundario">Próximas citas</h3>${lista(prox, resumenDia(citas, ahora))}</div>
+    <div class="min-w-0"><h3 class="px-6 pb-2 text-sm font-semibold text-texto-secundario">Estilistas</h3>${lista(est, 'Nadie con horario hoy.')}</div>
+    <div class="min-w-0"><h3 class="px-6 pb-2 text-sm font-semibold text-texto-secundario">Citas de hoy${dia.total ? ` <span class="font-normal tabular-nums">· ${resumenDia(citas, ahora)}</span>` : ''}</h3>${lista(citasHoy, 'Hoy no hay citas agendadas.')}${mas}</div>
   </div>`;
 }
 
@@ -185,14 +198,17 @@ function pintarAtencion(r) {
     partidasBorrador: v('partidas')?.totalElementos ?? 0, inventariosFisicos: v('fisicos'),
   }, ROL);
   const sinRevisar = Object.values(r).some((x) => x.error && x.error.estado !== 403);
-  const items = lista.map((a) => `<li class="flex gap-3 px-6 py-4">
+  // Los primeros 4 a la vista (van de lo más grave a lo menos); el resto con «Ver N más»
+  const items = lista.map((a, i) => `<li class="flex gap-3 px-6 py-4" ${i >= AVISOS_VISIBLES ? 'data-aviso-extra hidden' : ''}>
     <span class="grid size-8 shrink-0 place-items-center rounded-full ${a.grave ? 'bg-estado-error-fondo text-estado-error' : 'bg-estado-aviso-fondo text-estado-aviso'}">${icono(a.grave ? 'alerta' : 'advertencia', 'size-[18px]')}</span>
     <div class="min-w-0"><h3 class="text-15 font-semibold leading-snug">${escapar(a.titulo)}</h3>
       <p class="mt-0.5 mb-2 text-sm text-texto-secundario">${escapar(a.detalle)}</p>
       <a class="text-15 ${a.grave ? 'text-rojo-600' : ''} ${ENLACE}" href="${a.enlace}">${a.accion}</a></div></li>`).join('');
+  const extra = lista.length - AVISOS_VISIBLES;
+  const verMas = extra > 0 ? `<div class="border-t border-borde-default px-6 py-3"><button type="button" class="text-15 ${ENLACE} cursor-pointer" data-accion="ver-avisos" data-texto="Ver ${plural(extra, 'aviso más', 'avisos más')}" aria-expanded="false">Ver ${plural(extra, 'aviso más', 'avisos más')}</button></div>` : '';
   const vacio = sinRevisar ? '' : `<div class="flex items-center gap-3 px-6 pb-6 text-estado-exito">${icono('exito', 'size-5 shrink-0')}<p>Todo en orden. No hay nada pendiente.</p></div>`;
   const falla = sinRevisar ? `<div class="px-6 pb-6">${aviso('aviso-error', 'alerta', 'No se pudo revisar todo.')}<button type="button" class="btn btn-secundario mt-3" data-reintentar="atencion">Reintentar</button></div>` : '';
-  return `${cabecera('atencion', 'Requiere atención', lista.length || '')}${lista.length ? `<ul class="divide-y divide-borde-default pb-2">${items}</ul>` : vacio}${falla}`;
+  return `${cabecera('atencion', 'Requiere atención', lista.length || '')}${lista.length ? `<ul class="divide-y divide-borde-default">${items}</ul>${verMas}` : vacio}${falla}`;
 }
 
 /** Barras con CSS (como Reportes): la altura va en data-estilo; cada día también está en una tabla para lectores de pantalla. */
@@ -265,21 +281,23 @@ function pintarMasVendidos(r) {
  * `alto` del skeleton y `pintar(resultados)`. Sin `titulo` no lleva marco ni título (el encabezado).
  */
 const PANELES = {
-  encabezado: { id: 'encabezado', sinMarco: true, fuentes: VE_SALON ? ['caja'] : [], requeridas: [], alto: 'h-12', pintar: pintarEncabezado },
+  encabezado: { id: 'encabezado', sinMarco: true, fuentes: VE_CAJA ? ['caja'] : [], requeridas: [], alto: 'h-12', pintar: pintarEncabezado },
   kpis: VE_REPORTES
     ? { id: 'kpis', sinCab: true, titulo: 'Indicadores de hoy', fuentes: ['repHoy', 'rep7'], requeridas: ['repHoy'], alto: 'h-24', pintar: pintarKpisHoy }
     : { id: 'kpis', sinCab: true, titulo: 'Indicadores de la caja', fuentes: ['caja', 'agenda'], requeridas: ['caja', 'agenda'], alto: 'h-24', pintar: pintarKpisCaja },
   ahora: { id: 'ahora', titulo: 'Ahora en el salón', fuentes: ['agenda'], requeridas: ['agenda'], alto: 'h-72', pintar: pintarAhora },
   atencion: {
     id: 'atencion', titulo: 'Requiere atención', requeridas: [], alto: 'h-48', pintar: pintarAtencion,
-    fuentes: ['dtes', 'productos', ...(VE_SALON ? ['caja', 'agenda'] : []), ...(VE_REPORTES ? ['ejercicios', 'partidas', 'fisicos'] : [])],
+    fuentes: ['dtes', 'productos', ...(VE_CAJA ? ['caja'] : []), ...(VE_SALON ? ['agenda'] : []), ...(VE_REPORTES ? ['ejercicios', 'partidas', 'fisicos'] : [])],
   },
   ventas: { id: 'ventas', titulo: 'Ventas de los últimos 30 días', fuentes: ['rep30'], requeridas: ['rep30'], alto: 'h-72', pintar: pintarVentas },
   mes: { id: 'mes', titulo: 'El mes hasta hoy', fuentes: ['repMes', 'compras', 'f07'], requeridas: ['repMes'], alto: 'h-72', pintar: pintarMes },
   mas: { id: 'mas', titulo: 'Lo más vendido', fuentes: ['repMes'], requeridas: ['repMes'], alto: 'h-56', pintar: pintarMasVendidos },
 };
 
-const DOS_TERCIOS = 'grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_360px]';
+// items-start: cada panel mide lo que su contenido; ninguno se estira hasta la altura del vecino
+const AVISOS_VISIBLES = 4;
+const DOS_TERCIOS = 'grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_360px]';
 /** Filas de la pantalla según el rol (DISENO.md → "Qué ve cada rol"). */
 const FILAS = [
   { clase: 'flex flex-wrap items-center justify-between gap-4', paneles: ['encabezado'] },
@@ -315,6 +333,13 @@ function iniciar() {
   raiz.addEventListener('click', (e) => {
     const id = e.target.closest('[data-reintentar]')?.dataset.reintentar;
     if (id) cargarPanel(PANELES[id], true);
+    const ver = e.target.closest('[data-accion="ver-avisos"]');
+    if (ver) {
+      const abrir = ver.getAttribute('aria-expanded') !== 'true';
+      for (const li of raiz.querySelectorAll('[data-aviso-extra]')) li.hidden = !abrir;
+      ver.setAttribute('aria-expanded', String(abrir));
+      ver.textContent = abrir ? 'Ver menos' : ver.dataset.texto;
+    }
   });
   for (const f of FILAS) for (const id of f.paneles) cargarPanel(PANELES[id]);
 }
