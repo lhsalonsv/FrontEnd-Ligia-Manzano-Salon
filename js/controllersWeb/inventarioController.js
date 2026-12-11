@@ -28,11 +28,12 @@ const SIN_CAMBIOS = 'Hay cambios sin guardar. ¿Salir sin guardar?';
 // Las unidades son el catálogo oficial CAT-014 de Hacienda (no se pueden crear nuevas); estas son las que un salón usa, van primero.
 const UNIDADES_SALON = [59, 26, 23, 39, 34, 38, 24, 58, 99];
 /** Crean y editan productos, marcas y categorías solo la administradora (la API responde 403 a los demás). */
-const puedeEditar = sesion?.usuario.rol === 'ADMINISTRADOR';
+// Recepción también edita (la API se lo abrió el 11 dic, a pedido del salón)
+const puedeEditar = ['ADMINISTRADOR', 'RECEPCIONISTA'].includes(sesion?.usuario.rol);
 /** Ajustan existencia todos menos el auditor, que solo ve. */
 const puedeAjustar = sesion?.usuario.rol !== 'AUDITOR';
 /** Registran compras: administración y contador (29 nov). */
-const registraCompras = ['ADMINISTRADOR', 'CONTADOR'].includes(sesion?.usuario.rol);
+const registraCompras = ['ADMINISTRADOR', 'CONTADOR', 'RECEPCIONISTA'].includes(sesion?.usuario.rol);
 if (sesion && !puedeEditar) document.getElementById('btn-nuevo')?.remove();
 
 const estado = {

@@ -24,7 +24,8 @@ import { revisarCuentas } from '../mocks/compras.js';
 
 const sesion = montarLayout({ accion: { id: 'btn-registrar', texto: 'Registrar compra', icono: 'mas' } });
 /** Registran compras: administración y contador (decisión del 29 nov). Recepción y auditor solo consultan. */
-const REGISTRA = ['ADMINISTRADOR', 'CONTADOR'].includes(sesion?.usuario.rol);
+// Recepción registra compras desde el 11 dic; las cuentas contables de una compra siguen siendo de PUEDEN_CUENTAS
+const REGISTRA = ['ADMINISTRADOR', 'CONTADOR', 'RECEPCIONISTA'].includes(sesion?.usuario.rol);
 if (sesion && !REGISTRA) document.getElementById('btn-registrar')?.remove();
 
 const $ = (id) => document.getElementById(id);

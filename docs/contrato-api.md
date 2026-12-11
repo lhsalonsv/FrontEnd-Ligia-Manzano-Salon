@@ -198,7 +198,7 @@ No se puede exigir DUI ni correo para facturarle a un consumidor final.
 
 ## Servicios (`tb_servicios`)
 
-**Roles (2 dic):** todos consultan; crean, editan, activan y desactivan servicios y especialidades **solo la Administradora** (403 a los demás). La pantalla esconde esos botones a los demás.
+**Roles (11 dic):** todos consultan; crean, editan, activan y desactivan servicios y especialidades la **Administradora y Recepción** (antes solo la Administradora; el salón lo pidió el 11 dic); contador y auditor, 403. La pantalla esconde esos botones a los demás.
 
 **Códigos (migración 1.11, 4 dic; propuesta de Katherine con un cambio):** como en el sistema actual del salón, un servicio lleva una letra y un número (`C001`, `S104`) y un producto la **V** (`V385`). La letra sale de la especialidad (`tb_especialidades.letra`), pero **varias especialidades pueden compartirla** (Cabello, Color, Tratamientos y Maquillaje van con S) y **la serie es de la letra**: el siguiente es `fn_siguiente_codigo(letra)`, el mayor `<letra>` seguido de números entre servicios, productos y los códigos del sistema anterior (parámetro `CODIGOS_SISTEMA_ANTERIOR`) + 1, con al menos 3 dígitos (`S105`; después de `S999` sigue `S1000`). Por ese parámetro, una alta desde la pantalla **nunca toma un código real** del salón aunque todavía no se hayan cargado. La función bloquea la serie hasta el final de la transacción, así que se llama en la misma del insert. **Un código no cambia nunca** (queda en las facturas) y **no se repite entre servicios y productos** (trigger `fn_codigo_libre`). Para Hacienda, `cuerpoDocumento[].codigo` acepta `null`: un servicio sin código va con `null`, nunca `""`. Los códigos actuales se cargan con `modelo/carga_codigos_salon.sql`, antes de empezar a vender: cambia por el real el código de lo que se cargó desde la pantalla y todavía no se vendió.
 
@@ -343,7 +343,7 @@ Todas las columnas de `tb_empleados` en camelCase, más:
 
 ## Inventario (`tb_productos`, `tb_lotes`, `tb_movimientos_inventario`, `tb_marcas`, `tb_categorias`)
 
-**Roles (2 dic):** todos consultan; crean y editan productos, marcas y categorías **solo la Administradora** (403 a los demás). Ajustar existencia: Administradora, Recepción y contador; el auditor recibe 403 (Katherine, 4 dic). La pantalla esconde los botones a quien no puede.
+**Roles (11 dic):** todos consultan; crean y editan productos, marcas y categorías la **Administradora y Recepción** (antes solo la Administradora); contador y auditor, 403. Ajustar existencia: Administradora, Recepción y contador; el auditor recibe 403 (Katherine, 4 dic). La pantalla esconde los botones a quien no puede.
 
 Existencia y costo no se guardan en `tb_productos`: salen de los lotes (PEPS). La API los calcula en cada respuesta.
 
@@ -520,7 +520,7 @@ Todas las columnas en camelCase, más:
 
 Una línea es un **producto** (crea un lote PEPS y una entrada en el kardex `ENTRADA_COMPRA`) o un **gasto** del local sin producto (alquiler, luz, agua: no toca el inventario). Las compras no se editan **ni se anulan** (decisión del 29 nov): si algo llegó mal o dañado, se corrige con la nota de crédito del proveedor (con devolución si regresan productos) o con un ajuste en Inventario. Lo único que se cambia después son las cuentas contables (`PATCH /api/compras/{id}/cuentas`). Por eso `tb_compras.anulada_en` queda nulo y la reversión `ANULACION_COMPRA` de la migración 1.10 no se usa por ahora.
 
-**Roles (decisión del 29 nov):** registran compras (`POST /api/compras`) la **administradora y el contador**; recepción y auditor solo las consultan (`GET`). Las cuentas contables de una compra registrada (`PATCH /cuentas`) las corrigen **administradora, contador y auditor**. Proveedores: como hasta ahora. Una **nota de crédito (`NC`)** puede llevar líneas de producto: son las unidades que se devuelven al proveedor (migración 1.5, ver abajo). Desde la migración 1.3 llevan los datos del libro de compras de IVA (ver "Libros de IVA").
+**Roles (11 dic):** registran compras (`POST /api/compras`) la **administradora, el contador y Recepción** (Recepción desde el 11 dic, junto con proveedores y `GET /api/proveedores/{id}/ultima-cuenta`); el auditor solo las consulta (`GET`). Las cuentas contables de una compra registrada (`PATCH /cuentas`) las corrigen **administradora, contador y auditor**; Recepción recibe 403. Una **nota de crédito (`NC`)** puede llevar líneas de producto: son las unidades que se devuelven al proveedor (migración 1.5, ver abajo). Desde la migración 1.3 llevan los datos del libro de compras de IVA (ver "Libros de IVA").
 
 ### `GET /api/compras?buscar=&filtro=todas&idProveedor=&pagina=0&tamano=50` · `?codigoGeneracion=`
 

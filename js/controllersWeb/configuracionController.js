@@ -57,9 +57,9 @@ const MATRIZ_BORRADOR = [
   ['Agenda', '+Completa', '+Completa', '-', '~Solo ver'],
   ['Punto de venta', '+Cobrar', '+Cobrar', '-', '-'],
   ['Clientes', '+Completo', '+Completo', '~Solo ver', '~Solo ver'],
-  ['Servicios', '+Editar', '~Ver', '-', '~Solo ver'],
-  ['Inventario', '+Con costos', '~Solo existencias', '~Ver con costos', '~Solo ver'],
-  ['Compras', '+Registrar', '~Solo ver', '+Registrar', '~Solo ver'],
+  ['Servicios', '+Editar', '+Editar', '-', '~Solo ver'], // Recepción completo desde el 11 dic
+  ['Inventario', '+Con costos', '+Completo', '~Ver con costos', '~Solo ver'],
+  ['Compras', '+Registrar', '+Registrar, sin cuentas', '+Registrar', '~Solo ver'],
   ['Empleados', '+Editar', '-', '~Ver salarios', '~Solo ver'],
   ['Comisiones y planilla', '+Cierra la quincena', '-', '~Ver y exportar', '~Solo ver'],
   ['Facturación', '~Todo menos anular', '+Anula y reenvía', '~Consulta', '~Solo ver'],

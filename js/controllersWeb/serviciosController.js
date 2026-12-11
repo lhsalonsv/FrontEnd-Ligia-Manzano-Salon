@@ -17,7 +17,8 @@ import {
 
 const sesion = montarLayout({ accion: { id: 'btn-nuevo', texto: 'Nuevo servicio', icono: 'mas' } });
 /** El catálogo de servicios y especialidades lo cambia solo la administradora (la API responde 403 a los demás). */
-const puedeEditar = sesion?.usuario.rol === 'ADMINISTRADOR';
+// Recepción también edita (la API se lo abrió el 11 dic, a pedido del salón)
+const puedeEditar = ['ADMINISTRADOR', 'RECEPCIONISTA'].includes(sesion?.usuario.rol);
 if (sesion && !puedeEditar) document.getElementById('btn-nuevo')?.remove();
 
 const $ = (id) => document.getElementById(id);
