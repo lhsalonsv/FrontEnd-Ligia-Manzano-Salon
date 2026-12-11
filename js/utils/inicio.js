@@ -4,7 +4,7 @@
  * y la lista de «Requiere atención». Todas reciben `ahora` para poder probarse. Prueba: npm test
  */
 import { plural, fechaIso, fechaCorta, MESES } from './formato.js';
-import { rechazoVencido, numeroCorto } from './dte.js';
+import { rechazoVencido, seEmiteDeNuevo, numeroCorto } from './dte.js';
 
 const ACTIVAS = ['AGENDADA', 'EN_CURSO'];
 const vigente = (c) => c.estado !== 'CANCELADA' && c.estado !== 'NO_VINO';
@@ -79,7 +79,7 @@ export function avisos(d, rol, ahora = new Date()) {
     lista.push({
       id: `rechazo-${r.idDte}`, grave: true, titulo: `Hacienda rechazó ${r.tipoDte === '01' ? 'la factura' : 'el documento'} ${numeroCorto(r.numeroControl)}`,
       detalle: r.descripcionMsg ?? 'Sin motivo.', enlace: `facturacion.html?id=${r.idDte}`,
-      accion: !actua ? 'Ver documento' : vencido ? 'Emitir nuevo' : 'Corregir y reenviar',
+      accion: !actua || (vencido && !seEmiteDeNuevo(r.tipoDte)) ? 'Ver documento' : vencido ? 'Emitir nuevo' : 'Corregir y reenviar',
     });
   }
   if (d.dtes?.hacienda && !d.dtes.hacienda.enLinea) {

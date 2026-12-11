@@ -87,6 +87,11 @@ export const plazoNotaCredito = (fecEmiCcf) => sumarMeses(fecEmiCcf, 3);
 /** ¿Pasaron las 24 h para corregir y reenviar un rechazado? Entonces ya no se reenvía: se emite uno nuevo (emitir-nuevo). */
 export const rechazoVencido = (rechazo, ahora = new Date()) => Boolean(rechazo?.corregirHasta) && new Date(rechazo.corregirHasta) <= ahora;
 
+/** Solo una factura o un crédito fiscal se emiten de nuevo. Una nota de crédito no: su devolución, la comisión
+ *  y el reembolso ya quedaron ligados a ella y se repetirían (la API responde 409; Katherine, 11 dic). */
+export const seEmiteDeNuevo = (tipoDte) => tipoDte === '01' || tipoDte === '03';
+export const NC_VENCIDA = 'Una nota de crédito vencida no se emite de nuevo: avise a quien da soporte al sistema.';
+
 export function conteos(documentos) {
   const c = { todas: documentos.length, PENDIENTE: 0, PROCESADO: 0, RECHAZADO: 0, CONTINGENCIA: 0, INVALIDADO: 0 };
   for (const d of documentos) if (d.estado in c) c[d.estado]++;

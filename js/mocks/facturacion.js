@@ -305,7 +305,7 @@ function detalleDe(e, doc, usuario) {
     anulacion: anulacionDe(e, doc), notaCredito: notaCreditoDe(e, doc),
     notasCredito: esCcf ? e.docs.filter((d) => d.idDteRelacionado === doc.idDte).map((n) => ({ idDte: n.idDte, numeroControl: n.numeroControl, estado: n.estado, fecEmi: n.fecEmi, totalPagar: n.totales.total })) : [],
     relacionado: ccf && { idDte: ccf.idDte, tipoDte: ccf.tipoDte, numeroControl: ccf.numeroControl, codigoGeneracion: ccf.codigoGeneracion, fecEmi: ccf.fecEmi },
-    invalidacion: doc.invalidacion, reemplazaA: doc.reemplazaA, reemplazadoPor: doc.reemplazadoPor ?? null, rechazo: doc.rechazo, responsable: responsableDe(usuario),
+    invalidacion: doc.invalidacion, reemplazaA: doc.reemplazaA, emitidoDeNuevo: doc.emitidoDeNuevo ?? null, rechazo: doc.rechazo, responsable: responsableDe(usuario),
     ubicacion: { emisor: ubicacionDe(NEGOCIO_PRUEBA.idDistrito), receptor: doc.ubicacionReceptor }, json: jsonDe(doc, ccf),
   });
 }
@@ -332,7 +332,7 @@ export function listarDtesPrueba({ desde, hasta, buscar } = {}) {
   const todos = e.docs.map(resumenDe);
   const documentos = (texto.length >= 3 ? filtrar(todos, { texto }) : todos.filter((d) => d.fecEmi >= desde && d.fecEmi <= hasta))
     .sort(masReciente).slice(0, texto ? 50 : undefined);
-  const rechazados = e.docs.filter((d) => d.estado === 'RECHAZADO' && !d.reemplazadoPor).sort(masReciente)
+  const rechazados = e.docs.filter((d) => d.estado === 'RECHAZADO' && !d.emitidoDeNuevo).sort(masReciente)
     .map((d) => ({ ...resumenDe(d), descripcionMsg: d.rechazo.descripcionMsg, observaciones: d.rechazo.observaciones, rechazadoEn: d.rechazo.rechazadoEn, corregirHasta: d.rechazo.corregirHasta }));
   return structuredClone({ fecha: desde === hasta ? desde : null, desde, hasta, documentos, hacienda: e.hacienda, contingencia: contingenciaDe(e), rechazados });
 }
@@ -442,18 +442,19 @@ export function reenviarPrueba(id, receptor, usuario) {
   return detalleDe(e, doc, usuario);
 }
 
-/** Rechazado vencido: otro documento (otro código y número) para la misma venta; el rechazado queda con reemplazadoPor. */
+/** Rechazado vencido: otro documento (otro código y número) para la misma venta; el rechazado queda con emitidoDeNuevo. */
 export function emitirNuevoPrueba(id, receptor, usuario) {
   const e = leer();
   const doc = buscarDoc(e, id);
   if (doc.estado !== 'RECHAZADO') throw new ErrorPrueba(409, 'Solo se emite de nuevo un documento rechazado.', { codigo: 'ESTADO_INVALIDO' });
-  if (doc.reemplazadoPor) throw new ErrorPrueba(409, `Ya se emitió el documento nuevo: ${numeroCorto(doc.reemplazadoPor.numeroControl)}.`, { codigo: 'YA_EMITIDO' });
-  if (!rechazoVencido(doc.rechazo)) throw new ErrorPrueba(409, 'Todavía está en plazo: corríjalo y reenvíelo con el mismo código.', { codigo: 'DENTRO_DE_PLAZO' });
+  if (doc.tipoDte === '05') throw new ErrorPrueba(409, 'Una nota de crédito no se emite de nuevo.', { codigo: 'ESTADO_INVALIDO' });
+  if (doc.emitidoDeNuevo) throw new ErrorPrueba(409, `Ya se emitió de nuevo como ${numeroCorto(doc.emitidoDeNuevo.numeroControl)}.`, { codigo: 'ESTADO_INVALIDO' });
+  if (!rechazoVencido(doc.rechazo)) throw new ErrorPrueba(409, 'Todavía está a tiempo de corregirlo: use «Corregir y reenviar».', { codigo: 'EN_PLAZO' });
   const { fecha, hora } = local();
   const nuevo = {
     ...structuredClone(doc), idDte: ++e.ultimoDte, numeroControl: numeroDe(doc.tipoDte, tomarCorrelativoPrueba()), codigoGeneracion: crypto.randomUUID().toUpperCase(),
     estado: 'PROCESADO', fecEmi: fecha, horEmi: hora, selloRecibido: sello(), fhProcesamiento: isoLocal(fecha, hora), correoEnviadoEn: null,
-    rechazo: null, reemplazaA: { idDte: doc.idDte, numeroControl: doc.numeroControl }, reemplazadoPor: null, invalidacion: null,
+    rechazo: null, reemplazaA: { idDte: doc.idDte, numeroControl: doc.numeroControl }, emitidoDeNuevo: null, invalidacion: null,
   };
   aplicarReceptor(nuevo, receptor);
   if (doc.tipoDte === '03') {
@@ -462,7 +463,7 @@ export function emitirNuevoPrueba(id, receptor, usuario) {
     if (ficha) Object.assign(nuevo, { receptor: receptorDe(doc.tipoDte, ficha), receptorCorreo: ficha.correo ?? null });
   }
   e.docs.push(nuevo);
-  doc.reemplazadoPor = { idDte: nuevo.idDte, numeroControl: nuevo.numeroControl };
+  doc.emitidoDeNuevo = { idDte: nuevo.idDte, numeroControl: nuevo.numeroControl };
   guardar(e);
   return detalleDe(e, nuevo, usuario);
 }

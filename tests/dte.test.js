@@ -215,9 +215,9 @@ test('mock: un rechazado vencido no se reenvía: se emite uno nuevo para la mism
   assert.equal(nuevo.reemplazaA.idDte, vencido.idDte);
   const viejo = detalleDtePrueba(vencido.idDte, usuario);
   assert.equal(viejo.estado, 'RECHAZADO');
-  assert.equal(viejo.reemplazadoPor.idDte, nuevo.idDte);
+  assert.equal(viejo.emitidoDeNuevo.idDte, nuevo.idDte);
   assert.ok(!hoy().rechazados.some((r) => r.idDte === vencido.idDte));
-  assert.throws(() => emitirNuevoPrueba(vencido.idDte, null, usuario), (e) => e.estado === 409 && e.detalle.codigo === 'YA_EMITIDO');
+  assert.throws(() => emitirNuevoPrueba(vencido.idDte, null, usuario), (e) => e.estado === 409 && e.detalle.codigo === 'ESTADO_INVALIDO');
   assert.throws(() => emitirNuevoPrueba(nuevo.idDte, null, usuario), (e) => e.estado === 409 && e.detalle.codigo === 'ESTADO_INVALIDO');
 });
 

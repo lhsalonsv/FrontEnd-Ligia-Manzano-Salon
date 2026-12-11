@@ -10,7 +10,7 @@
  *   POST  /api/dtes/{id}/reenviar      { receptor | null } → Detalle (solo RECHAZADO, dentro de las 24 h)
  *   POST  /api/dtes/{id}/emitir-nuevo  { receptor | null } → 201 Detalle del nuevo (RECHAZADO vencido: otro código y número)
  *   POST  /api/contingencia/reintentar → { hacienda, contingencia }
- *         (400 con campos; 409 FUERA_DE_PLAZO, DENTRO_DE_PLAZO, YA_EMITIDO, TIENE_NC, ESTADO_INVALIDO, CAJA_CERRADA, RECHAZADO_MH; 503 HACIENDA_SIN_RESPUESTA)
+ *         (400 con campos; 409 FUERA_DE_PLAZO, EN_PLAZO, TIENE_NC, ESTADO_INVALIDO, CAJA_CERRADA, RECHAZADO_MH; 503 HACIENDA_SIN_RESPUESTA)
  */
 import { DATOS_PRUEBA } from '../config.js';
 import { authFetch, ApiError } from '../utils/authFetch.js';

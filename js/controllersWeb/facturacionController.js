@@ -19,7 +19,7 @@ import { descargar } from '../utils/xlsx.js';
 import { FECHA, moverRango, ajustarRango, rangoDeUrl, textoRango, esHoy } from '../utils/rangoFechas.js';
 import {
   NOMBRE_DTE, ESTADO_DTE, TIPO_DOCUMENTO, TIPO_CONTINGENCIA, TIPO_ANULACION, documentoParaFormulario,
-  numeroCorto, urlConsulta, conteos, filtrar, calcularNotaCredito, revisarAnulacion, revisarNotaCredito, rechazoVencido,
+  numeroCorto, urlConsulta, conteos, filtrar, calcularNotaCredito, revisarAnulacion, revisarNotaCredito, rechazoVencido, seEmiteDeNuevo, NC_VENCIDA,
 } from '../utils/dte.js';
 import {
   listarDtes, obtenerDte, invalidarDte, emitirNotaCredito, enviarCorreoDte, reenviarDte, emitirNuevoDte, reintentarContingencia,
@@ -137,9 +137,9 @@ function pintar() {
   const franjas = rechazados.map((r) => `<div class="aviso aviso-error flex-wrap items-center">${icono('alerta')}
     <p class="min-w-0 flex-1"><b class="font-semibold">${RECHAZADA[r.tipoDte]} por Hacienda:</b> <span class="font-mono text-sm">${escapar(numeroCorto(r.numeroControl))}</span>, ${r.receptorNombre ? escapar(r.receptorNombre) : 'consumidor final'}, ${dinero(r.totalPagar)}.
       ${escapar(sinPunto(r.descripcionMsg))}${r.observaciones?.length ? ` (${escapar(r.observaciones.map(sinPunto).join('; '))})` : ''}. ${rechazoVencido(r)
-    ? `Venció el plazo para ${r.tipoDte === '03' ? 'corregirlo' : 'corregirla'} (era hasta ${escapar(plazo(r.corregirHasta))}): hay que emitir ${r.tipoDte === '03' ? 'uno nuevo' : 'una nueva'}.`
+    ? `Venció el plazo para ${r.tipoDte === '03' ? 'corregirlo' : 'corregirla'} (era hasta ${escapar(plazo(r.corregirHasta))}). ${seEmiteDeNuevo(r.tipoDte) ? `Hay que emitir ${r.tipoDte === '03' ? 'uno nuevo' : 'una nueva'}.` : NC_VENCIDA}`
     : `Tiene hasta ${escapar(plazo(r.corregirHasta))} para ${r.tipoDte === '03' ? 'corregirlo' : 'corregirla'}.`}</p>
-    ${puedeOperar ? `<button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="corregir" data-id="${r.idDte}">${rechazoVencido(r) ? 'Emitir nuevo' : 'Corregir y reenviar'}</button>` : ''}</div>`);
+    ${puedeOperar && (!rechazoVencido(r) || seEmiteDeNuevo(r.tipoDte)) ? `<button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="corregir" data-id="${r.idDte}">${rechazoVencido(r) ? 'Emitir nuevo' : 'Corregir y reenviar'}</button>` : ''}</div>`);
   if (contingencia) {
     const h = new Date(contingencia.inicio);
     franjas.push(`<div class="aviso aviso-aviso flex-wrap items-center">${icono('advertencia')}
@@ -279,7 +279,7 @@ function htmlRelaciones(d) {
   if (d.relacionado) filas.push(`<dt>Relación</dt><dd>Corrige el crédito fiscal ${enlaceDoc(d.relacionado)}</dd>`);
   if (d.notasCredito?.length) filas.push(`<dt>Notas de crédito</dt><dd>${d.notasCredito.map((n) => `${enlaceDoc(n)} <small>${ESTADO_DTE[n.estado]} · ${dinero(n.totalPagar)}</small>`).join('')}</dd>`);
   if (d.reemplazaA) filas.push(`<dt>Reemplaza a</dt><dd>${enlaceDoc(d.reemplazaA)}</dd>`);
-  if (d.reemplazadoPor) filas.push(`<dt>Emitido de nuevo</dt><dd>${enlaceDoc(d.reemplazadoPor)}<small>Este no tiene validez: el que vale es el nuevo.</small></dd>`);
+  if (d.emitidoDeNuevo) filas.push(`<dt>Emitido de nuevo</dt><dd>${enlaceDoc(d.emitidoDeNuevo)}<small>Este no tiene validez: el que vale es el nuevo.</small></dd>`);
   if (d.invalidacion) {
     const i = d.invalidacion;
     filas.push(`<dt>Anulado</dt><dd>${escapar(TIPO_ANULACION[i.tipoAnulacion])}<small>${escapar(i.motivo)}</small><small>La pidió ${escapar(i.solicitante)} · ${escapar(fechaHora(i.fecha))}</small>
@@ -312,7 +312,7 @@ function pintarDetalle({ exito = '', error = '' } = {}) {
     `<button type="button" class="${BTN} btn-secundario" data-accion="json">${icono('descargar')}Descargar JSON</button>`,
     puedeOperar && imprimible ? `<button type="button" class="${BTN} btn-secundario" data-accion="correo">Reenviar correo</button>` : '',
     d.estado === 'PROCESADO' || d.estado === 'INVALIDADO' ? `<a class="${BTN} btn-secundario" href="${escapar(urlConsulta(d))}" target="_blank" rel="noopener">Ver en Hacienda</a>` : '',
-    puedeOperar && d.estado === 'RECHAZADO' && !d.reemplazadoPor ? `<button type="button" class="${BTN} btn-primario" data-accion="vista" data-vista="corregir">${rechazoVencido(d.rechazo) ? 'Emitir nuevo' : 'Corregir y reenviar'}</button>` : '',
+    puedeOperar && d.estado === 'RECHAZADO' && !d.emitidoDeNuevo && (!rechazoVencido(d.rechazo) || seEmiteDeNuevo(d.tipoDte)) ? `<button type="button" class="${BTN} btn-primario" data-accion="vista" data-vista="corregir">${rechazoVencido(d.rechazo) ? 'Emitir nuevo' : 'Corregir y reenviar'}</button>` : '',
     puedeNotaCredito && d.tipoDte === '03' && nc && !nc.bloqueo ? `<button type="button" class="${BTN} btn-secundario" data-accion="vista" data-vista="nc">Emitir nota de crédito</button>` : '',
   ].join('');
   const sinNc = puedeNotaCredito && d.tipoDte === '03' && d.estado === 'PROCESADO' && nc?.bloqueo in BLOQUEO_NC ? `<p class="px-6 text-sm text-texto-secundario">${BLOQUEO_NC[nc.bloqueo]}</p>` : '';
@@ -322,8 +322,8 @@ function pintarDetalle({ exito = '', error = '' } = {}) {
     ${exito ? htmlExito(exito) : ''}${error ? `${htmlError(error)}<div class="h-4"></div>` : ''}
     ${d.rechazo ? `<div class="aviso aviso-error mx-6 mb-4">${icono('alerta')}<div><b class="block font-semibold">Hacienda lo rechazó</b>${escapar(d.rechazo.descripcionMsg)}
       ${d.rechazo.observaciones.length ? `<ul class="mt-1 list-disc pl-5">${d.rechazo.observaciones.map((o) => `<li>${escapar(o)}</li>`).join('')}</ul>` : ''}
-      <span class="mt-1 block text-sm">${d.reemplazadoPor ? 'Ya se emitió uno nuevo para esta venta.' : rechazoVencido(d.rechazo)
-    ? `Venció el plazo para corregirlo (era hasta ${escapar(plazo(d.rechazo.corregirHasta))}): ya no se reenvía, se emite uno nuevo.` : `Tiene hasta ${escapar(plazo(d.rechazo.corregirHasta))} para corregirlo.`}</span></div></div>` : ''}
+      <span class="mt-1 block text-sm">${d.emitidoDeNuevo ? 'Ya se emitió uno nuevo para esta venta.' : rechazoVencido(d.rechazo)
+    ? `Venció el plazo para corregirlo (era hasta ${escapar(plazo(d.rechazo.corregirHasta))}). ${seEmiteDeNuevo(d.tipoDte) ? 'Ya no se reenvía: se emite uno nuevo.' : NC_VENCIDA}` : `Tiene hasta ${escapar(plazo(d.rechazo.corregirHasta))} para corregirlo.`}</span></div></div>` : ''}
     <dl class="datos">
       ${copiable('N.º de control', d.numeroControl)}
       ${copiable('Código', d.codigoGeneracion)}
