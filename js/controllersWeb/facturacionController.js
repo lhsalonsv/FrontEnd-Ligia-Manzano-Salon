@@ -59,6 +59,7 @@ const diaTexto = (f) => `${DIAS[diaSemana(f) - 1]} ${fechaLarga(f)}`;
 /** Plazo dentro de una frase: «hasta hoy, 7:04 p. m.» o «hasta 9 dic, 12:53 p. m.». */
 const plazo = (v) => fechaHora(v).replace(/^Hoy/, 'hoy');
 const buscando = () => estado.buscar.trim().length >= 3;
+const MAXIMO_BUSQUEDA = 50; // la API corta la búsqueda en 50, sin páginas
 const variosDias = () => !buscando() && estado.rango.desde !== estado.rango.hasta;
 const nombreReceptor = (d) => (d.receptorNombre ? escapar(d.receptorNombre) : '<span class="text-texto-secundario">Consumidor final</span>');
 const mono = (t) => `<span class="${MONO}">${escapar(t)}</span>`;
@@ -125,7 +126,9 @@ function pintar() {
   document.querySelector('[data-accion="dia-siguiente"]').setAttribute('aria-label', variosDias() ? 'Días siguientes' : 'Día siguiente');
   const total = documentos.filter((d) => d.estado !== 'INVALIDADO').reduce((s, d) => s + Number(d.totalPagar), 0);
   $('resumen').textContent = documentos.length
-    ? `${documentos.length} ${documentos.length === 1 ? 'documento' : 'documentos'} · ${dinero(total)}`
+    ? buscando() && documentos.length >= MAXIMO_BUSQUEDA
+      ? `Los ${MAXIMO_BUSQUEDA} más recientes: escriba más del nombre o el número para afinar.`
+      : `${documentos.length} ${documentos.length === 1 ? 'documento' : 'documentos'} · ${dinero(total)}`
     : 'No hay documentos.';
   $('hacienda').innerHTML = hacienda.enLinea
     ? '<span class="insignia insignia-ok">Hacienda en línea</span>'

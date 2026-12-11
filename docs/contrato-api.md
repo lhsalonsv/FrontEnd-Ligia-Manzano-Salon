@@ -21,6 +21,7 @@ Todos los listados largos (clientes, productos, ventas, bitácora…) usan la mi
 - `tamano` máximo **100**: si se pide más, la API devuelve 100.
 - Respuesta: `{ "contenido": [ … ], "totalElementos": 1248 }`, más `conteos` solo donde la pantalla tiene pestañas con números.
 - Una página fuera de rango responde **200** con `contenido` vacío (no 404).
+- **Solo cinco listas se paginan** (confirmado 10 dic): `/clientes`, `/productos`, `/compras` y `/contabilidad/partidas` de 50 en 50, y `/bitacora` de 100 en 100. Los catálogos (`/servicios`, `/especialidades`, `/empleados`, `/usuarios`, `/proveedores`, `/categorias`, `/marcas`, `/formas-pago`), `/inventario-fisico` y `/dtes` por fecha o rango vienen completos, sin tope. `/dtes?buscar=` devuelve como máximo 50, sin páginas.
 
 ## Errores
 
