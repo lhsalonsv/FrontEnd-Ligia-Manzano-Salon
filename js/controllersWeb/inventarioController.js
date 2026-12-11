@@ -613,6 +613,12 @@ if (sesion) {
 
   // Si fallan las opciones, la lista igual carga; el formulario pide elegir marca y categoría y no deja guardar.
   cargarOpciones().catch(() => {});
+  // Desde el inicio: inventario.html?filtro=bajo-minimo|agotados
+  const filtroInicial = new URLSearchParams(location.search).get('filtro');
+  if (['bajo-minimo', 'agotados'].includes(filtroInicial)) {
+    estado.filtro = filtroInicial;
+    for (const b of $('filtros').querySelectorAll('[data-filtro]')) b.setAttribute('aria-pressed', String(b.dataset.filtro === filtroInicial));
+  }
   cargarLista();
   // Desde Compras: inventario.html?idProducto=1 abre ese producto
   const idInicial = new URLSearchParams(location.search).get('idProducto');

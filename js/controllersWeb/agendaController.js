@@ -585,6 +585,12 @@ async function iniciar() {
     const url = new URL(location.href);
     url.searchParams.delete('idCliente');
     history.replaceState(null, '', url);
+  } else if (params.get('nueva') === '1' && puedeEditar) {
+    // Desde el inicio: agenda.html?nueva=1 abre "Nueva cita"
+    mostrarForm({});
+    const url = new URL(location.href);
+    url.searchParams.delete('nueva');
+    history.replaceState(null, '', url);
   }
 }
 
