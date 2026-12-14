@@ -50,9 +50,9 @@ const actividadDe = (cod) => ACTIVIDADES_PRUEBA.find((a) => a.codActividad === c
 /** Dirección con distrito (división territorial vigente). ponytail: códigos fijos de ejemplo; la API los saca de tb_cat_distritos. */
 const direccionDe = (complemento) => ({ departamento: '06', municipio: '23', distrito: '14', complemento });
 
-/** Como la API (7 dic): Hacienda rechaza el DUI con tipo 13 y guion; en la factura va como NIT (36) de 9 dígitos. */
+/** Como la API (10 dic): el DUI va con tipo 13 y 9 dígitos sin guion; con guion Hacienda lo rechaza por formato. */
 const documentoHacienda = (tipo, numero) => (tipo === '13' && numero
-  ? { tipoDocumento: '36', numDocumento: String(numero).replace(/\D/g, '') }
+  ? { tipoDocumento: '13', numDocumento: String(numero).replace(/\D/g, '') }
   : { tipoDocumento: tipo || null, numDocumento: numero || null });
 
 function receptorDe(tipoDte, c) {
@@ -254,13 +254,13 @@ function jsonDe(doc, ccf) {
     montoDescu: l.montoDescu, ventaNoSuj: 0, ventaExenta: 0, ventaGravada: l.venta, tributos: esFactura ? null : ['20'], noGravado: 0,
     ...(esFactura && { psv: 0, ivaItem: centavos(l.venta - sinIva(l.venta, IVA_PCT)) }),
     ...(doc.tipoDte === '03' && { psv: 0 }),
-    ...(esNota && { ivaPerci: 0, totalIva: centavos(l.venta * IVA_PCT / 100), ivaRete: 0 }),
+    ...(esNota && { ivaPerci: 0, totalIva: 0, ivaRete: 0 }), // NC: el IVA va solo en el tributo 20 (API f1d6f26, 11 dic)
   }));
   const tributos = esFactura ? null : [{ codigo: '20', descripcion: 'Impuesto al Valor Agregado 13%', valor: iva }];
   const comunes = { totalNoSuj: 0, totalExenta: 0, totalGravada: gravada, subTotalVentas: gravada, totalDescu: 0, tributos };
   const pagos = doc.pagos.map((p) => ({ codigo: formaDe(p.idFormaPago).codFormaPagoMh, montoPago: p.monto, referencia: null, plazo: null, periodo: null }));
   const resumen = esNota
-    ? { ...comunes, montoTotalOperacion: total, ivaPerci: 0, totalIva: iva, ivaRete: 0, totalNoGravado: 0, totalPagar: total, totalLetras: enLetras(total),
+    ? { ...comunes, montoTotalOperacion: total, ivaPerci: 0, totalIva: 0, ivaRete: 0, totalNoGravado: 0, totalPagar: total, totalLetras: enLetras(total),
       condicionOperacion: 1, observaciones: doc.observaciones ?? null, codigoRetencionMH: null }
     : { ...comunes, descuNoSuj: 0, descuExenta: 0, descuGravada: 0, porcentajeDescuento: 0, subTotal: gravada,
       ...(esFactura ? { ivaRete: 0 } : { ivaPerci: 0, ivaRete: 0 }), montoTotalOperacion: total, totalNoGravado: 0, totalPagar: total,

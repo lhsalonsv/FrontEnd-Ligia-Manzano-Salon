@@ -237,6 +237,9 @@ test('el DUI que va como NIT de 9 dígitos (como lo pide Hacienda) se muestra y 
   assert.equal(documentoReceptor({ tipoDocumento: null, numDocumento: null }), null);
   assert.deepEqual(documentoParaFormulario('36', '071478420'), { tipo: '13', numero: '07147842-0' });
   assert.deepEqual(documentoParaFormulario('36', '06142401191020'), { tipo: '36', numero: '06142401191020' });
+  // desde el 10 dic el DUI va con tipo 13 y sin guion
+  assert.deepEqual(documentoReceptor({ tipoDocumento: '13', numDocumento: '071478420' }), { etiqueta: 'DUI', numero: '07147842-0' });
+  assert.deepEqual(documentoParaFormulario('13', '071478420'), { tipo: '13', numero: '07147842-0' });
   // el solicitante de una anulación puede venir así: NIT de 9 dígitos, con su verificador
   const anul = { tipoAnulacion: 2, motivo: 'La clienta se arrepintió', solicitante: { nombre: 'Ana', tipoDocumento: '36', numDocumento: '071478420' }, reembolsos: [] };
   assert.deepEqual(revisarAnulacion(anul).campos, {});

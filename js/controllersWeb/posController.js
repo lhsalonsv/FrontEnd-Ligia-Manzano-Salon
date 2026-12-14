@@ -377,7 +377,7 @@ function pintarPago() {
         <div><label class="sr-only" for="f-pago-${i}-monto">Monto ${i + 1}</label><div class="campo-caja h-9 min-h-0 px-2"><input id="f-pago-${i}-monto" name="pago-${i}" data-k="monto" data-i="${i}" ${NUM} value="${escapar(p.monto)}" class="text-right tabular-nums"></div></div>
         <button type="button" class="${BOTON_QUITAR} ml-0" data-accion="quitar-pago" data-i="${i}" aria-label="Quitar pago ${i + 1} con ${escapar(f?.nombre ?? '')}" ${estado.pagos.length === 1 ? 'disabled' : ''}>${icono('cerrar', 'size-4')}</button>
         <p class="campo-error col-span-full hidden" id="error-pago-${i}"></p>
-        ${f?.pideReferencia ? `<div class="col-span-full flex flex-col gap-2">${campoBanco(i, f, p.banco)}${campoPago(i, 'Referencia (autorización o transferencia)', 'referencia', p.referencia, 'autocomplete="off"')}</div>` : ''}
+        ${f?.pideReferencia ? `<div class="col-span-full flex flex-col gap-2">${campoBanco(i, f, p.banco)}${campoPago(i, 'Referencia (autorización o transferencia)', 'referencia', p.referencia, 'autocomplete="off" maxlength="40"')}</div>` : ''}
         ${f?.codFormaPagoMh === '01' ? `<div class="col-span-full grid grid-cols-2 gap-2">${campoPago(i, 'Recibido', 'recibido', p.recibido, NUM)}
           <div><span class="mb-1 block text-sm text-texto-secundario">Cambio</span><div class="flex h-10 items-center rounded-chico bg-estado-exito-fondo px-3 font-semibold text-estado-exito tabular-nums" data-cambio="${i}"></div></div></div>` : ''}
       </li>`;
@@ -391,7 +391,7 @@ function pintarPago() {
       <div class="flex flex-wrap gap-2">${rapidos.map((v) => `<button type="button" class="h-8 cursor-pointer rounded-full border border-borde-fuerte bg-fondo-superficie px-3 text-sm font-semibold tabular-nums hover:bg-fondo-sutil" data-accion="rapido" data-valor="${v}">${dinero(v)}</button>`).join('')}</div>`;
   } else if (forma(METODOS.find((m) => m[0] === estado.metodo)[2])?.pideReferencia) {
     const f = forma(METODOS.find((m) => m[0] === estado.metodo)[2]);
-    cuerpo = `<div class="flex flex-col gap-3">${campoBanco(0, f, estado.banco)}${campoPago(0, 'Referencia (autorización del voucher o transferencia)', 'referencia', estado.referencia, 'autocomplete="off"')}</div>`;
+    cuerpo = `<div class="flex flex-col gap-3">${campoBanco(0, f, estado.banco)}${campoPago(0, 'Referencia (autorización del voucher o transferencia)', 'referencia', estado.referencia, 'autocomplete="off" maxlength="40"')}</div>`;
   }
   $('t-pago').innerHTML = `<div class="grid grid-cols-[1fr_1fr_1fr_1.4fr_1fr] gap-1 rounded-medio bg-neutro-100 p-1" role="group" aria-label="Método de pago">${botones}</div>${cuerpo}`;
 }

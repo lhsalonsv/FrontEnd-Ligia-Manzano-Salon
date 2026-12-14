@@ -24,22 +24,28 @@ export const numeroCorto = (numeroControl) => `${String(numeroControl).slice(0, 
 /** Enlace de la consulta pública de Hacienda (Manual Técnico); también es el del QR. */
 /**
  * Documento del receptor para mostrarlo. El CCF trae `nit`; la factura y la NC, `tipoDocumento` + `numDocumento`.
- * Un NIT (36) de 9 dígitos es el DUI de la persona (homologado): Hacienda lo pide así en la factura (pruebas del 7 dic:
- * con tipo 13 y guion lo rechaza) y aquí se muestra como DUI 00000000-0. null si no trae documento.
+ * El DUI de la factura va con tipo 13 y 9 dígitos sin guion (API, 10 dic; antes iba como NIT 36 de 9 dígitos): los dos
+ * se muestran como DUI 00000000-0. null si no trae documento.
  */
+const duiConGuion = (numero) => {
+  const d = String(numero ?? '').replace(/\D/g, '');
+  return d.length === 9 ? `${d.slice(0, 8)}-${d.slice(8)}` : null;
+};
+
 export function documentoReceptor(r) {
+  if (r?.tipoDocumento === '13' && duiConGuion(r.numDocumento)) return { etiqueta: 'DUI', numero: duiConGuion(r.numDocumento) };
   const nit = r?.nit ?? (r?.tipoDocumento === '36' ? r.numDocumento : null);
   if (nit) return { etiqueta: String(nit).replace(/\D/g, '').length === 9 ? 'DUI' : 'NIT', numero: nitConGuiones(nit) };
   return r?.numDocumento ? { etiqueta: TIPO_DOCUMENTO[r.tipoDocumento] ?? 'Documento', numero: r.numDocumento } : null;
 }
 
 /**
- * Tipo y número para precargar un formulario (anular, corregir): un DUI que vino como NIT de 9 dígitos vuelve a DUI con
- * guion (tipo 13), que es como se escribe en pantalla; la API lo convierte al mandarlo.
+ * Tipo y número para precargar un formulario (anular, corregir): el DUI (13 sin guion, o el NIT 36 de 9 dígitos de antes
+ * del 10 dic) vuelve a DUI con guion, que es como se escribe en pantalla; la API le quita el guion al mandarlo.
  */
 export function documentoParaFormulario(tipo, numero) {
-  const d = String(numero ?? '').replace(/\D/g, '');
-  return tipo === '36' && d.length === 9 ? { tipo: '13', numero: `${d.slice(0, 8)}-${d.slice(8)}` } : { tipo: tipo ?? '', numero: numero ?? '' };
+  const dui = (tipo === '13' || tipo === '36') && duiConGuion(numero);
+  return dui ? { tipo: '13', numero: dui } : { tipo: tipo ?? '', numero: numero ?? '' };
 }
 
 export const urlConsulta = ({ ambiente, codigoGeneracion, fecEmi }) =>

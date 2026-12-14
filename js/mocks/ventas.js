@@ -16,8 +16,8 @@ const CLAVE = 'lms.prueba-ventas';
 /** GET /api/cuentas-banco: las cuentas corrientes del catálogo (hijas de 11010301 con movimiento), con el número recortado. */
 export const CUENTAS_BANCO_PRUEBA = [
   { codigoCuenta: '1101030101', nombre: 'Banco Agrícola', numero: '••••1331' },
-  { codigoCuenta: '1101030102', nombre: 'Banco Cuscatlán', numero: '••••8140' },
-  { codigoCuenta: '1101030103', nombre: 'BAC', numero: '••••8689' },
+  { codigoCuenta: '1101030102', nombre: 'Banco Cuscatlan', numero: '••••9649' },
+  { codigoCuenta: '1101030103', nombre: 'Banco BAC', numero: '••••5758' },
 ];
 const IVA_PCT = 13;
 
