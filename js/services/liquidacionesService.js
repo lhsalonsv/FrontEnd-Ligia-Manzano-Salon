@@ -4,7 +4,7 @@
  *
  *   GET    /api/liquidaciones-tarjeta?desde&hasta → { contenido: [liquidación] }
  *   POST   /api/liquidaciones-tarjeta | PUT /api/liquidaciones-tarjeta/{id}
- *          { fecha, idProveedor, numeroDocumento, codigoGeneracion, periodoIva, montoLiquidado, anticipoIva, comisionTotal,
+ *          { fecha, idProveedor, numeroDocumento, codigoGeneracion, selloRecibido, periodoIva, montoLiquidado, montoSujeto, anticipoIva, comisionTotal,
  *            montoDepositado, codigoCuentaBanco, idCompraComision }
  *   DELETE /api/liquidaciones-tarjeta/{id}        → 204
  *   400 con `campos` si falta algo; 409 REGLA_DE_LA_BASE si está contabilizada o el depositado no cuadra.
@@ -65,7 +65,7 @@ async function guardarPrueba(d, id) {
   if (repetida) throw new ApiError(409, `Ese código de generación ya está en la liquidación ${repetida.numeroDocumento}.`, { campos: { codigoGeneracion: 'Ya está registrado.' } });
   const datos = {
     ...d, numeroDocumento: d.numeroDocumento.trim(), codigoGeneracion: d.codigoGeneracion?.toLowerCase() || null,
-    idCompraComision: d.idCompraComision ?? null, nombreCuentaBanco: nombreCuenta(d.codigoCuentaBanco),
+    selloRecibido: d.selloRecibido || null, idCompraComision: d.idCompraComision ?? null, nombreCuentaBanco: nombreCuenta(d.codigoCuentaBanco),
   };
   if (actual) return conNombre(Object.assign(actual, datos));
   const nueva = { idLiquidacion: Math.max(0, ...liquidaciones.map((l) => l.idLiquidacion)) + 1, ...datos, contabilizada: false };

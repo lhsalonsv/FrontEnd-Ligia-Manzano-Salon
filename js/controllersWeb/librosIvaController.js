@@ -1,7 +1,7 @@
 /**
  * librosIvaController.js — Ligia Manzano Salón
- * Pantalla Libros de IVA (solo lectura): los 4 anexos del F-07 de un mes (ventas a contribuyentes,
- * consumidor final, compras y anulados), el débito y crédito fiscal del mes, y las descargas:
+ * Pantalla Libros de IVA (solo lectura): los 5 anexos del F-07 de un mes (ventas a contribuyentes,
+ * consumidor final, compras, anulados y anticipo del 2 %), el débito y crédito fiscal del mes, y las descargas:
  * el CSV que se sube a Hacienda y el libro en Excel para la contadora.
  *
  * URL: libros-iva.html?periodo=2026-11&libro=compras
@@ -10,7 +10,7 @@ import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
 import { escapar, dinero, numero, fechaCorta, fechaIso, mesAnio } from '../utils/formato.js';
 import { centavos } from '../utils/calculos.js';
-import { crearXlsx, descargar } from '../utils/xlsx.js';
+import { aWindows1252, crearXlsx, descargar } from '../utils/xlsx.js';
 import { obtenerLibros, resumenF07 } from '../services/librosIvaService.js';
 import { generarImpuestosMes } from '../services/contabilidadService.js';
 
@@ -23,8 +23,8 @@ const MES_ACTUAL = fechaIso().slice(0, 7);
 
 const estado = { periodo: MES_ACTUAL, libro: 'contribuyentes', datos: null, peticion: 0 };
 
-const TIPO = { '01': 'Factura', '03': 'CCF', '05': 'NC', '06': 'ND' };
-const TIPO_LARGO = { '01': 'Factura', '03': 'Crédito fiscal', '05': 'Nota de crédito', '06': 'Nota de débito' };
+const TIPO = { '01': 'Factura', '03': 'CCF', '05': 'NC', '06': 'ND', '09': 'DTE 09' };
+const TIPO_LARGO = { '01': 'Factura', '03': 'Crédito fiscal', '05': 'Nota de crédito', '06': 'Nota de débito', '09': 'Liquidación de tarjeta' };
 const corto = (texto, n = 4) => `…${String(texto ?? '').slice(-n)}`;
 const conSigno = (r, monto) => dineroFirmado((r.signo ?? 1) * monto);
 const dineroFirmado = (monto) => (monto < 0 ? `−${dinero(Math.abs(monto))}` : dinero(monto)); // anulaciones del art. 87
@@ -73,17 +73,17 @@ const LIBROS = {
     pestana: 'Compras', titulo: 'Compras', clave: 'compras', archivo: 'compras',
     cabecera: ['Fecha', 'Proveedor', 'Gravado', 'Crédito fiscal', 'Total'],
     fila: (r) => [fechaCorta(r.fecha),
-      `<b class="block truncate font-semibold">${escapar(r.nombre)}</b><small class="text-13 text-texto-secundario">${TIPO[r.tipoDocumento]} · ${corto(r.numeroDocumento, 6)}</small>`,
+      `<b class="block truncate font-semibold">${escapar(r.nombre)}</b><small class="text-13 text-texto-secundario">${TIPO[r.tipoDocumento]} · ${corto(r.numeroDocumento, 6)}${r.anticipoIva ? ` · anticipo ${dinero(r.anticipoIva)}` : ''}</small>`,
       conSigno(r, r.comprasGravadas), conSigno(r, r.creditoFiscal), conSigno(r, r.totalDocumento)],
     totales: (f) => [suma(f, 'comprasGravadas'), suma(f, 'creditoFiscal'), suma(f, 'totalDocumento')],
     excel: {
-      // Importaciones y sujetos excluidos van en 0: el salón no los tiene, pero el libro del contador trae esas columnas
+      // Importaciones, IVA retenido y sujetos excluidos van en 0: el salón no los tiene, pero el libro del contador trae esas columnas
       columnas: ['N.º', 'Fecha', 'Tipo', 'Documento', 'NIT o NRC', 'NRC', 'DUI', 'Proveedor', 'Exentas', 'Exentas import.', 'Gravadas', 'Gravadas import.',
-        'Crédito fiscal', 'Percepción 1 %', 'Total', 'Sujetos excluidos'],
-      anchos: [6, 12, 16, 34, 16, 10, 11, 34, 11, 14, 12, 15, 13, 14, 12, 16],
+        'Crédito fiscal', 'Anticipo a cuenta', 'IVA retenido', 'IVA percibido', 'Total', 'Sujetos excluidos'],
+      anchos: [6, 12, 20, 34, 16, 10, 11, 34, 11, 14, 12, 15, 13, 16, 12, 13, 12, 16],
       fila: (r) => [r.correlativo, r.fecha, TIPO_LARGO[r.tipoDocumento], r.numeroDocumento, r.nitNrc, r.nrc, r.dui, r.nombre,
-        r.signo * r.comprasExentas, 0, r.signo * r.comprasGravadas, 0, r.signo * r.creditoFiscal, r.signo * r.ivaPercibido, r.signo * r.totalDocumento, 0],
-      sumar: [8, 9, 10, 11, 12, 13, 14, 15],
+        r.signo * r.comprasExentas, 0, r.signo * r.comprasGravadas, 0, r.signo * r.creditoFiscal, r.anticipoIva ?? 0, 0, r.signo * r.ivaPercibido, r.signo * r.totalDocumento, 0],
+      sumar: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
     },
   },
   anulados: {
@@ -100,7 +100,23 @@ const LIBROS = {
       sumar: [],
     },
   },
+  anticipo: {
+    pestana: 'Anticipo 2 %', titulo: 'Anticipo a cuenta del 2 %', clave: 'anticipos', archivo: 'anticipo-iva',
+    cabecera: ['Fecha', 'Banco', '', 'Monto sujeto', 'Anticipo'],
+    fila: (r) => [fechaCorta(r.fecha),
+      `<b class="block truncate font-semibold">${escapar(r.nombre)}</b><small class="block truncate text-13 ${r.serie ? 'text-texto-secundario' : 'text-estado-error'}">${escapar(r.numeroLiquidacion)}${r.serie ? '' : ' · falta el sello de recepción'}</small>`,
+      '', dinero(r.montoSujeto), dinero(r.anticipoIva)],
+    totales: (f) => ['', suma(f, 'montoSujeto'), suma(f, 'anticipoIva')],
+    excel: {
+      columnas: ['N.º', 'Fecha', 'Documento', 'Código de generación', 'Sello de recepción', 'NIT', 'DUI', 'NRC', 'Banco', 'Monto sujeto', 'Anticipo 2 %'],
+      anchos: [6, 12, 34, 34, 42, 16, 11, 10, 34, 14, 13],
+      fila: (r) => [r.correlativo, r.fecha, r.numeroLiquidacion, r.numeroDocumento, r.serie, r.nit, r.dui, r.nrc, r.nombre, r.montoSujeto, r.anticipoIva],
+      sumar: [9, 10],
+    },
+  },
 };
+/** Los que no son un libro legal: se descargan, pero no se imprimen foliados. */
+const NO_SE_IMPRIMEN = ['anulados', 'anticipo'];
 
 const tituloMes = (periodo) => mesAnio(`${periodo}-01`);
 const sumarMeses = (periodo, n) => fechaIso(new Date(Number(periodo.slice(0, 4)), Number(periodo.slice(5, 7)) - 1 + n, 1)).slice(0, 7);
@@ -200,17 +216,18 @@ function pintarLibro() {
   const totales = $('totales');
   totales.classList.toggle('hidden', vacia || !libro.totales);
   if (!vacia && libro.totales) {
-    const [a, b, c] = libro.totales(filas).map(dinero);
+    const [a, b, c] = libro.totales(filas).map((t) => (t === '' ? '' : dinero(t)));
     totales.innerHTML = celdas(['Total', `${numero(filas.length)} ${filas.length === 1 ? 'fila' : 'filas'}`, a, b, c]);
   }
-  $('descargar-csv').disabled = vacia;
+  $('descargar-csv').disabled = !filas.some((r) => r.lineaCsv !== null); // puede haber solo filas del libro (anulados, liquidaciones)
   $('descargar-excel').disabled = vacia;
-  $('imprimir').disabled = vacia || estado.libro === 'anulados'; // los anulados no son un libro legal
+  $('imprimir').disabled = vacia || NO_SE_IMPRIMEN.includes(estado.libro);
   history.replaceState(null, '', `${location.pathname}?periodo=${estado.periodo}&libro=${estado.libro}`);
 }
 
 function pintarPestanas() {
-  $('libros').innerHTML = Object.entries(LIBROS).map(([clave, l]) => {
+  // El anticipo llega con la migración 1.14: si la API todavía no lo manda, no se muestra su pestaña
+  $('libros').innerHTML = Object.entries(LIBROS).filter(([clave]) => clave !== 'anticipo' || estado.datos?.anticipos).map(([clave, l]) => {
     const n = estado.datos?.[l.clave]?.length;
     return `<button type="button" data-libro="${clave}" aria-pressed="${clave === estado.libro}" class="whitespace-nowrap">${l.pestana}${n === undefined ? '' : ` <span class="font-normal tabular-nums">${numero(n)}</span>`}</button>`;
   }).join('');
@@ -249,9 +266,8 @@ async function cargar() {
 /** El archivo para "Subir detalle" del F-07: las líneas que arma la base, sin encabezados, separadas por punto y coma. */
 function descargarCsv() {
   const libro = LIBROS[estado.libro];
-  const lineas = estado.datos[libro.clave].filter((r) => r.lineaCsv !== null).map((r) => r.lineaCsv); // las anulaciones del art. 87 no van: el anexo no admite negativos
-  // ponytail: UTF-8 sin BOM. Si el portal de Hacienda rechaza tildes, cambiar a Windows-1252 (pendiente de la primera carga real).
-  descargar(`${libro.archivo}-${estado.periodo}.csv`, `${lineas.join('\r\n')}\r\n`, 'text/csv;charset=utf-8');
+  const lineas = estado.datos[libro.clave].filter((r) => r.lineaCsv !== null).map((r) => r.lineaCsv); // sin las filas que solo van en el libro
+  descargar(`${libro.archivo}-${estado.periodo}.csv`, aWindows1252(`${lineas.join('\r\n')}\r\n`), 'text/csv;charset=windows-1252');
 }
 
 /** El libro para la contadora: todas las columnas, montos como número (las notas de crédito en negativo) y totales. */

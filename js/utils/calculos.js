@@ -5,8 +5,8 @@
  * Prueba: npm test
  */
 
-/** Redondeo a centavos sin el error de 1.005 → 1.00. */
-export const centavos = (monto) => Math.round((Number(monto) + Number.EPSILON) * 100) / 100;
+/** Redondeo a centavos sin el error del binario (1.005 → 1.01; 200.75 × 0.02 → 4.02): a 15 cifras, el medio centavo vuelve a ser exacto. */
+export const centavos = (monto) => Math.round(Number((Number(monto) * 100).toPrecision(15))) / 100;
 
 /** Precio con IVA → sin IVA (tb_detalle_ventas.subtotal_sin_iva). */
 export const sinIva = (precioConIva, ivaPct) => centavos(precioConIva / (1 + ivaPct / 100));

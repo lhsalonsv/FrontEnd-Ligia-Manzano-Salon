@@ -213,6 +213,9 @@
 
   /* Libro de IVA impreso (libro-iva-imprimir.html): hoja carta horizontal, papel blanco sobre fondo gris en pantalla */
   .hoja { @apply mx-auto mb-6 flex flex-col overflow-hidden bg-fondo-superficie text-xs shadow-md; width: 279.4mm; height: 215.9mm; padding: 10mm; }
+  .hoja-vertical { width: 215.9mm; height: 279.4mm; }
+  /* Alto del encabezado que ya traen las hojas foliadas (hojas-foliadas-imprimir.html): el libro que se imprime encima lo deja libre */
+  .hoja-franja { @apply flex shrink-0 items-start justify-between gap-4 leading-tight; height: 10mm; }
   .hoja-encabezado { @apply mb-2 grid grid-cols-3 items-end gap-4 pb-1; height: 12mm; }
   .hoja-fila { @apply grid items-center gap-x-2 border-b border-borde-default px-1 tabular-nums; grid-template-columns: var(--grilla); height: 10mm; }
   .hoja-fila > * { @apply min-w-0 truncate; }
@@ -229,11 +232,14 @@
   @media print {
     body { @apply bg-fondo-superficie; }
     .hoja { @apply m-0 shadow-none; width: auto; height: 195.9mm; padding: 0; break-after: page; }
+    .hoja-vertical { height: 259.4mm; page: vertical; }
     .hoja:last-child { break-after: auto; }
   }
 }
 
 @page { size: letter landscape; margin: 10mm; }
+/* Libro Diario Mayor y libro de Estados Financieros: carta vertical, como los formatos del auditor (15 dic) */
+@page vertical { size: letter portrait; margin: 10mm; }
 
 /* Hoja del DTE (dte-imprimir.html): carta vertical, con su propia página con nombre para no tocar la de los libros */
 @page dte { size: letter portrait; margin: 10mm; }

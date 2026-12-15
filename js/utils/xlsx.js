@@ -136,6 +136,12 @@ export function crearXlsx(filas, { hoja = 'Hoja1', anchos = [], totales = false 
 
 export const TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
+// La tabla sale del propio navegador: los 256 bytes leídos como Windows-1252
+const BYTE_1252 = new Map([...new TextDecoder('windows-1252').decode(Uint8Array.from({ length: 256 }, (_, i) => i))].map((c, i) => [c, i]));
+
+/** Texto en Windows-1252, como los archivos que el auditor ya sube a Hacienda (ñ = byte 241). Lo que no existe ahí sale como "?". */
+export const aWindows1252 = (texto) => Uint8Array.from([...texto.normalize('NFC')], (c) => BYTE_1252.get(c) ?? 63);
+
 /** Descarga un archivo desde el navegador (xlsx, csv...). */
 export function descargar(nombreArchivo, contenido, tipo = TIPO_XLSX) {
   const a = document.createElement('a');

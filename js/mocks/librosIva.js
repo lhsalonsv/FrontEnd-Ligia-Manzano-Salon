@@ -49,6 +49,12 @@ for (let f = new Date(inicio); fechaIso(f) <= hoy; f.setDate(f.getDate() + 1)) {
     dtes.push(dte('05', fecha, '11:00', { totalGravada: 50, totalIva: 6.5 }, { ...EVENTOS, idDteRelacionado: ccf.idDte }));
   }
   if (dia === 12) dtes.push(dte('03', fecha, '15:30', { totalGravada: 40, totalIva: 5.2 }, CLIENTA));
+  // CCF del día 9 invalidado el mismo día: en el libro sale como ANULADO, en 0
+  if (dia === 9) {
+    const anulado = dte('03', fecha, '16:40', { totalGravada: 35, totalIva: 4.55 }, CLIENTA);
+    dtes.push(anulado);
+    invalidaciones.push({ idDte: anulado.idDte, fecEmi: fecha, horEmi: '17:05', estado: 'PROCESADO' });
+  }
   // La primera factura del día 3 se invalidó al día siguiente (mismo mes: no va en el libro, sí en anulados)
   if (dia === 4) {
     const delTres = dtes.find((d) => d.tipoDte === '01' && d.fecEmi === fechaIso(new Date(f.getFullYear(), f.getMonth(), 3)));

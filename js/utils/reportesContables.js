@@ -3,7 +3,7 @@
  * Los reportes de Contabilidad como tablas: la pantalla (reportes-contables.html), la hoja (reportes-contables-imprimir.html) y el Excel
  * salen del mismo modelo. Sin DOM. Los datos vienen de /reportes/saldos, /mayor y /diario (contabilidadService.js). Prueba: npm test
  *
- * Modelo: { columnas: [{ h, num?, sangria? }], filas: [{ v: [...], tipo, nivel? }], totales?: [...] }
+ * Modelo: { columnas: [{ h, num?, sangria?, dosLineas? }], filas: [{ v: [...], tipo, nivel? }], totales?: [...] }
  *   v: texto, número (dinero), null (celda vacía) o { t, href } (texto con enlace en pantalla).
  *   tipo: 'normal', 'grupo' (agrupadora, en negrita), 'enc' (encabezado de partida o de sección) o 'total'.
  */
@@ -79,6 +79,39 @@ export function modeloMayor(d, formato = 'partida') {
   const saldoFinal = d.filas.at(-1).saldo;
   return { columnas: [{ h: 'Fecha' }, { h: 'Partida' }, { h: 'Cuenta' }, { h: 'Concepto' }, { h: 'Cargo', num: true }, { h: 'Abono', num: true }, { h: 'Saldo', num: true }],
     filas, totales: ['', '', '', 'Totales del período', suma(movs.map((m) => m.debe)), suma(movs.map((m) => m.haber)), saldoFinal] };
+}
+
+// --- Libro Diario Mayor -----------------------------------------------------------------------
+
+/**
+ * Un solo libro legal (auditor, 15 dic): por cada cuenta de mayor (nivel 2, o más alta si recibe movimientos) con saldo o movimiento,
+ * el saldo anterior, sus movimientos del mes en orden de fecha y el total con el saldo final.
+ * saldos: filas de /reportes/saldos (nivel 6) del mes; diario: respuesta de /reportes/diario del mismo mes.
+ * `cuadre.diferencia` es 0 si cargos = abonos y cada saldo calculado es el de la base.
+ */
+export function modeloDiarioMayor(saldos, diario) {
+  const lineas = diario.partidas.flatMap((p) => p.lineas.map((l) => ({ ...l, fecha: p.fecha, partida: `${p.codigoTipo} ${p.numero}`, concepto: l.concepto || p.concepto })))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha)); // estable: dentro del día queda el orden del diario
+  const filas = [];
+  let diferencia = 0;
+  for (const c of saldos.filter((f) => f.nivel === 2 || (f.nivel < 2 && f.aceptaMovimiento))) {
+    const suyas = lineas.filter((l) => l.codigoCuenta.startsWith(c.codigo));
+    if (!suyas.length && !c.saldoInicial) continue;
+    let saldo = c.saldoInicial;
+    filas.push({ v: ['', '', c.codigo, `${c.nombre} · saldo anterior`, null, null, saldo], tipo: 'enc' });
+    for (const l of suyas) {
+      saldo = centavos(saldo + (c.naturaleza === 'D' ? l.debe - l.haber : l.haber - l.debe));
+      filas.push({ v: [fechaDMY(l.fecha), l.partida, l.codigoCuenta, l.concepto, o(l.debe), o(l.haber), saldo], tipo: 'normal' });
+    }
+    filas.push({ v: ['', '', '', `Total ${c.codigo}`, suma(suyas.map((l) => l.debe)), suma(suyas.map((l) => l.haber)), saldo], tipo: 'total' });
+    diferencia = centavos(diferencia + Math.abs(saldo - c.saldoFinal));
+  }
+  const enLibro = (i) => suma(filas.filter((f) => f.tipo === 'total').map((f) => f.v[i]));
+  const [debe, haber] = [enLibro(4), enLibro(5)];
+  // Lo que el diario tiene y no cayó en ninguna cuenta de mayor también es un descuadre
+  diferencia = centavos(diferencia + Math.abs(debe - haber) + Math.abs(debe - diario.totalDebe));
+  return { columnas: [{ h: 'Fecha' }, { h: 'Partida' }, { h: 'Cuenta' }, { h: 'Concepto', dosLineas: true }, { h: 'Cargo', num: true }, { h: 'Abono', num: true }, { h: 'Saldo', num: true }],
+    filas, totales: ['', '', '', 'Totales del mes', debe, haber, null], cuadre: { debe, haber, diferencia } };
 }
 
 // --- Balance de comprobación ----------------------------------------------------------------

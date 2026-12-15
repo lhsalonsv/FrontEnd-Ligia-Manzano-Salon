@@ -1,6 +1,6 @@
 /**
  * reportesContablesController.js — Ligia Manzano Salón
- * Contabilidad → Reportes, en 6 pestañas: Resumen, Libro diario, Libro mayor, Balance de comprobación, Balance General y Estado de Resultados.
+ * Contabilidad → Reportes, en 7 pestañas: Resumen, Libro Diario Mayor (el libro legal), Libro diario, Libro mayor, Balance de comprobación, Balance General y Estado de Resultados.
  * Todo sale de partidas aplicadas (GET /contabilidad/reportes/saldos | mayor | diario); los estados financieros los arma el frontend con los saldos
  * (js/utils/reportesContables.js). Cada pestaña baja a Excel y, menos el Resumen, se imprime en reportes-contables-imprimir.html.
  * URL: reportes-contables.html?pestana=mayor&cuenta=1101&desde=2026-11-01&hasta=2026-11-30 (así abre el Mayor desde el Balance de comprobación).
@@ -13,7 +13,7 @@ import { aviso } from '../utils/formulario.js';
 import { centavos } from '../utils/calculos.js';
 import { crearXlsx, descargar } from '../utils/xlsx.js';
 import {
-  nombreMes, ultimoDia, ultimosMeses, resultadoMes, modeloResumen, modeloDiario, modeloMayor, modeloComprobacion, modeloBalanceGeneral, modeloResultados, filasExcel,
+  nombreMes, ultimoDia, ultimosMeses, resultadoMes, modeloResumen, modeloDiario, modeloMayor, modeloDiarioMayor, modeloComprobacion, modeloBalanceGeneral, modeloResultados, filasExcel,
 } from '../utils/reportesContables.js';
 import { listarEjercicios, listarTiposPartida, listarCuentas, obtenerSaldos, obtenerMayor, obtenerDiario } from '../services/contabilidadService.js';
 
@@ -23,11 +23,11 @@ const vista = $('vista');
 const ROLES = ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'];
 const BOTON = 'btn h-9 px-3 text-sm';
 
-const PESTANAS = [['resumen', 'Resumen'], ['diario', 'Libro diario'], ['mayor', 'Libro mayor'], ['comprobacion', 'Balance de comprobación'], ['balance', 'Balance General'], ['resultados', 'Estado de Resultados']];
+const PESTANAS = [['resumen', 'Resumen'], ['diarioMayor', 'Libro Diario Mayor'], ['diario', 'Libro diario'], ['mayor', 'Libro mayor'], ['comprobacion', 'Balance de comprobación'], ['balance', 'Balance General'], ['resultados', 'Estado de Resultados']];
 /** Qué filtros lleva cada pestaña; son también los parámetros de la hoja para imprimir. */
-const CLAVES = { diario: ['desde', 'hasta', 'tipo'], mayor: ['cuenta', 'desde', 'hasta', 'formato'], comprobacion: ['anio', 'mes', 'nivel', 'ocultar'], balance: ['anio', 'mes', 'nivel'], resultados: ['anio', 'mes', 'nivel'] };
+const CLAVES = { diarioMayor: ['anio', 'mes'], diario: ['desde', 'hasta', 'tipo'], mayor: ['cuenta', 'desde', 'hasta', 'formato'], comprobacion: ['anio', 'mes', 'nivel', 'ocultar'], balance: ['anio', 'mes', 'nivel'], resultados: ['anio', 'mes', 'nivel'] };
 const niveles = { comprobacion: 6, balance: 3, resultados: 3 }; // nivel de cada pestaña
-const ANCHOS = { resumen: [22, 16, 18, 18], diario: [12, 10, 8, 14, 40, 44, 14, 14], mayor: [12, 14, 14, 50, 14, 14, 14], comprobacion: [14, 50, 16, 16, 16, 16], balance: [14, 56, 16], resultados: [14, 56, 16] };
+const ANCHOS = { resumen: [22, 16, 18, 18], diarioMayor: [12, 14, 14, 50, 14, 14, 14], diario: [12, 10, 8, 14, 40, 44, 14, 14], mayor: [12, 14, 14, 50, 14, 14, 14], comprobacion: [14, 50, 16, 16, 16, 16], balance: [14, 56, 16], resultados: [14, 56, 16] };
 /** Anchos de columna del Libro diario: todos los bloques quedan alineados. */
 const COLUMNAS_DIARIO = ['w-32', 'w-[28%]', '', 'w-28', 'w-28'];
 
@@ -51,6 +51,7 @@ function htmlFiltros(p) {
   const periodo = `${seleccion('anio', 'Año', estado.anios.map((a) => [a, a]), f.anio)}${seleccion('mes', 'Mes', MESES.map((m, i) => [i + 1, m[0].toUpperCase() + m.slice(1)]), f.mes)}`;
   const campos = {
     resumen: periodo,
+    diarioMayor: periodo,
     diario: `${fecha('desde', 'Desde', f.desde)}${fecha('hasta', 'Hasta', f.hasta)}
       ${seleccion('tipo', 'Tipo de partida', [['', 'Todos los tipos'], ...estado.tipos.map((t) => [t.codigo, `${t.codigo} — ${t.nombre}`])], f.tipo)}`,
     mayor: `${caja('Cuenta (agrupadoras con sus subcuentas)', `<input name="cuenta" list="lista-cuentas" value="${escapar(f.cuenta ? textoCuenta(f.cuenta) : '')}" placeholder="Código o nombre" autocomplete="off" class="w-full min-w-0">
@@ -139,6 +140,15 @@ const CONTENIDO = {
     const d = await obtenerDiario(f);
     const m = modeloDiario(d);
     return { html: htmlDiario(d, m), excel: filasExcel(m), totales: true };
+  },
+  async diarioMayor(f) {
+    const desde = `${f.anio}-${String(f.mes).padStart(2, '0')}-01`;
+    const [s, d] = await Promise.all([obtenerSaldos({ anio: f.anio, mes: f.mes, nivel: 6 }), obtenerDiario({ desde, hasta: ultimoDia(f.anio, f.mes) })]);
+    const m = modeloDiarioMayor(s.filas, d);
+    if (!m.filas.length) return { html: aviso('aviso-info', 'info', 'No hay saldos ni partidas aplicadas en este mes.'), vacio: true };
+    return { html: `${htmlTabla(m, undefined, { etiqueta: 'Libro Diario Mayor' })}
+      <div class="tarjeta rounded-grande p-4">${verificacion(`<b class="font-semibold">Totales del mes:</b> cargo ${dinero(m.cuadre.debe)} · abono ${dinero(m.cuadre.haber)}`, m.cuadre.diferencia)}</div>`,
+    excel: filasExcel(m), totales: true };
   },
   async mayor(f) {
     if (!estado.cuentas.some((c) => c.codigo === f.cuenta)) return { html: aviso('aviso-info', 'info', 'Elija una cuenta del plan: escriba su código o su nombre y escoja de la lista.'), vacio: true };

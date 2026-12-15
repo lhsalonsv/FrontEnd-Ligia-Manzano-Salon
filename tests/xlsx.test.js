@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crc32 as crcNode } from 'node:zlib';
-import { crearXlsx, crc32, letraColumna } from '../js/utils/xlsx.js';
+import { aWindows1252, crearXlsx, crc32, letraColumna } from '../js/utils/xlsx.js';
 
 /** Lee un .zip "stored" con el directorio central: { ruta: texto }, y revisa el CRC de cada archivo. */
 function leerZip(bytes) {
@@ -62,4 +62,10 @@ test('los números quedan como número con 2 decimales y la fila de totales en n
   assert.match(hoja, /<c r="A3" t="inlineStr" s="1">/);             // "Totales" en negrita
   assert.match(hoja, /<c r="B3" s="3"><v>1234.5<\/v><\/c>/);        // total en negrita
   assert.match(archivos['xl/styles.xml'], /<cellXfs count="4">.*numFmtId="4"/);
+});
+
+test('el CSV de Hacienda va en Windows-1252: la ñ y las tildes son un byte', () => {
+  assert.deepEqual([...aWindows1252('MUÑOZ;é\r\n')], [77, 85, 209, 79, 90, 59, 233, 13, 10]);
+  assert.deepEqual([...aWindows1252('n\u0303')], [241]); // ñ escrita como n + tilde
+  assert.deepEqual([...aWindows1252('漢')], [63]);
 });

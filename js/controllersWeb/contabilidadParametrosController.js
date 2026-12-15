@@ -374,13 +374,13 @@ const CUENTAS_CONFIG = [
   ['ctaPerdidasAnteriores', 'cta_perdidas_anteriores', 'Pérdidas de ejercicios anteriores'],
   ['ctaPerdidasGanancias', 'cta_perdidas_ganancias', 'Pérdidas y ganancias (liquidadora del cierre)'],
   ['ctaReservaLegal', 'cta_reserva_legal', 'Reserva legal'],
-  ['ctaClientes', 'cta_clientes', 'Clientes (por cobrar, por defecto)'],
+  ['ctaClientes', 'cta_clientes', 'Clientes (crédito, y tarjetas hasta que el banco las liquida)'],
   ['ctaProveedores', 'cta_proveedores', 'Proveedores (por pagar, por defecto)'],
 ];
 // Partidas automáticas (fase 3): [nombre, columna, etiqueta, ayuda]. Las dos últimas aceptan cuentas agrupadoras (3101, 53).
 const GRUPOS_CONFIG = [
   ['Ventas y compras', [
-    ['ctaCaja', 'cta_caja', 'Caja (toda venta al contado)'],
+    ['ctaCaja', 'cta_caja', 'Caja (efectivo y transferencias)'],
     ['ctaIngresoVentas', 'cta_ingreso_ventas', 'Ingresos por ventas'],
     ['ctaComprasProductos', 'cta_compras_productos', 'Compras de productos'],
   ]],

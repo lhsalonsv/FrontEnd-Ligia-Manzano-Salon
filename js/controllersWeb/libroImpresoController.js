@@ -10,7 +10,7 @@ import { exigirSesion } from '../utils/session.js';
 import { icono } from '../utils/icons.js';
 import { escapar, fechaIso, mesAnio, nrcConGuion } from '../utils/formato.js';
 import { centavos } from '../utils/calculos.js';
-import { CLAVE_CONTADOR, repartir, htmlHoja, montarBarra, pieFirma, folioGuardado, leerLocal, guardarLocal, fechaDMY as fecha, montoHoja as monto } from '../utils/hojas.js';
+import { CLAVE_CONTADOR, FILAS_POR_HOJA, claveFolio, sobreFoliadas, textoSiguiente, repartir, htmlHoja, montarBarra, pieFirma, folioGuardado, leerLocal, guardarLocal, fechaDMY as fecha, montoHoja as monto } from '../utils/hojas.js';
 import { obtenerLibros } from '../services/librosIvaService.js';
 
 const sesion = exigirSesion();
@@ -19,11 +19,9 @@ const $ = (id) => document.getElementById(id);
 const ROLES = ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'];
 const MES_ACTUAL = fechaIso().slice(0, 7);
 
-const claveFolio = (libro) => `lms.libro-folio.${libro}`;
-
 // --- Formatos ----------------------------------------------------------------
 
-const TIPO = { '01': 'Factura', '03': 'CCF', '05': 'NC', '06': 'ND' };
+const TIPO = { '01': 'Factura', '03': 'CCF', '05': 'NC', '06': 'ND', '09': 'DTE 09' };
 
 /** Suma de un campo con el signo de la fila (las notas de crédito restan; las anulaciones ya vienen en negativo). */
 const suma = (filas, campo) => centavos(filas.reduce((s, r) => s + (r.signo ?? 1) * (r[campo] ?? 0), 0));
@@ -38,7 +36,7 @@ const dos = (a, b) => `<b class="block truncate font-medium">${escapar(a)}</b><s
 const LIBROS = {
   contribuyentes: {
     clave: 'ventasContribuyentes', titulo: 'Libro de ventas a contribuyentes (art. 85)', reserva: 5,
-    grilla: '8mm 18mm 1.4fr 1fr 18mm repeat(5, 19mm)',
+    grilla: '8mm 18mm 1.4fr 1fr 18mm repeat(6, 17mm)',
     columnas: [
       { h: 'N.º', c: (r) => r.correlativo },
       { h: 'Fecha', c: (r) => fecha(r.fecha) },
@@ -48,6 +46,7 @@ const LIBROS = {
       { h: 'Exentas', ...dinero('ventasExentas') },
       { h: 'Gravadas', ...dinero('ventasGravadas') },
       { h: 'Débito fiscal', ...dinero('debitoFiscal') },
+      { h: 'IVA retenido', ...dinero('ivaRetenido') },
       { h: 'IVA percibido', ...dinero('ivaPercibido') },
       { h: 'Total', ...dinero('totalVentas') },
     ],
@@ -89,17 +88,22 @@ const LIBROS = {
   compras: {
     clave: 'compras', titulo: 'Libro de compras (art. 86)', reserva: 3,
     // Mismas columnas que el libro que ya autoriza el contador; el NRC va debajo del proveedor para que quepan
-    grilla: '8mm 18mm 1fr 1.2fr 18mm 16mm 18mm 16mm repeat(3, 18mm) 16mm',
+    grilla: '7mm 16mm 1.2fr 1fr 14mm 12mm 15mm 12mm 14mm 14mm 13mm 14mm 16mm 14mm',
     columnas: [
       { h: 'N.º', c: (r) => r.correlativo },
       { h: 'Fecha', c: (r) => fecha(r.fecha) },
-      { h: 'Documento', c: (r) => dos(TIPO[r.tipoDocumento], r.numeroDocumento) },
+      // El código de generación (32 caracteres) va en dos líneas para que salga completo
+      { h: 'Documento', c: (r) => `<span class="block font-mono text-[0.625rem] leading-tight break-all whitespace-normal"><b class="font-sans text-xs font-medium">${TIPO[r.tipoDocumento]}</b> ${escapar(r.numeroDocumento)}</span>` },
       { h: 'Proveedor y NRC', c: (r) => dos(r.nombre, nrcConGuion(r.nrc)) },
       { h: 'Exentas', ...dinero('comprasExentas') },
       { h: 'Exentas import.', ...CERO },
       { h: 'Gravadas', ...dinero('comprasGravadas') },
       { h: 'Gravadas import.', ...CERO },
       { h: 'Crédito fiscal', ...dinero('creditoFiscal') },
+      // Tres apartados (auditor, 15 dic). El anticipo es el 2 % de las liquidaciones de tarjeta y no suma al total.
+      // Retenido: el salón no le retiene IVA a sus proveedores, va en 0.
+      { h: 'Anticipo a cuenta', ...dinero('anticipoIva') },
+      { h: 'IVA retenido', ...CERO },
       { h: 'IVA percibido', ...dinero('ivaPercibido') },
       { h: 'Total', ...dinero('totalDocumento') },
       { h: 'Sujetos excluidos', ...CERO },
@@ -108,7 +112,7 @@ const LIBROS = {
   },
 };
 
-const estado = { datos: null, periodo: MES_ACTUAL, libro: 'contribuyentes', folio: 1, contador: '' };
+const estado = { datos: null, periodo: MES_ACTUAL, libro: 'contribuyentes', folio: 2, contador: '', sobre: sobreFoliadas() };
 
 // --- Hojas -------------------------------------------------------------------
 
@@ -126,7 +130,7 @@ function htmlHojaLibro(libro, filas, ultima, folio) {
   const primeraSuma = columnas.findIndex((c) => c.suma);
   const totales = columnas.map((c, i) => (c.suma ? monto(c.suma(estado.datos[libro.clave])) : i === primeraSuma - 1 ? 'Totales' : ''));
   return htmlHoja({
-    emisor, titulo: libro.titulo, derecha: `Mes: ${mesAnio(`${periodo}-01`)}`, folio, grilla: libro.grilla, columnas, filas,
+    emisor, titulo: libro.titulo, derecha: `Mes: ${mesAnio(`${periodo}-01`)}`, folio, sobre: estado.sobre, grilla: libro.grilla, columnas, filas,
     totales: ultima ? totales : null,
     pie: ultima ? `${libro.resumen ? `<div class="mt-3">${htmlResumen(libro.resumen(estado.datos))}</div>` : ''}
     ${pieFirma(estado.contador)}` : '',
@@ -136,7 +140,7 @@ function htmlHojaLibro(libro, filas, ultima, folio) {
 /** Hojas del libro con el primer folio de la barra. */
 function hojas() {
   const libro = LIBROS[estado.libro];
-  const grupos = repartir(estado.datos[libro.clave], libro.reserva);
+  const grupos = repartir(estado.datos[libro.clave], libro.reserva, FILAS_POR_HOJA - (estado.sobre ? 1 : 0));
   return { libro, grupos };
 }
 
@@ -144,12 +148,12 @@ function pintar() {
   if (!estado.datos) return;
   const { libro, grupos } = hojas();
   $('hojas').innerHTML = grupos.map((filas, i) => htmlHojaLibro(libro, filas, i === grupos.length - 1, estado.folio + i)).join('');
-  $('siguiente').textContent = `Siguiente folio: ${estado.folio + grupos.length}`;
+  $('siguiente').textContent = textoSiguiente(estado, grupos.length);
 }
 
 function pintarBarra() {
   montarBarra($('barra'), {
-    volverHref: `libros-iva.html?periodo=${estado.periodo}&libro=${estado.libro}`, volverTexto: 'Libros de IVA', estado, alCambiar: pintar,
+    volverHref: `libros-iva.html?periodo=${estado.periodo}&libro=${estado.libro}`, volverTexto: 'Libros de IVA', estado, alCambiar: pintar, libro: estado.libro,
     alImprimir: () => {
       guardarLocal(CLAVE_CONTADOR, estado.contador);
       guardarLocal(claveFolio(estado.libro), String(estado.folio + hojas().grupos.length)); // último folio usado + 1
@@ -163,7 +167,7 @@ async function iniciar() {
   const params = new URLSearchParams(location.search);
   if (/^\d{4}-\d{2}$/.test(params.get('periodo') ?? '') && params.get('periodo') <= MES_ACTUAL) estado.periodo = params.get('periodo');
   if (LIBROS[params.get('libro')]) estado.libro = params.get('libro');
-  estado.folio = folioGuardado(claveFolio(estado.libro));
+  estado.folio = folioGuardado(claveFolio(estado.libro), 2);
   estado.contador = leerLocal(CLAVE_CONTADOR) ?? '';
 
   pintarBarra();

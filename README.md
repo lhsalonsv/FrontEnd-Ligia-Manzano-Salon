@@ -38,14 +38,15 @@ inventario.html            Inventario: productos, lotes PEPS, últimos movimient
 compras.html               Compras: historial, registrar compra (productos con su lote, gastos del local, notas del proveedor) y proveedores
 libros-iva.html            Libros de IVA (admin, contador, auditor): los 4 anexos del F-07 del mes, archivo para Hacienda y libro en Excel
 libro-iva-imprimir.html    Libros de IVA para imprimir en hojas foliadas (arts. 82, 83, 85, 86 y 88 del Reglamento), se abre desde libros-iva.html
+hojas-foliadas-imprimir.html  Portada de autorización y hojas en blanco con su folio, para imprimir encima los libros legales, se abre desde la barra de cada libro
 registro-inventario.html   Registro de control de inventarios (admin, contador, auditor): kardex por producto y mes con costos PEPS y Excel
 registro-inventario-imprimir.html  Registro de control de inventarios en hojas foliadas (art. 142-A del Código Tributario), se abre desde registro-inventario.html
 inventario-fisico.html     Inventario físico (admin, contador, auditor): conteo al 31 de diciembre (art. 142 del Código Tributario), comparativo contra el sistema y cierre con ajustes PEPS
 inventario-fisico-imprimir.html  Acta de inventario físico en hojas foliadas con firma del sujeto pasivo y del contador, se abre desde inventario-fisico.html
 partidas.html              Contabilidad → Partidas (admin, contador; auditor solo lee): lista con filtros, detalle, formulario de borrador, aplicar, anular con partida inversa y Excel (art. 139 del Código Tributario)
 partida-imprimir.html      Una partida en hoja carta con las firmas Hecho por, Revisado por y Autorizado por, se abre desde partidas.html
-reportes-contables.html      Contabilidad → Reportes (admin, contador y auditor): Resumen con gráfica de 6 meses, Libro diario, Libro mayor, Balance de comprobación, Balance General y Estado de Resultados, con Excel
-reportes-contables-imprimir.html  Diario y Mayor foliados con firma del contador; comprobación, Balance General y Estado de Resultados con firmas (Representante legal, Contador, Auditor), se abre desde reportes-contables.html
+reportes-contables.html      Contabilidad → Reportes (admin, contador y auditor): Resumen con gráfica de 6 meses, Libro Diario Mayor, Libro diario, Libro mayor, Balance de comprobación, Balance General y Estado de Resultados, con Excel
+reportes-contables-imprimir.html  Diario Mayor, Balance General y Estado de Resultados foliados; diario, mayor y comprobación de consulta, con firmas (Representante legal, Contador, Auditor), se abre desde reportes-contables.html
 contabilidad-parametros.html  Contabilidad → Parámetros (admin, contador; auditor solo lee): plan de cuentas en árbol con Excel, ejercicios y períodos (cerrar/reabrir), tipos de partida y configuración contable
 bitacora.html              Bitácora: registros del día por módulo, persona o texto; qué cambió; exportar a Excel
 configuracion.html         Configuración (solo Administrador): negocio y Hacienda, reglas del salón, usuarios y la matriz de roles (borrador)

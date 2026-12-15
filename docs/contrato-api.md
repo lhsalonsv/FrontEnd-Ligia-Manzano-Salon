@@ -665,6 +665,7 @@ Cada lista son las filas de su vista, con las columnas en camelCase y en el orde
 | `consumidorFinal` | `v_anexo_ventas_consumidor_final` | igual |
 | `compras` | `v_anexo_compras` | igual (`periodo` es `periodo_iva`) |
 | `anulados` | `v_anexo_anulados` | igual (mes de la invalidación) |
+| `anticipos` (migración 1.14) | `v_anexo_anticipo_iva` | igual (`periodo` es `periodo_iva`) |
 
 ```json
 {
@@ -692,11 +693,17 @@ Cada lista son las filas de su vista, con las columnas en camelCase y en el orde
       "totalDocumento": 96.50, "tipoOperacionRenta": 1, "clasificacionRenta": 2, "sectorRenta": 4, "tipoCostoGasto": 2, "signo": 1, "lineaCsv": "…" } ],
   "anulados": [ { "correlativo": 1, "idDte": 511, "fecha": "2026-11-02", "fechaDocumento": "2026-10-31", "numeroResolucion": "DTE-01-M001P001-000000000000511",
       "tipoDocumento": "01", "serie": "…", "codigoGeneracion": "A1B2C3D4-0000-4000-8000-0000000001FF", "lineaCsv": "…" } ],
+  "anticipos": [ { "correlativo": 1, "idLiquidacion": 1, "fecha": "2026-11-03", "nit": "06140000000108", "dui": "", "nrc": "0000108", "nombre": "Banco de Ejemplo, S.A.",
+      "numeroLiquidacion": "LIQ-2026-000118", "serie": "<sello de 40, o vacío>", "numeroDocumento": "A1B2C3D4…", "montoSujeto": 745.58, "anticipoIva": 14.91,
+      "lineaCsv": "06140000000108;03/11/2026;<sello>;A1B2C3D4…;745.58;14.91;;6" } ],
   "pendientes": { "sinSello": 1 }
 }
 ```
 
 - **`lineaCsv` la arma la base** (funciones `fn_anexo_*`): la API la pasa tal cual. La pantalla une las líneas con `\r\n` y descarga el archivo para "Subir detalle de ventas y compras" del F-07.
+- **El archivo se descarga en Windows-1252** (15 dic), como los que el auditor ya sube a Hacienda: la ñ y las tildes son un solo byte. Lo convierte el frontend; la API sigue mandando JSON en UTF-8.
+- **`anticipos` (15 dic, migración 1.14):** el anexo 6 del F-07, anticipo a cuenta del 2 % que retienen los bancos en el DTE 09 (casilla 161). Una fila por liquidación con anticipo. Mientras la API no mande la lista, la pantalla no muestra esa pestaña.
+- **Filas que solo van en el libro legal:** las arma el frontend con estas mismas listas (`js/utils/librosIva.js`); la API no manda nada más. En ventas a contribuyentes, los CCF y NC de `anulados` emitidos en el mismo mes salen como «ANULADO» en 0. En compras, cada fila de `anticipos` sale como DTE 09 con todo en 0 y el 2 % en «Anticipo a cuenta», que no suma al total. «IVA retenido» va siempre en 0 (el salón no les retiene a sus proveedores). Ninguna va en los archivos de Hacienda.
 - `pendientes.sinSello`: DTE de producción del mes en contingencia (`estado = 'CONTINGENCIA'`). **Sí van en el libro** aunque no tengan sello (art. 141 del Código Tributario); la columna `serie` queda vacía y la pantalla avisa que hay que transmitirlos a Hacienda antes de declarar.
 - Filas con `esAnulacion: true` (consumidor final, art. 87 del Reglamento): factura invalidada en un mes posterior al de su emisión; se resta en el mes de la invalidación (`fecha`), con montos en negativo, `fechaDocumento` = su emisión y `lineaCsv: null`. La pantalla las omite del CSV (el anexo no admite negativos) y las muestra en la lista y el Excel.
 - `nrc` (solo dígitos) es para el libro en Excel; el anexo usa `nitNrc`. Las filas de consumidor final se agrupan por `fecha` + `establecimiento` (`numeroControl.slice(7, 15)`) + renta; `numeroControlDel`/`numeroControlAl` son el primero y el último número de control.
@@ -950,7 +957,7 @@ Filas de `v_libro_diario` entre las fechas, **agrupadas por partida** y ordenada
 ```
 `totalDebe` y `totalHaber` de la respuesta son los del rango y deben ser iguales. En la pantalla y en Excel el debe se llama **Cargo** y el haber **Abono**.
 
-El Libro diario y el Libro mayor son libros legales (art. 139 del Código Tributario): se imprimen foliados y con la firma del contador; el frontend recuerda el folio y el contador en el navegador. Las firmas de los estados financieros (Representante legal, Contador y Auditor) están por confirmar con el Código de Comercio.
+El libro legal es uno solo, el **Libro Diario Mayor** (auditor, 15 dic): el frontend lo arma con `/reportes/saldos` (nivel 6) y `/reportes/diario` del mismo mes, sin endpoint nuevo. Va foliado y con la firma del contador; el Libro de Estados Financieros también va foliado. El Libro diario y el Libro mayor quedan como reportes de consulta. Los folios se imprimen antes, en `hojas-foliadas-imprimir.html`; el frontend recuerda el folio y el contador en el navegador. Las firmas de los estados financieros (Representante legal, Contador y Auditor) están por confirmar con el Código de Comercio.
 
 ## Contabilidad: contabilizar (vistas `v_contable_lineas` y `v_contable_pendientes`, `fn_contabilizar`, `fn_resumen_iva`, `fn_generar_impuestos_mes`, migración 1.10)
 
@@ -967,6 +974,7 @@ Todo se genera en **BORRADOR**; la contadora lo revisa en Partidas, lo completa 
 ] }
 ```
 - `monto`: positivo va al Debe, negativo al Haber. `grupo` = una partida (un día en ventas y compras; un documento en planilla y tarjetas).
+- **Tarjetas (migración 1.15, 15 dic):** lo cobrado con tarjeta va a `ctaClientes` y no a `ctaCaja`; la liquidación lo abona ahí mismo. Lo decide la vista: la API no cambia.
 - `codigoCuenta: null` con `falta`: qué hay que configurar o completar; la pantalla bloquea "Generar borradores".
 - Roles: Administrador, Contador y Auditor.
 
@@ -991,7 +999,8 @@ Casillas del F-07: 161 = `anticipoIva`, 162 = `ivaRetenido`, 163 = `ivaPercibido
 ```json
 { "contenido": [
   { "idLiquidacion": 1, "fecha": "2026-11-03", "idProveedor": 8, "nombreProveedor": "Banco de Ejemplo", "numeroDocumento": "LIQ-2026-000118",
-    "codigoGeneracion": "a1b2c3d4-0000-4000-8000-000000000118", "periodoIva": "2026-11-01", "montoLiquidado": 842.50, "anticipoIva": 14.91,
+    "codigoGeneracion": "a1b2c3d4-0000-4000-8000-000000000118", "selloRecibido": "<40 caracteres o null>", "periodoIva": "2026-11-01", "montoLiquidado": 842.50,
+    "montoSujeto": 745.58, "anticipoIva": 14.91,
     "comisionTotal": 13.56, "montoDepositado": 814.03, "codigoCuentaBanco": "1101030101", "nombreCuentaBanco": "Banco Agrícola Cta. Cte. #…",
     "idCompraComision": null, "contabilizada": true }
 ] }
@@ -999,7 +1008,7 @@ Casillas del F-07: 161 = `anticipoIva`, 162 = `ivaRetenido`, 163 = `ivaPercibido
 `contabilizada` = `fn_contabilizado('LIQUIDACION_TARJETA', id)`. Roles: Administrador, Contador y Auditor, los tres leen y escriben (1 dic).
 
 ### `POST /api/liquidaciones-tarjeta` · `PUT /api/liquidaciones-tarjeta/{id}` · `DELETE /api/liquidaciones-tarjeta/{id}`
-Cuerpo: `fecha`, `idProveedor`, `numeroDocumento`, `codigoGeneracion` (uuid u omitido), `periodoIva` (`AAAA-MM-01`), `montoLiquidado` (> 0), `anticipoIva`, `comisionTotal`, `montoDepositado` (≥ 0, 2 decimales), `codigoCuentaBanco` (cuenta con movimiento), `idCompraComision` (opcional). La pantalla propone el anticipo = 2 % de lo cobrado sin IVA y calcula el depositado.
+Cuerpo: `fecha`, `idProveedor`, `numeroDocumento`, `codigoGeneracion` (uuid, **obligatorio desde la 1.14**), `selloRecibido` (opcional: 40 letras mayúsculas y números), `periodoIva` (`AAAA-MM-01`), `montoLiquidado` (> 0), `montoSujeto` (obligatorio, > 0 y no mayor que `montoLiquidado`), `anticipoIva`, `comisionTotal`, `montoDepositado` (≥ 0, 2 decimales), `codigoCuentaBanco` (cuenta con movimiento), `idCompraComision` (opcional). La pantalla propone `montoSujeto` = lo cobrado sin IVA y el anticipo = 2 % de ese monto, y calcula el depositado. `anticipoIva` tiene que ser el 2 % de `montoSujeto` redondeado a 2 decimales (medio centavo hacia arriba), **o 0 si el banco no lo retuvo**; si no, 400 `campos.anticipoIva`. Al editar una liquidación vieja hay que llenar el código de generación y el monto sujeto. En las liquidaciones anteriores a la 1.14, `selloRecibido` y `montoSujeto` llegan en `null`.
 - 201 / 200 con el objeto de la lista; DELETE → 204.
 - 400 con `campos` (mismas claves) si falta algo.
 - 409 `REGLA_DE_LA_BASE` si `montoDepositado ≠ montoLiquidado − anticipoIva − comisionTotal` (check de la tabla) o si ya está contabilizada (trigger: "La liquidación LIQ-… ya está contabilizada: borre el borrador o anule la partida primero").

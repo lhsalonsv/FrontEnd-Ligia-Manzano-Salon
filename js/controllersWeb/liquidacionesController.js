@@ -13,7 +13,7 @@ import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.j
 import { listarProveedores } from '../services/comprasService.js';
 import { listarCuentas } from '../services/contabilidadService.js';
 import { listarLiquidaciones, guardarLiquidacion, borrarLiquidacion } from '../services/liquidacionesService.js';
-import { anticipoPropuesto, depositadoDe, UUID } from '../mocks/liquidaciones.js';
+import { anticipoCuadra, anticipoPropuesto, depositadoDe, montoSujetoDe, SELLO, UUID } from '../mocks/liquidaciones.js';
 
 const EDITAN = ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR']; // el auditor también registra (decisión del 1 dic)
 const puedeEditar = EDITAN.includes(obtenerSesion()?.usuario.rol);
@@ -116,6 +116,7 @@ function mostrarDetalle(idLiquidacion, aviso = '') {
     ${aviso ? htmlExito(aviso) : ''}
     <dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 px-6 text-sm tabular-nums">
       ${fila('Cobrado con tarjeta', dinero(l.montoLiquidado))}
+      ${l.montoSujeto == null ? '' : fila('Monto sujeto (sin IVA)', dinero(l.montoSujeto))}
       ${fila('Anticipo 2 %', `−${dinero(l.anticipoIva)}`)}
       ${fila('Comisión con IVA', `−${dinero(l.comisionTotal)}`)}
       ${fila('Depositado', dinero(l.montoDepositado), true)}
@@ -125,6 +126,7 @@ function mostrarDetalle(idLiquidacion, aviso = '') {
       <dt class="text-texto-secundario">Cuenta del banco</dt><dd class="text-right">${escapar(l.codigoCuentaBanco)} · ${escapar(l.nombreCuentaBanco)}</dd>
       <dt class="text-texto-secundario">Período de IVA</dt><dd class="text-right first-letter:uppercase">${mesAnio(l.periodoIva)}</dd>
       <dt class="text-texto-secundario">Código de generación</dt><dd class="break-all text-right font-mono text-xs">${escapar(l.codigoGeneracion ?? '—')}</dd>
+      <dt class="text-texto-secundario">Sello de recepción</dt><dd class="break-all text-right font-mono text-xs">${escapar(l.selloRecibido ?? '—')}</dd>
     </dl>
     <div class="mt-auto flex flex-col gap-3 border-t border-borde-default px-6 pt-4 pb-6 max-xl:mt-6">
       <div id="detalle-error" class="aviso aviso-error hidden" role="alert"></div>
@@ -177,15 +179,18 @@ function mostrarFormulario(liq = null) {
     <form id="form-liquidacion" class="flex flex-1 flex-col" novalidate>
       <div id="form-error" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
       <div class="flex flex-col gap-4 px-6">
-        <div class="aviso aviso-info">${icono('info')}<p>Lo cobrado con tarjeta entró a Caja; esta liquidación lo pasa al banco. La comisión registra su CCF como compra de gasto.</p></div>
+        <div class="aviso aviso-info">${icono('info')}<p>Lo cobrado con tarjeta quedó en Clientes; esta liquidación lo pasa al banco. La comisión registra su CCF como compra de gasto.</p></div>
         ${campo({ nombre: 'fecha', columna: 'fecha', etiqueta: 'Fecha', obligatorio: true, control: entrada('fecha', l.fecha, `type="date" max="${fechaIso()}"`) })}
         ${campo({ nombre: 'idProveedor', columna: 'id_proveedor', etiqueta: 'Banco', obligatorio: true, control: `<select id="f-idProveedor" name="idProveedor"><option value="">Elegir…</option>${opciones(estado.bancos, 'idProveedor', (b) => b.nombreComercial, l.idProveedor)}</select>` })}
         ${campo({ nombre: 'numeroDocumento', columna: 'numero_documento', etiqueta: 'Número del documento', obligatorio: true, control: entrada('numeroDocumento', l.numeroDocumento, 'maxlength="40" autocomplete="off"') })}
-        ${campo({ nombre: 'codigoGeneracion', columna: 'codigo_generacion', etiqueta: 'Código de generación', ayuda: 'Del DTE 09: 36 caracteres.', control: entrada('codigoGeneracion', l.codigoGeneracion, 'maxlength="36" autocomplete="off" spellcheck="false" aria-describedby="ayuda-codigoGeneracion"') })}
+        ${campo({ nombre: 'codigoGeneracion', columna: 'codigo_generacion', etiqueta: 'Código de generación', obligatorio: true, ayuda: 'Del DTE 09: 36 caracteres.', control: entrada('codigoGeneracion', l.codigoGeneracion, 'maxlength="36" autocomplete="off" spellcheck="false" aria-describedby="ayuda-codigoGeneracion"') })}
+        ${campo({ nombre: 'selloRecibido', columna: 'sello_recibido', etiqueta: 'Sello de recepción', ayuda: 'Del DTE 09: 40 letras y números. Lo pide el anexo del 2 %; déjelo vacío si el banco no lo mandó.', control: entrada('selloRecibido', l.selloRecibido, 'maxlength="40" autocomplete="off" spellcheck="false" class="uppercase" aria-describedby="ayuda-selloRecibido"') })}
         ${campo({ nombre: 'periodoIva', columna: 'periodo_iva', etiqueta: 'Período de IVA', obligatorio: true, ayuda: 'El mes en que se declara el anticipo.', control: entrada('periodoIva', periodo, 'type="month"') })}
         ${monto('montoLiquidado', 'monto_liquidado', 'Cobrado con tarjeta', l.montoLiquidado)}
+        ${monto('montoSujeto', 'monto_sujeto', 'Monto sujeto', l.montoSujeto ?? (editando ? montoSujetoDe(l.montoLiquidado) : null))}
+        <p class="campo-ayuda -mt-3">Propuesto: lo cobrado sin IVA. Si el DTE 09 trae otro, escriba ese.</p>
         ${monto('anticipoIva', 'anticipo_iva', 'Anticipo 2 %', l.anticipoIva)}
-        <p id="ayuda-anticipo" class="campo-ayuda -mt-3">Propuesto: 2 % de lo cobrado sin IVA. Puede cambiarlo.</p>
+        <p id="ayuda-anticipo" class="campo-ayuda -mt-3">El 2 % del monto sujeto, o 0 si el banco no lo retuvo.</p>
         ${monto('comisionTotal', 'comision_total', 'Comisión con IVA', l.comisionTotal)}
         ${campo({ nombre: 'codigoCuentaBanco', columna: 'codigo_cuenta_banco', etiqueta: 'Cuenta del banco', obligatorio: true, control: `<select id="f-codigoCuentaBanco" name="codigoCuentaBanco"><option value="">Elegir…</option>${opciones(estado.cuentas, 'codigo', (c) => `${c.codigo} · ${c.nombre}`, l.codigoCuentaBanco)}</select>` })}
         ${monto('montoDepositado', 'monto_depositado', 'Depositado por el banco', editando ? l.montoDepositado : 0, 'readonly tabindex="-1" aria-describedby="ayuda-depositado"')}
@@ -201,14 +206,17 @@ function mostrarFormulario(liq = null) {
 
   const form = $('form-liquidacion');
   const num = (n) => Number(form.elements[n].value) || 0;
-  let anticipoEditado = editando;  // al crear, el anticipo sigue a lo cobrado hasta que se escribe uno
+  let sujetoEditado = editando;    // al crear, el monto sujeto sigue a lo cobrado y el anticipo al monto sujeto, hasta que se escriben
+  let anticipoEditado = editando;
   let periodoEditado = editando;   // y el período sigue a la fecha
   const recalcular = () => { form.elements.montoDepositado.value = depositadoDe({ montoLiquidado: num('montoLiquidado'), anticipoIva: num('anticipoIva'), comisionTotal: num('comisionTotal') }).toFixed(2); };
   form.addEventListener('input', (e) => {
     estado.formularioSucio = true;
+    if (e.target.name === 'montoSujeto') sujetoEditado = true;
     if (e.target.name === 'anticipoIva') anticipoEditado = true;
     if (e.target.name === 'periodoIva') periodoEditado = true;
-    if (e.target.name === 'montoLiquidado' && !anticipoEditado) form.elements.anticipoIva.value = anticipoPropuesto(num('montoLiquidado')).toFixed(2);
+    if (e.target.name === 'montoLiquidado' && !sujetoEditado) form.elements.montoSujeto.value = montoSujetoDe(num('montoLiquidado')).toFixed(2);
+    if (['montoLiquidado', 'montoSujeto'].includes(e.target.name) && !anticipoEditado) form.elements.anticipoIva.value = anticipoPropuesto(num('montoSujeto')).toFixed(2);
     if (e.target.name === 'fecha' && !periodoEditado && e.target.value) form.elements.periodoIva.value = e.target.value.slice(0, 7);
     recalcular();
   });
@@ -227,8 +235,10 @@ function leerFormulario(form, liq) {
     idProveedor: Number(v('idProveedor')) || null,
     numeroDocumento: v('numeroDocumento').replace(/\s+/g, ' '),
     codigoGeneracion: v('codigoGeneracion') || null,
+    selloRecibido: v('selloRecibido').toUpperCase() || null,
     periodoIva: v('periodoIva') ? `${v('periodoIva')}-01` : '',
     montoLiquidado: n('montoLiquidado'),
+    montoSujeto: n('montoSujeto'),
     anticipoIva: n('anticipoIva'),
     comisionTotal: n('comisionTotal'),
     montoDepositado: n('montoDepositado'),
@@ -240,16 +250,21 @@ function leerFormulario(form, liq) {
   else if (datos.fecha > fechaIso()) errores.fecha = 'No puede ser una fecha futura.';
   if (!datos.idProveedor) errores.idProveedor = 'Elija el banco.';
   if (!datos.numeroDocumento) errores.numeroDocumento = 'Escriba el número del documento.';
-  if (datos.codigoGeneracion && !UUID.test(datos.codigoGeneracion)) errores.codigoGeneracion = 'El código tiene 36 caracteres, con guiones.';
+  if (!datos.codigoGeneracion) errores.codigoGeneracion = 'Escriba el código de generación.';
+  else if (!UUID.test(datos.codigoGeneracion)) errores.codigoGeneracion = 'El código tiene 36 caracteres, con guiones.';
+  if (datos.selloRecibido && !SELLO.test(datos.selloRecibido)) errores.selloRecibido = 'El sello tiene 40 letras y números.';
   if (!datos.periodoIva) errores.periodoIva = 'Elija el mes del IVA.';
   if (!datos.codigoCuentaBanco) errores.codigoCuentaBanco = 'Elija la cuenta del banco.';
-  for (const [clave, vacio] of [['montoLiquidado', 'Escriba lo cobrado.'], ['anticipoIva', 'Escriba el anticipo (0 si no hubo).'], ['comisionTotal', 'Escriba la comisión (0 si no hubo).']]) {
+  for (const [clave, vacio] of [['montoLiquidado', 'Escriba lo cobrado.'], ['montoSujeto', 'Escriba el monto sujeto.'], ['anticipoIva', 'Escriba el anticipo (0 si no hubo).'], ['comisionTotal', 'Escriba la comisión (0 si no hubo).']]) {
     const m = datos[clave];
     if (m === null) errores[clave] = vacio;
     else if (!Number.isFinite(m) || m < 0) errores[clave] = 'No puede ser negativo.';
     else if (Math.abs(m * 100 - Math.round(m * 100)) > 1e-6) errores[clave] = 'Use como máximo 2 decimales.';
   }
   if (!errores.montoLiquidado && datos.montoLiquidado <= 0) errores.montoLiquidado = 'Debe ser mayor que cero.';
+  if (!errores.montoSujeto && datos.montoSujeto <= 0) errores.montoSujeto = 'Debe ser mayor que cero.';
+  else if (!errores.montoSujeto && !errores.montoLiquidado && datos.montoSujeto > datos.montoLiquidado) errores.montoSujeto = 'No puede ser mayor que lo cobrado.';
+  if (!errores.montoSujeto && !errores.anticipoIva && !anticipoCuadra(datos)) errores.anticipoIva = `No es el 2 % del monto sujeto (${dinero(anticipoPropuesto(datos.montoSujeto))}). Revise los dos en el DTE 09.`;
   if (datos.montoDepositado < 0) errores.montoDepositado = 'El anticipo y la comisión no pueden pasar de lo cobrado.';
   return { datos, errores };
 }

@@ -3,22 +3,25 @@
  * Libros de IVA y anexos del F-07 (solo lectura). Contrato en docs/contrato-api.md → "Libros de IVA".
  *
  *   GET /api/libros-iva?periodo=2026-11
- *       → { periodo, emisor, ventasContribuyentes, consumidorFinal, compras, anulados, pendientes: { sinSello } }
+ *       → { periodo, emisor, ventasContribuyentes, consumidorFinal, compras, anulados, anticipos, pendientes: { sinSello } }
  *
  * Cada lista son las filas de las vistas v_anexo_* de la base (migración 1.3) en camelCase. Cada fila trae
  * lineaCsv, la línea exacta del archivo que se sube a Hacienda: el formato lo hace la base, no el frontend.
+ * Aquí se agregan las filas que solo van en el libro (CCF anulados y liquidaciones de tarjeta): utils/librosIva.js.
  */
 import { DATOS_PRUEBA } from '../config.js';
 import { authFetch } from '../utils/authFetch.js';
 import { centavos } from '../utils/calculos.js';
+import { conFilasDelLibro } from '../utils/librosIva.js';
 import { DTES_PRUEBA, INVALIDACIONES_PRUEBA } from '../mocks/librosIva.js';
 import { NEGOCIO_PRUEBA } from '../mocks/configuracion.js';
+import { PROVEEDORES_PRUEBA } from '../mocks/compras.js';
+import { liquidacionesIniciales, montoSujetoDe } from '../mocks/liquidaciones.js';
 import { comprasDePrueba } from './comprasService.js';
 
 /** @param {string} periodo 'AAAA-MM' */
 export async function obtenerLibros(periodo) {
-  if (DATOS_PRUEBA.librosIva) return librosPrueba(periodo);
-  return authFetch(`/libros-iva?periodo=${encodeURIComponent(periodo)}`);
+  return conFilasDelLibro(DATOS_PRUEBA.librosIva ? await librosPrueba(periodo) : await authFetch(`/libros-iva?periodo=${encodeURIComponent(periodo)}`));
 }
 
 /**
@@ -29,7 +32,7 @@ export async function obtenerLibros(periodo) {
 export async function resumenF07(periodo) {
   if (!DATOS_PRUEBA.contabilizacion) return authFetch(`/libros-iva/${encodeURIComponent(periodo)}/resumen-f07`);
   // De los mismos libros que ve la pantalla (de prueba o de la API): así el cuadro del F-07 no contradice los libros
-  const { ventasContribuyentes: vc, consumidorFinal: cf, compras } = await obtenerLibros(periodo);
+  const { ventasContribuyentes: vc, consumidorFinal: cf, compras, anticipos = [] } = await obtenerLibros(periodo);
   const suma = (filas, f) => centavos(filas.reduce((s, x) => s + f(x), 0));
   const ingresosBrutos = centavos(
     suma(vc, (x) => x.signo * (x.ventasExentas + x.ventasNoSujetas + x.ventasGravadas))
@@ -37,7 +40,7 @@ export async function resumenF07(periodo) {
   return {
     debitoCcf: suma(vc, (x) => x.signo * x.debitoFiscal), debitoCf: suma(cf, (x) => x.ivaIncluido),
     creditoFiscal: suma(compras, (x) => x.signo * x.creditoFiscal), ivaPercibido: suma(compras, (x) => x.signo * x.ivaPercibido),
-    ivaRetenido: suma(vc, (x) => x.signo * (x.ivaRetenido ?? 0)), anticipoIva: 0, remanenteAnterior: 0,
+    ivaRetenido: suma(vc, (x) => x.signo * (x.ivaRetenido ?? 0)), anticipoIva: suma(anticipos, (x) => x.anticipoIva), remanenteAnterior: 0,
     ingresosBrutos, pagoACuenta: centavos(ingresosBrutos * 0.0175), // PAGO_A_CUENTA_PCT = 1.75
   };
 }
@@ -163,7 +166,23 @@ async function librosPrueba(periodo) {
       return r;
     });
 
+  const anticipos = liquidacionesIniciales()
+    .filter((l) => l.periodoIva === desde && l.anticipoIva > 0)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.idLiquidacion - b.idLiquidacion)
+    .map((l, i) => {
+      const p = PROVEEDORES_PRUEBA.find((x) => x.idProveedor === l.idProveedor);
+      const nit = digitos(p.nit);
+      const r = {
+        correlativo: i + 1, idLiquidacion: l.idLiquidacion, fecha: l.fecha, nit: nit.length === 9 ? '' : nit, dui: nit.length === 9 ? nit : '', nrc: digitos(p.nrc),
+        nombre: p.razonSocial, numeroLiquidacion: l.numeroDocumento, serie: l.selloRecibido ?? '',
+        numeroDocumento: l.codigoGeneracion ? codigo(l.codigoGeneracion) : l.numeroDocumento.replace(/-/g, ''),
+        montoSujeto: l.montoSujeto ?? montoSujetoDe(l.montoLiquidado), anticipoIva: l.anticipoIva,
+      };
+      r.lineaCsv = linea([r.nit, fechaAnexo(r.fecha), r.serie, r.numeroDocumento, monto(r.montoSujeto), monto(r.anticipoIva), r.dui, '6']);
+      return r;
+    });
+
   const sinSello = DTES_PRUEBA.filter((d) => d.ambiente === '01' && d.estado === 'CONTINGENCIA' && delMes(d.fecEmi)).length;
   const emisor = { nombre: NEGOCIO_PRUEBA.nombre, nit: NEGOCIO_PRUEBA.nit, nrc: NEGOCIO_PRUEBA.nrc };
-  return { periodo, emisor, ventasContribuyentes, consumidorFinal, compras, anulados, pendientes: { sinSello } };
+  return { periodo, emisor, ventasContribuyentes, consumidorFinal, compras, anulados, anticipos, pendientes: { sinSello } };
 }

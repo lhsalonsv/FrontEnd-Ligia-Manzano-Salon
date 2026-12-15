@@ -244,7 +244,7 @@ test('filtrar el listado: año, mes, tipo, estado y búsqueda por número o conc
 // --- Reportes (migracion_1.7.sql / prueba_1.7.sql) -----------------------------------------
 
 import { saldosCuentas, mayorCuenta, libroDiario } from '../js/mocks/contabilidad.js';
-import { resultadoMes, ultimosMeses, modeloBalanceGeneral, modeloResultados, modeloComprobacion, modeloMayor, modeloDiario, filasExcel } from '../js/utils/reportesContables.js';
+import { resultadoMes, ultimosMeses, modeloBalanceGeneral, modeloResultados, modeloComprobacion, modeloMayor, modeloDiario, modeloDiarioMayor, filasExcel } from '../js/utils/reportesContables.js';
 
 /** El escenario de prueba_1.7.sql: apertura, venta, alquiler, venta del año siguiente y un borrador que no cuenta. */
 function escenarioReportes() {
@@ -326,6 +326,23 @@ test('los modelos: balance general (con la utilidad del ejercicio), resultados, 
   assert.equal(modeloMayor(d, 'dia').totales[6], 1063);
   const dia = libroDiario(p.partidas, p.cuentas, p.tipos, '2099-01-01', '2099-12-31');
   assert.equal(filasExcel(modeloDiario(dia)).length, 1 + 7 + 1); // cabecera, 2 + 3 + 2 líneas y totales
+});
+
+test('Libro Diario Mayor: por cuenta de mayor, con saldo anterior, movimientos y saldo final igual al de la base', () => {
+  const p = escenarioReportes();
+  const febrero = libroDiario(p.partidas, p.cuentas, p.tipos, '2099-02-01', '2099-02-28');
+  const m = modeloDiarioMayor(saldos(p, 2099, 2), febrero);
+  const i = m.filas.findIndex((f) => f.tipo === 'enc' && f.v[2] === '1101');
+  assert.equal(m.filas[i].v[6], 1113);
+  assert.deepEqual(m.filas[i + 1].v, ['10/02/2099', 'PDA 020001', '110101', 'Alquiler', null, 50, 1063]);
+  assert.deepEqual(m.filas[i + 2].v, ['', '', '', 'Total 1101', 0, 50, 1063]);
+  assert.deepEqual(m.cuadre, { debe: 50, haber: 50, diferencia: 0 });
+  assert.ok(m.filas.some((f) => f.tipo === 'enc' && f.v[2] === '2107' && f.v[6] === 13)); // sin movimiento, pero con saldo
+  // Si el diario y los saldos no dicen lo mismo, se nota
+  assert.notEqual(modeloDiarioMayor(saldos(p, 2099, 1), febrero).cuadre.diferencia, 0);
+  // Enero de 2100: las de resultado arrancan en cero
+  const enero = modeloDiarioMayor(saldos(p, 2100, 1), libroDiario(p.partidas, p.cuentas, p.tipos, '2100-01-01', '2100-01-31'));
+  assert.deepEqual(enero.cuadre, { debe: 113, haber: 113, diferencia: 0 });
 });
 
 test('resumen: resultado de un mes y del año; los 6 meses cruzan el año', () => {
