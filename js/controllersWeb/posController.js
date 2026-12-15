@@ -354,9 +354,10 @@ function campoPago(i, etiqueta, k, valor, extra = '', placeholder = '') {
 }
 const NUM = 'type="number" inputmode="decimal" min="0" step="0.01"';
 
-/** El banco del voucher (tarjeta) o el que recibe la transferencia: una de las cuentas del catálogo. Sin lista, no se pide. */
+/** El banco del voucher (tarjeta) o el que recibe la transferencia: una de las cuentas del catálogo.
+ *  Sin lista (production antes de cargar las cuentas), la API rechaza el pago: se avisa en vez de pedirlo. */
 function campoBanco(i, f, valor) {
-  if (!estado.bancos.length) return '';
+  if (!estado.bancos.length) return '<p class="text-13 text-estado-error">No hay cuentas bancarias configuradas: este pago no se podrá registrar. Avise a la administración.</p>';
   const elegido = valor || bancoUnico();
   return `<div class="min-w-0"><label class="mb-1 block text-sm text-texto-secundario" for="f-pago-${i}-banco">${f.codFormaPagoMh === '05' ? 'Cuenta que recibe la transferencia' : 'Banco del voucher'}</label>
     <select id="f-pago-${i}-banco" data-k="banco" data-i="${i}" class="${SELECTOR} h-10 w-full text-15">
