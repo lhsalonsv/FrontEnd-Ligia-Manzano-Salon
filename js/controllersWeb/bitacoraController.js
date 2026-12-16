@@ -7,11 +7,12 @@
  */
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, numero, fechaIso, fechaCorta, fechaHora, iniciales, MESES } from '../utils/formato.js';
+import { escapar, dinero, numero, fechaIso, fechaCorta, fechaHora, iniciales, MESES, lineasNegocio } from '../utils/formato.js';
 import { pintarPaginador, alPaginar } from '../utils/paginador.js';
 import { FECHA, moverRango, ajustarRango, rangoDeUrl, textoRango, esHoy } from '../utils/rangoFechas.js';
 import { crearPanel, htmlCabecera, htmlError } from '../utils/panel.js';
 import { crearXlsx, descargar } from '../utils/xlsx.js';
+import { fechaDMY } from '../utils/hojas.js';
 import { listarBitacora, obtenerRegistro, todoElRango, TAMANO_PAGINA } from '../services/bitacoraService.js';
 
 const sesion = montarLayout();
@@ -254,7 +255,8 @@ async function exportar(boton) {
     const nombre = variosDias() ? `${desde}_${hasta}` : desde;
     const filas = [['Fecha y hora', 'Quién', 'Módulo', 'Acción', 'Registro', 'Qué pasó'],
       ...registros.map((r) => [`${fechaIso(new Date(r.fechaHora))} ${horaDe(r.fechaHora)}`, r.nombreUsuario ?? 'Sistema', nombreModulo(r.modulo), r.accion, r.entidadId, r.descripcion])];
-    const archivo = crearXlsx(filas, { hoja: `Bitácora ${nombre}`, anchos: [20, 18, 14, 24, 34, 90] });
+    const archivo = crearXlsx(filas, { hoja: `Bitácora ${nombre}`, anchos: [23, 20, 16, 24, 34, 90], titulo: 'Bitácora',
+      subtitulo: [...lineasNegocio(), variosDias() ? `Del ${fechaDMY(desde)} al ${fechaDMY(hasta)}` : `Día ${fechaDMY(desde)}`] });
     descargar(`bitacora-${nombre}${estado.modulo ? `-${estado.modulo.toLowerCase()}` : ''}.xlsx`, archivo);
   } catch (error) {
     alert(error.message);

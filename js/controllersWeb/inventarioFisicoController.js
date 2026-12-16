@@ -9,7 +9,7 @@
  */
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, numero, plural, fechaIso, fechaHora } from '../utils/formato.js';
+import { escapar, dinero, numero, plural, fechaIso, fechaHora, lineasNegocio } from '../utils/formato.js';
 import { fechaDMY } from '../utils/hojas.js';
 import { centavos } from '../utils/calculos.js';
 import { crearXlsx, descargar } from '../utils/xlsx.js';
@@ -305,11 +305,14 @@ function descargarExcel(c, { grupos, total }) {
   });
   const sumaDif = centavos(c.ajustes.reduce((s, a) => s + a.valor, 0));
   const archivo = crearXlsx([
-    ['Categoría', 'Código', 'Producto', 'Marca', 'Unidad', 'Cantidad', 'Precio unitario', 'Valor total', 'Referencia del costo'],
-    ...acta, ['Total general', '', '', '', '', '', '', total, ''], [],
-    ['Comparativo', 'Código', 'Producto', 'Marca', 'Unidad', 'En sistema', 'Contado', 'Diferencia', 'Valor de la diferencia'],
-    ...comparativo, ['Total de las diferencias', '', '', '', '', '', '', '', sumaDif],
-  ], { hoja: `Inventario físico ${c.fechaCorte}`.slice(0, 31), anchos: [24, 16, 34, 16, 10, 11, 14, 12, 40] });
+    { tipo: 'seccion', v: ['Acta'] },
+    { tipo: 'cabecera', v: ['Categoría', 'Código', 'Producto', 'Marca', 'Unidad', 'Cantidad', 'Precio unitario', 'Valor total', 'Referencia del costo'] },
+    ...acta, { tipo: 'total', v: ['Total general', '', '', '', '', '', '', total, ''] }, [],
+    { tipo: 'seccion', v: ['Comparativo'] },
+    { tipo: 'cabecera', v: ['Categoría', 'Código', 'Producto', 'Marca', 'Unidad', 'En sistema', 'Contado', 'Diferencia', 'Valor de la diferencia'] },
+    ...comparativo, { tipo: 'total', v: ['Total de las diferencias', '', '', '', '', '', '', '', sumaDif] },
+  ], { hoja: `Inventario físico ${c.fechaCorte}`.slice(0, 31), anchos: [24, 16, 34, 16, 10, 11, 14, 12, 40],
+    titulo: `Inventario físico al ${fechaDMY(c.fechaCorte)}`, subtitulo: [...lineasNegocio(c.emisor), 'Montos en dólares (US$)'], enteros: ['Cantidad', 'En sistema', 'Contado', 'Diferencia'] });
   descargar(`inventario-fisico-${c.fechaCorte}.xlsx`, archivo);
 }
 

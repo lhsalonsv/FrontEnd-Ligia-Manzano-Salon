@@ -100,6 +100,9 @@ export function nitConGuiones(nit) {
 /** NRC → 245871-3 (el guion va antes del último dígito). */
 export const nrcConGuion = (nrc) => (nrc && nrc.length > 1 ? `${nrc.slice(0, -1)}-${nrc.slice(-1)}` : nrc ?? '');
 
+/** Líneas del negocio para el encabezado de un Excel: nombre, NIT y NRC; sin emisor, el nombre del salón. */
+export const lineasNegocio = (emisor) => (emisor ? [emisor.nombre, `NIT ${nitConGuiones(emisor.nit)} · NRC ${nrcConGuion(emisor.nrc)}`] : ['Ligia Manzano Salón']);
+
 /** 'marzo de 2025' */
 export const mesAnio = (valor) => {
   const f = aFecha(valor);

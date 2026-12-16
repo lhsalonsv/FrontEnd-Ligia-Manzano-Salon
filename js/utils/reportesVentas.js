@@ -41,21 +41,20 @@ export function rangoMes(anioMes, hoy = new Date()) {
   return { desde: `${anioMes}-01`, hasta: hoyIso.startsWith(anioMes) ? hoyIso : `${anioMes}-${String(diasDelMes(a, m)).padStart(2, '0')}` };
 }
 
-/** Filas de la hoja de Excel (para crearXlsx), bloques separados por una fila vacía. */
+/** Filas de la hoja de Excel (para crearXlsx): bloques con su título y su cabecera, separados por una fila vacía. */
 export function filasExcel(r) {
+  const bloque = (titulo, cabecera, filas) => [{ tipo: 'seccion', v: [titulo] }, { tipo: 'cabecera', v: cabecera }, ...filas];
   return [
-    ['Reporte de ventas'], [`Del ${fechaDMY(r.desde)} al ${fechaDMY(r.hasta)}`], [],
-    ['Ventas', r.ventas], ['Servicios', r.servicios], ['Productos', r.productos], ['Reembolsos', r.reembolsos],
-    ['Ganancia en productos', r.gananciaProductos], ['Número de ventas', r.numeroVentas], ['Ticket promedio', r.ticketPromedio],
-    [`Mes anterior (${r.comparacion.desde} al ${r.comparacion.hasta})`, r.comparacion.ventas],
-    ['Variación %', variacion(r.ventas, r.comparacion.ventas) ?? ''], [],
-    ['Ventas por día'], ['Fecha', 'Total'], ...r.porDia.map((d) => [fechaDMY(d.fecha), d.total]), [],
-    ['Formas de pago'], ['Forma', 'Monto', '%'], ...porcentajes(r.formasPago).map((f) => [f.nombre, f.monto, f.pct]), [],
-    ['Por persona'], ['Persona', 'Servicios', 'Monto servicios', 'Productos', 'Monto productos'],
-    ...r.porPersona.map((p) => [p.nombre, p.servicios, p.montoServicios, p.productos, p.montoProductos]), [],
-    ['Servicios más vendidos'], ['#', 'Servicio', 'Veces', 'Monto'],
-    ...r.masVendidos.servicios.map((s, i) => [i + 1, s.nombre, s.veces, s.monto]), [],
-    ['Productos más vendidos'], ['#', 'Producto', 'Unidades', 'Monto'],
-    ...r.masVendidos.productos.map((p, i) => [i + 1, p.nombre, p.veces, p.monto]),
+    ...bloque('Resumen', ['Concepto', 'Valor'], [
+      ['Ventas', r.ventas], ['Servicios', r.servicios], ['Productos', r.productos], ['Reembolsos', r.reembolsos],
+      ['Ganancia en productos', r.gananciaProductos], ['Número de ventas', r.numeroVentas], ['Ticket promedio', r.ticketPromedio],
+      [`Mes anterior (${fechaDMY(r.comparacion.desde)} al ${fechaDMY(r.comparacion.hasta)})`, r.comparacion.ventas],
+      ['Variación %', variacion(r.ventas, r.comparacion.ventas) ?? '']]), [],
+    ...bloque('Ventas por día', ['Fecha', 'Total'], r.porDia.map((d) => [fechaDMY(d.fecha), d.total])), [],
+    ...bloque('Formas de pago', ['Forma', 'Monto', '%'], porcentajes(r.formasPago).map((f) => [f.nombre, f.monto, f.pct])), [],
+    ...bloque('Por persona', ['Persona', 'N.º de servicios', 'Monto servicios', 'N.º de productos', 'Monto productos'],
+      r.porPersona.map((p) => [p.nombre, p.servicios, p.montoServicios, p.productos, p.montoProductos])), [],
+    ...bloque('Servicios más vendidos', ['Servicio', 'Veces', 'Monto'], r.masVendidos.servicios.map((s) => [s.nombre, s.veces, s.monto])), [],
+    ...bloque('Productos más vendidos', ['Producto', 'Unidades', 'Monto'], r.masVendidos.productos.map((p) => [p.nombre, p.veces, p.monto])),
   ];
 }

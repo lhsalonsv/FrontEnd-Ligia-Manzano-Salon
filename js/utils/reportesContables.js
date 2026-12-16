@@ -182,7 +182,7 @@ export function modeloResultados(filas) {
 
 // --- Excel ------------------------------------------------------------------------------------
 
-/** Filas de Excel de un modelo: cabecera, filas (los encabezados de sección también) y totales al final; los números quedan como número. */
+/** Filas de Excel (para crearXlsx) de un modelo: cabecera, filas con su tipo y totales al final; los números quedan como número. */
 export function filasExcel(m) {
   if (m.excel) return m.excel;
   const celda = (v, f, i) => {
@@ -190,5 +190,5 @@ export function filasExcel(m) {
     const t = typeof v === 'object' ? v.t : v;
     return m.columnas[i].sangria && typeof t === 'string' ? '  '.repeat(f.nivel ?? 0) + t : t;
   };
-  return [m.columnas.map((c) => c.h), ...m.filas.map((f) => f.v.map((v, i) => celda(v, f, i))), ...(m.totales ? [m.totales.map((v) => v ?? '')] : [])];
+  return [m.columnas.map((c) => c.h), ...m.filas.map((f) => ({ tipo: f.tipo, v: f.v.map((v, i) => celda(v, f, i)) })), ...(m.totales ? [m.totales.map((v) => v ?? '')] : [])];
 }

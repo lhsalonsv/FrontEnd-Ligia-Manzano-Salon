@@ -8,9 +8,10 @@
 import '../utils/estilos.js'; // alto de las barras (la CSP bloquea style="…")
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, numero, MESES, fechaCorta, fechaIso, iniciales } from '../utils/formato.js';
+import { escapar, dinero, numero, MESES, fechaCorta, fechaIso, iniciales, lineasNegocio } from '../utils/formato.js';
 import { aviso } from '../utils/formulario.js';
 import { crearXlsx, descargar } from '../utils/xlsx.js';
+import { fechaDMY } from '../utils/hojas.js';
 import { obtenerReporteVentas } from '../services/reportesService.js';
 import { alturas, porcentajes, variacion, rangoMes, filasExcel } from '../utils/reportesVentas.js';
 
@@ -207,7 +208,9 @@ async function cargar() {
 
 function exportar() {
   const r = estado.datos;
-  descargar(`reporte-ventas-${r.desde}_${r.hasta}.xlsx`, crearXlsx(filasExcel(r), { hoja: 'Ventas' }));
+  descargar(`reporte-ventas-${r.desde}_${r.hasta}.xlsx`, crearXlsx(filasExcel(r), { hoja: 'Ventas', anchos: [40, 18, 18, 18, 18],
+    titulo: 'Reporte de ventas', subtitulo: [...lineasNegocio(), `Del ${fechaDMY(r.desde)} al ${fechaDMY(r.hasta)} · montos en dólares (US$)`],
+    enteros: ['Número de ventas', 'N.º de servicios', 'N.º de productos', 'Veces', 'Unidades'] }));
 }
 
 if (sesion && !ROLES.includes(sesion.usuario.rol)) {

@@ -41,14 +41,13 @@ test('rangoMes: mes pasado completo, mes en curso hasta hoy', () => {
   assert.deepEqual(rangoMes('2026-02', hoy), { desde: '2026-02-01', hasta: '2026-02-28' });
 });
 
-test('filasExcel: bloques separados por fila vacía', () => {
+test('filasExcel: bloques con su título y su cabecera', () => {
   const r = reporteVentasPrueba(fechaIso(undefined, -10), fechaIso(undefined, -1));
   const filas = filasExcel(r);
-  const titulos = filas.filter((f, i) => f.length === 1 && filas[i - 1]?.length === 0).map((f) => f[0]);
-  assert.deepEqual(titulos, ['Ventas por día', 'Formas de pago', 'Por persona', 'Servicios más vendidos', 'Productos más vendidos']);
-  assert.deepEqual(filas[0], ['Reporte de ventas']);
-  assert.deepEqual(filas[3], ['Ventas', r.ventas]);
-  assert.ok(filas.every((f) => Array.isArray(f)));
+  const titulos = filas.filter((f) => f.tipo === 'seccion').map((f) => f.v[0]);
+  assert.deepEqual(titulos, ['Resumen', 'Ventas por día', 'Formas de pago', 'Por persona', 'Servicios más vendidos', 'Productos más vendidos']);
+  assert.deepEqual(filas[2], ['Ventas', r.ventas]);
+  assert.ok(filas.every((f, i) => f.tipo !== 'seccion' || filas[i + 1].tipo === 'cabecera'));
 });
 
 test('reporte de prueba: las cuentas cuadran', () => {

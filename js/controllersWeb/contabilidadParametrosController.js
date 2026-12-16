@@ -6,7 +6,7 @@
 import '../utils/estilos.js'; // sangrías del árbol (la CSP bloquea style="…")
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, fechaCorta, dinero, MESES } from '../utils/formato.js';
+import { escapar, fechaCorta, dinero, MESES, lineasNegocio } from '../utils/formato.js';
 import { centavos } from '../utils/calculos.js';
 import { resultadoMes } from '../utils/reportesContables.js';
 import { campo, entrada, mostrarErrores, aviso } from '../utils/formulario.js';
@@ -143,8 +143,10 @@ function pintarCuentas() {
 const contraerTodo = () => { estado.contraidas = new Set(estado.cuentas.filter((c) => c.nivel >= 1 && estado.conHijas.has(c.codigo)).map((c) => c.codigo)); };
 
 function descargarCuentas() {
-  const filas = estado.cuentas.map((c) => [c.codigo, c.nombre, TIPOS_CUENTA[c.tipo], c.naturaleza === 'D' ? 'Deudora' : 'Acreedora', c.nivel, c.codigoPadre ?? '', c.aceptaMovimiento ? 'Sí' : 'No', c.activa ? 'Sí' : 'No']);
-  const archivo = crearXlsx([['Código', 'Nombre', 'Tipo', 'Naturaleza', 'Nivel', 'Cuenta padre', 'Acepta movimiento', 'Activa'], ...filas], { hoja: 'Plan de cuentas', anchos: [14, 56, 16, 12, 8, 14, 18, 8] });
+  const filas = estado.cuentas.map((c) => ({ tipo: c.aceptaMovimiento ? 'normal' : 'grupo', // las agrupadoras en negrita, como en la pantalla
+    v: [c.codigo, c.nombre, TIPOS_CUENTA[c.tipo], c.naturaleza === 'D' ? 'Deudora' : 'Acreedora', c.nivel, c.codigoPadre ?? '', c.aceptaMovimiento ? 'Sí' : 'No', c.activa ? 'Sí' : 'No'] }));
+  const archivo = crearXlsx([['Código', 'Nombre', 'Tipo', 'Naturaleza', 'Nivel', 'Cuenta padre', 'Acepta movimiento', 'Activa'], ...filas], { hoja: 'Plan de cuentas', anchos: [14, 56, 16, 12, 9, 14, 20, 10],
+    titulo: 'Plan de cuentas', subtitulo: lineasNegocio(), enteros: ['Nivel'] });
   descargar('plan-de-cuentas.xlsx', archivo);
 }
 

@@ -8,7 +8,7 @@
  */
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, numero, fechaCorta, fechaIso, mesAnio } from '../utils/formato.js';
+import { escapar, dinero, numero, fechaCorta, fechaIso, mesAnio, lineasNegocio } from '../utils/formato.js';
 import { centavos } from '../utils/calculos.js';
 import { crearXlsx, descargar } from '../utils/xlsx.js';
 import { obtenerRegistro, filasDeProducto, totalesProducto } from '../services/registroInventarioService.js';
@@ -134,6 +134,8 @@ function descargarExcel() {
   const totales = columnas.map((_, i) => (i === 0 ? 'Totales' : sumar.includes(i) ? centavos(filas.reduce((s, f) => s + (f[i] || 0), 0)) : ''));
   const archivo = crearXlsx([columnas, ...filas, totales], {
     hoja: `Registro ${estado.periodo}`, anchos: [16, 32, 14, 10, 6, 12, 28, 40, 38, 14, 40, 12, 11, 11, 10, 12, 12, 12], totales: true,
+    titulo: 'Registro de control de inventarios', subtitulo: [...lineasNegocio(estado.datos.emisor), `Mes: ${mesAnio(`${estado.periodo}-01`)} · montos en dólares (US$)`],
+    enteros: ['N.º', 'Entradas u', 'Salidas u', 'Saldo u'],
   });
   descargar(`registro-inventarios-${estado.periodo}${estado.idProducto ? `-producto-${estado.idProducto}` : ''}.xlsx`, archivo);
 }

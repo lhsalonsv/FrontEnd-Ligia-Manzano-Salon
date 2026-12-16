@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crc32 as crcNode } from 'node:zlib';
-import { aWindows1252, crearXlsx, crc32, letraColumna } from '../js/utils/xlsx.js';
+import { aWindows1252, crearXlsx, crc32, letraColumna, serieDeFecha } from '../js/utils/xlsx.js';
 
 /** Lee un .zip "stored" con el directorio central: { ruta: texto }, y revisa el CRC de cada archivo. */
 function leerZip(bytes) {
@@ -44,28 +44,51 @@ test('el .xlsx trae las partes que Excel exige y el texto escapado', () => {
   ], { hoja: 'Bitácora 2026-11-21', anchos: [20, 18, 60] }));
   assert.deepEqual(Object.keys(archivos).sort(), ['[Content_Types].xml', '_rels/.rels', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml', 'xl/workbook.xml', 'xl/worksheets/sheet1.xml']);
   const hoja = archivos['xl/worksheets/sheet1.xml'];
-  assert.match(hoja, /<c r="A1" t="inlineStr" s="1">/); // cabecera en negrita
-  assert.match(hoja, /<c r="C2" t="inlineStr"><is><t xml:space="preserve">Anuló la factura &lt;0406&gt; de &quot;Lucía&quot; &amp; cía\.<\/t>/);
+  assert.match(hoja, /<c r="A1" s="17" t="inlineStr">/); // cabecera
+  assert.match(hoja, /<c r="C2" s="1" t="inlineStr"><is><t xml:space="preserve">Anuló la factura &lt;0406&gt; de &quot;Lucía&quot; &amp; cía\.<\/t>/);
   assert.match(hoja, /<autoFilter ref="A1:C2"\/>/);
   assert.match(hoja, /state="frozen"/);
   assert.match(archivos['xl/workbook.xml'], /<sheet name="Bitácora 2026-11-21"/);
 });
 
-test('los números quedan como número con 2 decimales y la fila de totales en negrita', () => {
+test('números y fechas de verdad, cantidades sin decimales y la fila de totales resaltada', () => {
   const archivos = leerZip(crearXlsx([
-    ['Fecha', 'Gravado', 'IVA'],
+    ['Fecha', 'Gravado', 'Facturas'],
     ['05/11/2026', 200, 26],
-    ['Totales', 1234.5, 160.49],
-  ], { totales: true }));
+    ['Totales', 1234.5, 26],
+  ], { totales: true, enteros: ['Facturas'] }));
   const hoja = archivos['xl/worksheets/sheet1.xml'];
-  assert.match(hoja, /<c r="B2" s="2"><v>200<\/v><\/c>/);           // número con formato #,##0.00
-  assert.match(hoja, /<c r="A3" t="inlineStr" s="1">/);             // "Totales" en negrita
-  assert.match(hoja, /<c r="B3" s="3"><v>1234.5<\/v><\/c>/);        // total en negrita
-  assert.match(archivos['xl/styles.xml'], /<cellXfs count="4">.*numFmtId="4"/);
+  assert.match(hoja, /<c r="A2" s="4"><v>46331<\/v><\/c><c r="B2" s="2"><v>200<\/v><\/c><c r="C2" s="3"><v>26<\/v><\/c>/); // fecha, monto y cantidad
+  assert.match(hoja, /<c r="A3" s="13" t="inlineStr">.*<c r="B3" s="14"><v>1234.5<\/v><\/c><c r="C3" s="15">/);             // fila de totales
+  assert.match(hoja, /<autoFilter ref="A1:C3"\/>/);
+  assert.match(archivos['xl/styles.xml'], /<cellXfs count="22">/);
+  assert.equal(archivos['xl/styles.xml'].match(/<xf /g).length, 23); // los 22 y el de cellStyleXfs
 });
 
 test('el CSV de Hacienda va en Windows-1252: la ñ y las tildes son un byte', () => {
   assert.deepEqual([...aWindows1252('MUÑOZ;é\r\n')], [77, 85, 209, 79, 90, 59, 233, 13, 10]);
   assert.deepEqual([...aWindows1252('n\u0303')], [241]); // ñ escrita como n + tilde
   assert.deepEqual([...aWindows1252('漢')], [63]);
+});
+
+test('con título: la cabecera baja, queda fija y con filtro; con varios bloques no hay filtro', () => {
+  const hoja = (filas, o) => leerZip(crearXlsx(filas, o))['xl/worksheets/sheet1.xml'];
+  const una = hoja([['Fecha', 'Monto'], ['2026-11-05', -3]], { titulo: 'Compras', subtitulo: ['Salón', undefined, 'Mes'] });
+  assert.match(una, /<pane ySplit="5" topLeftCell="A6"/); // título, 2 líneas, una en blanco y la cabecera
+  assert.match(una, /<autoFilter ref="A5:B6"\/>/);
+  const bloque = [{ tipo: 'seccion', v: ['A'] }, { tipo: 'cabecera', v: ['X'] }, [1]];
+  const dos = hoja([...bloque, [], ...bloque]);
+  assert.doesNotMatch(dos, /autoFilter|<pane/);
+});
+
+test('un código largo ensancha su columna: partido en dos renglones no se ve completo', () => {
+  const hoja = leerZip(crearXlsx([['Sello', 'Nota'], ['2026'.padEnd(40, 'A'), 'dos palabras']], { anchos: [10, 20] }))['xl/worksheets/sheet1.xml'];
+  assert.match(hoja, /min="1" max="1" width="52"/);
+  assert.match(hoja, /min="2" max="2" width="22"/);
+});
+
+test('serieDeFecha: el día de Excel; lo que no es una fecha queda como texto', () => {
+  assert.equal(serieDeFecha('1900-03-01'), 61);
+  assert.equal(serieDeFecha('2026-11-05'), serieDeFecha('05/11/2026'));
+  assert.deepEqual(['2026-02-30', '2026-11', '05/11/2026 1:15 p. m.', 'DTE 09'].map(serieDeFecha), [null, null, null, null]);
 });

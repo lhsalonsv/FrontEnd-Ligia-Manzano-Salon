@@ -1,10 +1,11 @@
 /**
  * xlsx.js — Ligia Manzano Salón
- * Arma un archivo de Excel (.xlsx) con una hoja de texto, sin librerías: un .xlsx es un ZIP con unos XML.
+ * Arma un archivo de Excel (.xlsx) con una hoja, sin librerías: un .xlsx es un ZIP con unos XML.
  * Se usa en vez de CSV porque Excel separa un CSV según la configuración regional de Windows
  * (coma o punto y coma) y, si no coincide, pone todo en una columna. Prueba: npm test
  *
- * Alcance a propósito: una hoja de texto y números, cabecera en negrita, fija y con filtro. El ZIP va sin comprimir
+ * El diseño de todos los Excel del sistema sale de aquí: título y negocio arriba, cabecera oscura fija y con filtro, totales
+ * resaltados, negativos en rojo, fechas de verdad y la hoja lista para imprimir a lo ancho. El ZIP va sin comprimir
  * ("stored"); para unos cientos de filas pesa poco.
  */
 
@@ -22,29 +23,114 @@ export function letraColumna(i) {
   return letras;
 }
 
-/**
- * Una celda. Los números van como número (Excel los suma y filtra) con formato 1,234.56;
- * lo demás como texto. Estilos de styles.xml: 1 texto en negrita, 2 número, 3 número en negrita.
- */
-function celda(valor, ref, negrita) {
-  if (typeof valor === 'number' && Number.isFinite(valor)) return `<c r="${ref}" s="${negrita ? 3 : 2}"><v>${valor}</v></c>`;
-  return `<c r="${ref}" t="inlineStr"${negrita ? ' s="1"' : ''}><is><t xml:space="preserve">${xml(valor)}</t></is></c>`;
+// --- Estilos (colores de css/input.css) ---------------------------------------
+
+const TIPOS = ['normal', 'enc', 'grupo', 'total'];
+const FORMATOS = ['texto', 'monto', 'entero', 'fecha'];
+/** Posición de cada estilo en cellXfs: 0 es el de Excel, después cada tipo de fila con cada formato y al final los sueltos. */
+const estiloDe = (tipo, formato) => 1 + TIPOS.indexOf(tipo) * FORMATOS.length + FORMATOS.indexOf(formato);
+const [CABECERA, CABECERA_NUM, TITULO, SUBTITULO, SECCION] = [17, 18, 19, 20, 21];
+
+function estilosXml() {
+  const fuente = (tam, color, negrita) => `<font>${negrita ? '<b/>' : ''}<sz val="${tam}"/><color rgb="FF${color}"/><name val="Calibri"/><family val="2"/></font>`;
+  const relleno = (color) => `<fill><patternFill patternType="solid"><fgColor rgb="FF${color}"/><bgColor indexed="64"/></patternFill></fill>`;
+  const lado = (nombre, estilo, color) => (estilo ? `<${nombre} style="${estilo}"><color rgb="FF${color}"/></${nombre}>` : `<${nombre}/>`);
+  const borde = (arriba = [], abajo = []) => `<border><left/><right/>${lado('top', ...arriba)}${lado('bottom', ...abajo)}<diagonal/></border>`;
+  const xf = (num, fuenteId, rellenoId, bordeId, horizontal, ajustar = true, sangria = 1) => `<xf numFmtId="${num}" fontId="${fuenteId}" fillId="${rellenoId}" borderId="${bordeId}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">`
+    + `<alignment${horizontal ? ` horizontal="${horizontal}" indent="${sangria}"` : ''} vertical="center"${ajustar ? ' wrapText="1"' : ''}/></xf>`;
+  const [NORMAL, NEGRITA, BLANCA, GRANDE, GRIS, MEDIANA] = [0, 1, 2, 3, 4, 5];
+  const aspecto = { normal: [NORMAL, 0, 1], enc: [NEGRITA, 3, 1], grupo: [NEGRITA, 0, 1], total: [NEGRITA, 4, 2] };
+  const numero = { texto: [0, 'left'], monto: [164, 'right'], entero: [165, 'right'], fecha: [166, 'left'] };
+  const celdas = TIPOS.flatMap((tipo) => FORMATOS.map((f) => xf(numero[f][0], ...aspecto[tipo], numero[f][1], f === 'texto' && tipo !== 'total'))); // el rótulo de un total sigue en la celda de al lado
+  const xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>', ...celdas,
+    xf(0, BLANCA, 2, 3, 'left'), xf(0, BLANCA, 2, 3, 'right'), xf(0, GRANDE, 0, 0, 'left', false, 0), xf(0, GRIS, 0, 0, 'left', false, 0), xf(0, MEDIANA, 0, 0, 'left', false, 0)];
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + '<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00;[Red]\\-#,##0.00"/><numFmt numFmtId="165" formatCode="#,##0;[Red]\\-#,##0"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy"/></numFmts>'
+    + `<fonts count="6">${fuente(11, '211D1E')}${fuente(11, '211D1E', true)}${fuente(11, 'FFFFFF', true)}${fuente(16, '211D1E', true)}${fuente(10, '5E595A')}${fuente(12, '211D1E', true)}</fonts>`
+    + `<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${relleno('2A2E2E')}${relleno('F7F2F3')}${relleno('E8E3E4')}</fills>`
+    + `<borders count="4">${borde()}${borde([], ['thin', 'E8E3E4'])}${borde(['thin', '211D1E'])}${borde([], ['medium', 'C72026'])}</borders>`
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + `<cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs></styleSheet>`;
 }
 
-function hojaXml(filas, anchos, totales) {
-  const ultima = `${letraColumna(Math.max(0, filas[0].length - 1))}${filas.length}`;
-  const celdas = filas.map((fila, f) => `<row r="${f + 1}">${fila.map((valor, c) =>
-    celda(valor, `${letraColumna(c)}${f + 1}`, f === 0 || (totales && f === filas.length - 1))).join('')}</row>`).join('');
-  const columnas = anchos.length ? `<cols>${anchos.map((a, i) => `<col min="${i + 1}" max="${i + 1}" width="${a}" customWidth="1"/>`).join('')}</cols>` : '';
+// --- Hoja ---------------------------------------------------------------------
+
+/** '2026-11-05' o '05/11/2026' → el número de día de Excel; cualquier otro texto → null. */
+export function serieDeFecha(texto) {
+  const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto)?.slice(1) ?? /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto)?.slice(1).reverse();
+  if (!partes) return null;
+  const [a, m, d] = partes.map(Number);
+  const f = new Date(Date.UTC(a, m - 1, d));
+  return f.getUTCMonth() === m - 1 && f.getUTCDate() === d ? f / 864e5 + 25569 : null; // 25569: días de 1899-12-30 a 1970-01-01
+}
+
+/** Una celda. Los números van como número y las fechas como fecha (Excel los suma, ordena y filtra); lo demás como texto. */
+function celda(valor, ref, estilo) {
+  if (typeof valor === 'number' && Number.isFinite(valor)) return `<c r="${ref}" s="${estilo(null)}"><v>${valor}</v></c>`;
+  if (valor == null || valor === '') return `<c r="${ref}" s="${estilo('texto')}"/>`;
+  const serie = serieDeFecha(valor);
+  if (serie) return `<c r="${ref}" s="${estilo('fecha')}"><v>${serie}</v></c>`;
+  return `<c r="${ref}" s="${estilo('texto')}" t="inlineStr"><is><t xml:space="preserve">${xml(valor)}</t></is></c>`;
+}
+
+/** Pone arriba el título y el subtítulo, y le da su tipo a cada fila. */
+function armarFilas(filas, { titulo, subtitulo, totales }) {
+  const tipadas = filas.map((f) => (Array.isArray(f) ? { tipo: f.length ? 'normal' : 'vacia', v: f } : f));
+  if (!tipadas.some((f) => f.tipo === 'cabecera')) tipadas[0] = { ...tipadas[0], tipo: 'cabecera' };
+  if (totales) tipadas[tipadas.length - 1] = { ...tipadas.at(-1), tipo: 'total' };
+  const arriba = titulo ? [{ tipo: 'titulo', v: [titulo] }, ...subtitulo.filter(Boolean).map((s) => ({ tipo: 'subtitulo', v: [s] })), { tipo: 'vacia', v: [] }] : [];
+  return [...arriba, ...tipadas];
+}
+
+function hojaXml(filas, { anchos, enteros }, { ancho, cabecera, varias }) {
+  let encabezados = [];
+  const celdas = filas.map(({ tipo, v }, f) => {
+    const abrir = `<row r="${f + 1}"${tipo === 'titulo' ? ' ht="24" customHeight="1"' : ''}>`;
+    const una = (valor, c, estilo) => celda(valor, `${letraColumna(c)}${f + 1}`, estilo);
+    if (tipo === 'vacia') return `${abrir}</row>`;
+    if (tipo === 'titulo' || tipo === 'subtitulo' || tipo === 'seccion') return `${abrir}${una(v[0], 0, () => ({ titulo: TITULO, subtitulo: SUBTITULO, seccion: SECCION })[tipo])}</row>`;
+    if (tipo === 'cabecera') {
+      encabezados = v;
+      const fin = filas.findIndex((x, i) => i > f && x.tipo === 'cabecera');
+      const suyas = filas.slice(f + 1, fin < 0 ? undefined : fin);
+      const esNumero = (c) => suyas.some((x) => typeof x.v[c] === 'number'); // el encabezado se alinea como su columna
+      return `${abrir}${v.map((h, c) => una(h, c, () => (esNumero(c) ? CABECERA_NUM : CABECERA))).join('')}</row>`;
+    }
+    const numero = (c) => (enteros.includes(encabezados[c]) || enteros.includes(v[0]) ? 'entero' : 'monto');
+    const completa = Array.from({ length: Math.max(v.length, encabezados.length) }, (_, c) => v[c] ?? '');
+    return `${abrir}${completa.map((valor, c) => una(valor, c, (formato) => estiloDe(tipo, formato ?? numero(c)))).join('')}</row>`;
+  }).join('');
+  // Un código sin espacios (sello, código de generación) que no cabe pasa a un segundo renglón que no se ve, y una fecha
+  // sale como ####: la columna crece hasta la palabra más larga. 1.2 por las mayúsculas; +4 por la sangría, que al imprimir reducido pesa más.
+  const palabra = (c) => Math.max(0, ...filas.filter((f) => !['titulo', 'subtitulo', 'seccion', 'cabecera', 'total'].includes(f.tipo))
+    .flatMap((f) => (typeof f.v[c] === 'string' ? f.v[c].split(/\s+/).map((p) => p.length) : [])));
+  const columnas = anchos.length ? `<cols>${anchos.map((a, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.ceil(Math.max(a + 2, palabra(i) * 1.2 + 4))}" customWidth="1"/>`).join('')}</cols>` : '';
+  const fijar = varias ? '' : `<pane ySplit="${cabecera}" topLeftCell="A${cabecera + 1}" activePane="bottomLeft" state="frozen"/>`;
+  const horizontal = anchos.reduce((s, a) => s + a, 0) > 95;
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-    + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-    + `<dimension ref="A1:${ultima}"/>`
-    + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
-    + `${columnas}<sheetData>${celdas}</sheetData><autoFilter ref="A1:${ultima}"/></worksheet>`;
+    + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+    + `<dimension ref="A1:${letraColumna(ancho - 1)}${filas.length}"/>`
+    + `<sheetViews><sheetView showGridLines="0" workbookViewId="0">${fijar}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>`
+    + `${columnas}<sheetData>${celdas}</sheetData>`
+    + (varias ? '' : `<autoFilter ref="A${cabecera}:${letraColumna(ancho - 1)}${filas.length}"/>`)
+    + '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.3" footer="0.3"/>'
+    + `<pageSetup orientation="${horizontal ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>`
+    + '<headerFooter><oddFooter>&amp;L&amp;A&amp;RPágina &amp;P de &amp;N</oddFooter></headerFooter>'
+    // NIT, NRC y códigos son texto a propósito: sin esto Excel les pone un triángulo verde
+    + `<ignoredErrors><ignoredError sqref="A1:${letraColumna(ancho - 1)}${filas.length}" numberStoredAsText="1"/></ignoredErrors></worksheet>`;
 }
 
-function archivos(filas, hoja, anchos, totales) {
+function archivos(datos, opciones) {
   const tipo = 'application/vnd.openxmlformats-';
+  const filas = armarFilas(datos, opciones);
+  const cabecera = filas.findIndex((f) => f.tipo === 'cabecera') + 1;
+  const medidas = {
+    cabecera, varias: filas.filter((f) => f.tipo === 'cabecera').length > 1, ancho: Math.max(...filas.map((f) => f.v.length)),
+  };
+  const hoja = xml(opciones.hoja.slice(0, 31));
+  const enHoja = `'${hoja.replace(/'/g, "''")}'!`;
+  const nombres = medidas.varias ? '' : `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">${enHoja}$A$${cabecera}:$${letraColumna(medidas.ancho - 1)}$${filas.length}</definedName>`
+    + `<definedName name="_xlnm.Print_Titles" localSheetId="0">${enHoja}$${cabecera}:$${cabecera}</definedName></definedNames>`;
   return {
     '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
       + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
@@ -54,21 +140,12 @@ function archivos(filas, hoja, anchos, totales) {
     '_rels/.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
     'xl/workbook.xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-      + `<sheets><sheet name="${xml(hoja.slice(0, 31))}" sheetId="1" r:id="rId1"/></sheets>`
-      + `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${xml(hoja.slice(0, 31)).replace(/'/g, "''")}'!$A$1:$${letraColumna(filas[0].length - 1)}$${filas.length}</definedName></definedNames></workbook>`,
+      + `<sheets><sheet name="${hoja}" sheetId="1" r:id="rId1"/></sheets>${nombres}</workbook>`,
     'xl/_rels/workbook.xml.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
       + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
-    'xl/styles.xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-      + '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
-      + '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'
-      + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
-      + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-      // numFmtId 4 es el formato que Excel ya trae: #,##0.00
-      + '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
-      + '<xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/></cellXfs>'
-      + '</styleSheet>',
-    'xl/worksheets/sheet1.xml': hojaXml(filas, anchos, totales),
+    'xl/styles.xml': estilosXml(),
+    'xl/worksheets/sheet1.xml': hojaXml(filas, opciones, medidas),
   };
 }
 
@@ -125,13 +202,16 @@ export function zip(entradas) {
 }
 
 /**
- * @param {(string|number)[][]} filas  la primera es la cabecera; los números quedan como número
- * @param {{hoja?: string, anchos?: number[], totales?: boolean}} [opciones]  anchos en caracteres, uno por columna;
- *        totales: la última fila es de totales y va en negrita
+ * @param {((string|number)[]|{tipo: string, v: (string|number)[]})[]} filas  la primera es la cabecera, salvo que alguna traiga
+ *        tipo 'cabecera'. Tipos: 'normal', 'enc' (encabezado de grupo), 'grupo' (negrita), 'total', 'seccion' (título de un bloque)
+ *        y 'cabecera'. Con varias cabeceras (varios bloques) no hay filtro ni fila fija. [] es una fila en blanco.
+ * @param {{hoja?: string, anchos?: number[], totales?: boolean, titulo?: string, subtitulo?: string[], enteros?: string[]}} [opciones]
+ *        anchos en caracteres, uno por columna; totales: la última fila es de totales; enteros: encabezados de las columnas (o primer
+ *        texto de la fila) que son cantidades y no dinero
  * @returns {Uint8Array} bytes del .xlsx
  */
-export function crearXlsx(filas, { hoja = 'Hoja1', anchos = [], totales = false } = {}) {
-  return zip(archivos(filas, hoja, anchos, totales));
+export function crearXlsx(filas, { hoja = 'Hoja1', anchos = [], totales = false, titulo = '', subtitulo = [], enteros = [] } = {}) {
+  return zip(archivos(filas, { hoja, anchos, totales, titulo, subtitulo, enteros }));
 }
 
 export const TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

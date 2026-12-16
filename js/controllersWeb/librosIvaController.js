@@ -8,7 +8,7 @@
  */
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, numero, fechaCorta, fechaIso, mesAnio } from '../utils/formato.js';
+import { escapar, dinero, numero, fechaCorta, fechaIso, mesAnio, lineasNegocio } from '../utils/formato.js';
 import { centavos } from '../utils/calculos.js';
 import { aWindows1252, crearXlsx, descargar } from '../utils/xlsx.js';
 import { obtenerLibros, resumenF07 } from '../services/librosIvaService.js';
@@ -45,7 +45,7 @@ const LIBROS = {
     excel: {
       columnas: ['N.º', 'Fecha', 'Tipo', 'N.º de control', 'Código de generación', 'Sello de recepción', 'NIT o NRC', 'NRC', 'DUI', 'Cliente',
         'Exentas', 'No sujetas', 'Gravadas', 'Débito fiscal', 'IVA retenido', 'IVA percibido', 'Total'],
-      anchos: [6, 12, 16, 34, 34, 42, 16, 10, 11, 34, 11, 11, 12, 12, 12, 12, 12],
+      anchos: [6, 12, 16, 34, 34, 46, 16, 10, 11, 34, 11, 11, 12, 12, 12, 12, 12],
       fila: (r) => [r.correlativo, r.fecha, TIPO_LARGO[r.tipoDocumento], r.numeroResolucion, r.numeroDocumento, r.serie, r.nitNrc, r.nrc, r.dui, r.nombre,
         r.signo * r.ventasExentas, r.signo * r.ventasNoSujetas, r.signo * r.ventasGravadas, r.signo * r.debitoFiscal, r.signo * r.ivaRetenido, r.signo * r.ivaPercibido, r.signo * r.totalVentas],
       sumar: [10, 11, 12, 13, 14, 15, 16],
@@ -95,7 +95,7 @@ const LIBROS = {
     totales: null,
     excel: {
       columnas: ['N.º', 'Fecha de invalidación', 'Fecha del documento', 'Tipo', 'N.º de control', 'Código de generación', 'Sello de recepción'],
-      anchos: [6, 20, 19, 16, 34, 38, 42],
+      anchos: [6, 20, 19, 16, 34, 38, 46],
       fila: (r) => [r.correlativo, r.fecha, r.fechaDocumento, TIPO_LARGO[r.tipoDocumento], r.numeroResolucion, r.codigoGeneracion, r.serie],
       sumar: [],
     },
@@ -109,7 +109,7 @@ const LIBROS = {
     totales: (f) => ['', suma(f, 'montoSujeto'), suma(f, 'anticipoIva')],
     excel: {
       columnas: ['N.º', 'Fecha', 'Documento', 'Código de generación', 'Sello de recepción', 'NIT', 'DUI', 'NRC', 'Banco', 'Monto sujeto', 'Anticipo 2 %'],
-      anchos: [6, 12, 34, 34, 42, 16, 11, 10, 34, 14, 13],
+      anchos: [6, 12, 34, 34, 46, 16, 11, 10, 34, 14, 13],
       fila: (r) => [r.correlativo, r.fecha, r.numeroLiquidacion, r.numeroDocumento, r.serie, r.nit, r.dui, r.nrc, r.nombre, r.montoSujeto, r.anticipoIva],
       sumar: [9, 10],
     },
@@ -277,7 +277,8 @@ function descargarExcel() {
   const filas = estado.datos[libro.clave].map(fila);
   const totales = columnas.map((_, i) => (i === 0 ? 'Totales' : sumar.includes(i) ? centavos(filas.reduce((s, f) => s + f[i], 0)) : ''));
   const archivo = crearXlsx([columnas, ...filas, ...(sumar.length ? [totales] : [])], {
-    hoja: `${libro.titulo} ${estado.periodo}`, anchos, totales: sumar.length > 0,
+    hoja: `${libro.pestana.replace(' %', '%')} ${estado.periodo}`, anchos, totales: sumar.length > 0,
+    titulo: libro.titulo, subtitulo: [...lineasNegocio(estado.datos.emisor), `Mes: ${tituloMes(estado.periodo)} · montos en dólares (US$)`], enteros: ['N.º', 'Facturas'],
   });
   descargar(`libro-${libro.archivo}-${estado.periodo}.xlsx`, archivo);
 }

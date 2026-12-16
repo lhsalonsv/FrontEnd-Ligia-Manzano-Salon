@@ -8,10 +8,11 @@
 import '../utils/estilos.js'; // sangrías y barras calculadas (la CSP bloquea style="…")
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, plural, fechaIso, MESES } from '../utils/formato.js';
+import { escapar, dinero, plural, fechaIso, MESES, lineasNegocio } from '../utils/formato.js';
 import { aviso } from '../utils/formulario.js';
 import { centavos } from '../utils/calculos.js';
 import { crearXlsx, descargar } from '../utils/xlsx.js';
+import { fechaDMY } from '../utils/hojas.js';
 import {
   nombreMes, ultimoDia, ultimosMeses, resultadoMes, modeloResumen, modeloDiario, modeloMayor, modeloDiarioMayor, modeloComprobacion, modeloBalanceGeneral, modeloResultados, filasExcel,
 } from '../utils/reportesContables.js';
@@ -134,12 +135,12 @@ const CONTENIDO = {
     const meses = ultimosMeses(f.anio, f.mes);
     const datos = await Promise.all(meses.map((x) => obtenerSaldos({ ...x, nivel: 0 })));
     const filas = meses.map((x, i) => ({ ...x, ...resultadoMes(datos[i].filas) }));
-    return { html: htmlResumen(filas), excel: filasExcel(modeloResumen(filas)), imprimir: false };
+    return { html: htmlResumen(filas), excel: filasExcel(modeloResumen(filas)), emisor: datos[0].emisor, imprimir: false };
   },
   async diario(f) {
     const d = await obtenerDiario(f);
     const m = modeloDiario(d);
-    return { html: htmlDiario(d, m), excel: filasExcel(m), totales: true };
+    return { html: htmlDiario(d, m), excel: filasExcel(m), emisor: d.emisor, totales: true };
   },
   async diarioMayor(f) {
     const desde = `${f.anio}-${String(f.mes).padStart(2, '0')}-01`;
@@ -148,7 +149,7 @@ const CONTENIDO = {
     if (!m.filas.length) return { html: aviso('aviso-info', 'info', 'No hay saldos ni partidas aplicadas en este mes.'), vacio: true };
     return { html: `${htmlTabla(m, undefined, { etiqueta: 'Libro Diario Mayor' })}
       <div class="tarjeta rounded-grande p-4">${verificacion(`<b class="font-semibold">Totales del mes:</b> cargo ${dinero(m.cuadre.debe)} · abono ${dinero(m.cuadre.haber)}`, m.cuadre.diferencia)}</div>`,
-    excel: filasExcel(m), totales: true };
+    excel: filasExcel(m), emisor: d.emisor, totales: true };
   },
   async mayor(f) {
     if (!estado.cuentas.some((c) => c.codigo === f.cuenta)) return { html: aviso('aviso-info', 'info', 'Elija una cuenta del plan: escriba su código o su nombre y escoja de la lista.'), vacio: true };
@@ -156,25 +157,27 @@ const CONTENIDO = {
     const m = modeloMayor(d, f.formato);
     const c = d.cuenta;
     return { html: `<p class="text-15"><b class="font-semibold">${escapar(c.codigo)} — ${escapar(c.nombre)}</b> <span class="text-texto-secundario">· naturaleza ${c.naturaleza === 'D' ? 'deudora' : 'acreedora'}${c.aceptaMovimiento ? '' : ' · incluye sus subcuentas'}</span></p>
-      ${htmlTabla(m, undefined, { etiqueta: 'Libro mayor' })}`, excel: filasExcel(m), totales: true };
+      ${htmlTabla(m, undefined, { etiqueta: 'Libro mayor' })}`, excel: filasExcel(m), emisor: d.emisor, detalle: `Cuenta ${c.codigo} — ${c.nombre}`, totales: true };
   },
   async comprobacion(f) {
-    const { filas } = await obtenerSaldos(f);
+    const { emisor, filas } = await obtenerSaldos(f);
     const desde = `${f.anio}-${String(f.mes).padStart(2, '0')}-01`;
     const m = modeloComprobacion(filas, { ocultar: f.ocultar, enlace: (x) => `reportes-contables.html?${new URLSearchParams({ pestana: 'mayor', cuenta: x.codigo, desde, hasta: ultimoDia(f.anio, f.mes) })}` });
     return { html: `${htmlTabla(m, undefined, { etiqueta: 'Balance de comprobación' })}
       <div class="tarjeta rounded-grande p-4">${verificacion(`<b class="font-semibold">Σ debe</b> ${dinero(m.cuadre.debe)} · <b class="font-semibold">Σ haber</b> ${dinero(m.cuadre.haber)} (cuentas de nivel 0)`, m.cuadre.diferencia)}</div>`,
-    excel: filasExcel(m), totales: true };
+    excel: filasExcel(m), emisor, totales: true };
   },
   async balance(f) {
-    const m = modeloBalanceGeneral((await obtenerSaldos(f)).filas);
+    const { emisor, filas } = await obtenerSaldos(f);
+    const m = modeloBalanceGeneral(filas);
     return { html: `${htmlTabla(m, undefined, { etiqueta: 'Balance General' })}
       <div class="tarjeta rounded-grande p-4">${verificacion(`<b class="font-semibold">Activo</b> ${dinero(m.cuadre.activo)} = <b class="font-semibold">Pasivo + Capital</b> ${dinero(m.cuadre.pasivoCapital)}`, m.cuadre.diferencia)}
-      <p class="mt-1 text-13 text-texto-secundario">El capital incluye la utilidad (pérdida) del ejercicio, de enero al mes elegido.</p></div>`, excel: filasExcel(m) };
+      <p class="mt-1 text-13 text-texto-secundario">El capital incluye la utilidad (pérdida) del ejercicio, de enero al mes elegido.</p></div>`, excel: filasExcel(m), emisor };
   },
   async resultados(f) {
-    const m = modeloResultados((await obtenerSaldos(f)).filas);
-    return { html: htmlTabla(m, undefined, { etiqueta: 'Estado de Resultados' }), excel: filasExcel(m) };
+    const { emisor, filas } = await obtenerSaldos(f);
+    const m = modeloResultados(filas);
+    return { html: htmlTabla(m, undefined, { etiqueta: 'Estado de Resultados' }), excel: filasExcel(m), emisor };
   },
 };
 
@@ -187,11 +190,14 @@ function enlaceImprimir() {
 }
 
 function descargarExcel() {
-  const { excel, totales } = estado.listo;
+  const { excel, totales, emisor, detalle } = estado.listo;
   const nombre = PESTANAS.find(([id]) => id === estado.pestana)[1];
   const f = estado.f;
-  const periodo = ['diario', 'mayor'].includes(estado.pestana) ? `${f.desde}_${f.hasta}` : `${f.anio}-${String(f.mes).padStart(2, '0')}`;
-  descargar(`${estado.pestana}-${periodo}.xlsx`, crearXlsx(excel, { hoja: nombre, anchos: ANCHOS[estado.pestana], totales: Boolean(totales) }));
+  const porFechas = ['diario', 'mayor'].includes(estado.pestana);
+  const periodo = porFechas ? `${f.desde}_${f.hasta}` : `${f.anio}-${String(f.mes).padStart(2, '0')}`;
+  const cuando = porFechas ? `Del ${fechaDMY(f.desde)} al ${fechaDMY(f.hasta)}` : `${estado.pestana === 'resumen' ? 'Últimos 6 meses, hasta' : 'Mes:'} ${nombreMes(f.anio, f.mes)}`;
+  descargar(`${estado.pestana}-${periodo}.xlsx`, crearXlsx(excel, { hoja: nombre, anchos: ANCHOS[estado.pestana], totales: Boolean(totales),
+    titulo: nombre, subtitulo: [...lineasNegocio(emisor), detalle, `${cuando} · montos en dólares (US$)`] }));
 }
 
 async function cargar() {

@@ -8,7 +8,7 @@
  */
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, fechaHora, fechaIso, MESES } from '../utils/formato.js';
+import { escapar, dinero, fechaHora, fechaIso, MESES, lineasNegocio } from '../utils/formato.js';
 import { pintarPaginador, alPaginar } from '../utils/paginador.js';
 import { campo, entrada, mostrarErrores, aviso } from '../utils/formulario.js';
 import { crearXlsx, descargar } from '../utils/xlsx.js';
@@ -165,7 +165,8 @@ const AVISOS = {
 function descargarExcel(p) {
   const filas = p.lineas.map((l) => [p.numero ?? 'Borrador', fechaDMY(p.fecha), p.codigoTipo, l.linea, l.codigoCuenta, l.nombreCuenta, l.concepto ?? p.concepto, l.debe, l.haber]);
   const archivo = crearXlsx([['Partida', 'Fecha', 'Tipo', 'Línea', 'Cuenta', 'Nombre de la cuenta', 'Concepto', 'Debe', 'Haber'], ...filas,
-    ['', '', '', '', '', '', 'Totales', p.totalDebe, p.totalHaber]], { hoja: `Partida ${p.numero ?? 'borrador'}`, anchos: [12, 12, 8, 8, 14, 40, 44, 14, 14], totales: true });
+    ['', '', '', '', '', '', 'Totales', p.totalDebe, p.totalHaber]], { hoja: `Partida ${p.numero ?? 'borrador'}`, anchos: [12, 12, 8, 8, 14, 40, 44, 14, 14], totales: true,
+    titulo: `Partida ${p.codigoTipo} ${p.numero ?? '(borrador)'}`, subtitulo: [...lineasNegocio(p.emisor), p.concepto], enteros: ['Línea'] });
   descargar(`partida-${p.codigoTipo}-${p.numero ?? p.idPartida}.xlsx`, archivo);
 }
 
