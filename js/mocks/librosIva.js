@@ -42,7 +42,7 @@ for (let f = new Date(inicio); fechaIso(f) <= hoy; f.setDate(f.getDate() + 1)) {
   const dia = f.getDate();
   const delDia = 3 + (dia % 3);
   for (let i = 0; i < delDia; i++) dtes.push(factura(fecha, hora(9 * 60 + i * 80), PRECIOS[(dia + i) % PRECIOS.length]));
-  if (dia === 5) dtes.push(dte('03', fecha, '10:15', { totalGravada: 200, totalIva: 26 }, EVENTOS)); // 4 peinados × $50
+  if (dia === 5) dtes.push(dte('03', fecha, '10:15', { totalGravada: 200, totalIva: 26, ivaRetenido: 2 }, EVENTOS)); // 4 peinados × $50; el cliente retuvo el 1 %
   // Nota de crédito de ese CCF: el primer día abierto desde el 8
   const ccf = dtes.findLast((d) => d.tipoDte === '03' && d.receptorNombre === EVENTOS.receptorNombre && d.fecEmi.slice(0, 7) === fecha.slice(0, 7));
   if (dia >= 8 && ccf && !dtes.some((d) => d.idDteRelacionado === ccf.idDte)) {

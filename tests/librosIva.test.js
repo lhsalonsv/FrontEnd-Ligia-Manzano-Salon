@@ -7,7 +7,7 @@ const anulado = (tipoDocumento, fechaDocumento, n) => ({
 });
 const datos = {
   periodo: '2026-11',
-  ventasContribuyentes: [{ correlativo: 1, fecha: '2026-11-05', lineaCsv: 'a' }, { correlativo: 2, fecha: '2026-11-18', lineaCsv: 'b' }],
+  ventasContribuyentes: [{ correlativo: 1, fecha: '2026-11-05', totalVentas: 127.77, ivaRetenido: 1.13, lineaCsv: 'a' }, { correlativo: 2, fecha: '2026-11-18', totalVentas: 25.45, ivaRetenido: 0, lineaCsv: 'b' }],
   compras: [{ correlativo: 1, fecha: '2026-11-10', totalDocumento: 5, lineaCsv: 'c' }],
   anulados: [anulado('03', '2026-11-12', 7), anulado('03', '2026-10-30', 8), anulado('01', '2026-11-12', 9)],
 };
@@ -28,4 +28,9 @@ test('las liquidaciones van en el libro de compras solo con el anticipo', () => 
 
 test('sin la lista de anticipos (API anterior a la 1.14) el libro de compras queda igual', () => {
   assert.equal(conFilasDelLibro(datos).compras, datos.compras);
+});
+
+test('el total del libro de contribuyentes lleva restado el IVA retenido (ejemplo del auditor)', () => {
+  const { ventasContribuyentes: v } = conFilasDelLibro({ ...datos, anulados: [] });
+  assert.deepEqual(v.map((r) => [r.totalVentas, r.lineaCsv]), [[126.64, 'a'], [25.45, 'b']]); // 113.07 + 14.70 − 1.13
 });

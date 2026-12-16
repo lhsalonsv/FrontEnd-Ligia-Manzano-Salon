@@ -4,6 +4,8 @@
  * de GET /api/libros-iva y llevan lineaCsv: null, así el archivo para Hacienda las omite.
  * Prueba: npm test
  */
+import { centavos } from './calculos.js';
+
 const sinGuiones = (t) => String(t ?? '').replace(/-/g, '');
 
 /** Un CCF o una NC invalidada en su mismo mes: el libro la muestra como ANULADO, en 0, para que no falte ese número. */
@@ -22,6 +24,9 @@ const filaAnticipo = (l) => ({
   anticipoIva: l.anticipoIva, signo: 1, lineaCsv: null,
 });
 
+/** El total del libro es lo que pagó el cliente: sin el 1 % que retuvo (Javier, 15 dic). El del anexo, en lineaCsv, no lo resta. */
+const conTotalDelLibro = (r) => ({ ...r, totalVentas: centavos(r.totalVentas - (r.ivaRetenido ?? 0) + (r.ivaPercibido ?? 0)) });
+
 /** Las filas del anexo más las del libro, por fecha (las del mismo día quedan en su orden) y numeradas de nuevo. */
 const juntar = (filas, otras) => (otras.length
   ? [...filas, ...otras].sort((a, b) => a.fecha.localeCompare(b.fecha)).map((r, i) => ({ ...r, correlativo: i + 1 }))
@@ -32,7 +37,7 @@ export function conFilasDelLibro(datos) {
   const anuladas = datos.anulados.filter((a) => a.tipoDocumento !== '01' && a.fechaDocumento.startsWith(datos.periodo));
   return {
     ...datos,
-    ventasContribuyentes: juntar(datos.ventasContribuyentes, anuladas.map(filaAnulada)),
+    ventasContribuyentes: juntar(datos.ventasContribuyentes.map(conTotalDelLibro), anuladas.map(filaAnulada)),
     compras: juntar(datos.compras, (datos.anticipos ?? []).map(filaAnticipo)),
   };
 }

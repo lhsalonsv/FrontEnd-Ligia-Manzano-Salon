@@ -39,7 +39,7 @@ const LIBROS = {
     pestana: 'Contribuyentes', titulo: 'Ventas a contribuyentes', clave: 'ventasContribuyentes', archivo: 'ventas-ccf',
     cabecera: ['Fecha', 'Documento', 'Gravado', 'IVA', 'Total'],
     fila: (r) => [fechaCorta(r.fecha),
-      `<b class="block truncate font-semibold">${escapar(r.nombre)}</b><small class="text-13 text-texto-secundario">${TIPO[r.tipoDocumento]} · ${corto(r.numeroResolucion)}</small>`,
+      `<b class="block truncate font-semibold">${escapar(r.nombre)}</b><small class="text-13 text-texto-secundario">${TIPO[r.tipoDocumento]} · ${corto(r.numeroResolucion)}${r.ivaRetenido ? ` · retenido ${dinero(r.ivaRetenido)}` : ''}</small>`,
       conSigno(r, r.ventasGravadas), conSigno(r, r.debitoFiscal), conSigno(r, r.totalVentas)],
     totales: (f) => [suma(f, 'ventasGravadas'), suma(f, 'debitoFiscal'), suma(f, 'totalVentas')],
     excel: {
