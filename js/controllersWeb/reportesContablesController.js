@@ -28,7 +28,7 @@ const PESTANAS = [['resumen', 'Resumen'], ['diarioMayor', 'Libro Diario Mayor'],
 /** Qué filtros lleva cada pestaña; son también los parámetros de la hoja para imprimir. */
 const CLAVES = { diarioMayor: ['anio', 'mes'], diario: ['desde', 'hasta', 'tipo'], mayor: ['cuenta', 'desde', 'hasta', 'formato'], comprobacion: ['anio', 'mes', 'nivel', 'ocultar'], balance: ['anio', 'mes', 'nivel'], resultados: ['anio', 'mes', 'nivel'] };
 const niveles = { comprobacion: 6, balance: 3, resultados: 3 }; // nivel de cada pestaña
-const ANCHOS = { resumen: [22, 16, 18, 18], diarioMayor: [12, 14, 14, 50, 14, 14, 14], diario: [12, 10, 8, 14, 40, 44, 14, 14], mayor: [12, 14, 14, 50, 14, 14, 14], comprobacion: [14, 50, 16, 16, 16, 16], balance: [14, 56, 16], resultados: [14, 56, 16] };
+const ANCHOS = { resumen: [22, 16, 18, 18], diarioMayor: [12, 14, 14, 50, 14, 14, 14], diario: [12, 12, 8, 14, 40, 52, 14, 14], mayor: [12, 14, 14, 50, 14, 14, 14], comprobacion: [14, 50, 16, 16, 16, 16], balance: [14, 56, 16], resultados: [14, 56, 16] };
 /** Anchos de columna del Libro diario: todos los bloques quedan alineados. */
 const COLUMNAS_DIARIO = ['w-32', 'w-[28%]', '', 'w-28', 'w-28'];
 

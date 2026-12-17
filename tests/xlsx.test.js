@@ -42,12 +42,12 @@ test('el .xlsx trae las partes que Excel exige y el texto escapado', () => {
     ['Fecha y hora', 'Quién', 'Qué pasó'],
     ['2026-11-21 1:15 p. m.', 'Ligia Manzano', 'Anuló la factura <0406> de "Lucía" & cía.'],
   ], { hoja: 'Bitácora 2026-11-21', anchos: [20, 18, 60] }));
-  assert.deepEqual(Object.keys(archivos).sort(), ['[Content_Types].xml', '_rels/.rels', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml', 'xl/workbook.xml', 'xl/worksheets/sheet1.xml']);
+  assert.deepEqual(Object.keys(archivos).sort(), ['[Content_Types].xml', '_rels/.rels', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml', 'xl/tables/table1.xml', 'xl/workbook.xml',
+    'xl/worksheets/_rels/sheet1.xml.rels', 'xl/worksheets/sheet1.xml']);
   const hoja = archivos['xl/worksheets/sheet1.xml'];
   assert.match(hoja, /<c r="A1" s="17" t="inlineStr">/); // cabecera
   assert.match(hoja, /<c r="C2" s="1" t="inlineStr"><is><t xml:space="preserve">Anuló la factura &lt;0406&gt; de &quot;Lucía&quot; &amp; cía\.<\/t>/);
-  assert.match(hoja, /<autoFilter ref="A1:C2"\/>/);
-  assert.match(hoja, /state="frozen"/);
+  assert.match(archivos['xl/tables/table1.xml'], /ref="A1:C2".*<autoFilter ref="A1:C2"\/><tableColumns count="3"><tableColumn id="1" name="Fecha y hora"\/>/);
   assert.match(archivos['xl/workbook.xml'], /<sheet name="Bitácora 2026-11-21"/);
 });
 
@@ -60,7 +60,7 @@ test('números y fechas de verdad, cantidades sin decimales y la fila de totales
   const hoja = archivos['xl/worksheets/sheet1.xml'];
   assert.match(hoja, /<c r="A2" s="4"><v>46331<\/v><\/c><c r="B2" s="2"><v>200<\/v><\/c><c r="C2" s="3"><v>26<\/v><\/c>/); // fecha, monto y cantidad
   assert.match(hoja, /<c r="A3" s="13" t="inlineStr">.*<c r="B3" s="14"><v>1234.5<\/v><\/c><c r="C3" s="15">/);             // fila de totales
-  assert.match(hoja, /<autoFilter ref="A1:C3"\/>/);
+  assert.match(archivos['xl/tables/table1.xml'], /<autoFilter ref="A1:C2"\/>/); // los totales quedan fuera: ordenar no los mueve
   assert.match(archivos['xl/styles.xml'], /<cellXfs count="22">/);
   assert.equal(archivos['xl/styles.xml'].match(/<xf /g).length, 23); // los 22 y el de cellStyleXfs
 });
@@ -71,14 +71,15 @@ test('el CSV de Hacienda va en Windows-1252: la ñ y las tildes son un byte', ()
   assert.deepEqual([...aWindows1252('漢')], [63]);
 });
 
-test('con título: la cabecera baja, queda fija y con filtro; con varios bloques no hay filtro', () => {
-  const hoja = (filas, o) => leerZip(crearXlsx(filas, o))['xl/worksheets/sheet1.xml'];
+test('con título la tabla empieza más abajo; con varios bloques o sin datos no hay tabla, y nunca hay paneles fijos (dejan una línea)', () => {
+  const hoja = (filas, o) => { const z = leerZip(crearXlsx(filas, o)); return z['xl/worksheets/sheet1.xml'] + (z['xl/tables/table1.xml'] ?? ''); };
   const una = hoja([['Fecha', 'Monto'], ['2026-11-05', -3]], { titulo: 'Compras', subtitulo: ['Salón', undefined, 'Mes'] });
-  assert.match(una, /<pane ySplit="5" topLeftCell="A6"/); // título, 2 líneas, una en blanco y la cabecera
-  assert.match(una, /<autoFilter ref="A5:B6"\/>/);
+  assert.match(una, /<autoFilter ref="A5:B6"\/>/); // título, 2 líneas, una en blanco y la cabecera
+  assert.doesNotMatch(una, /<pane/);
   const bloque = [{ tipo: 'seccion', v: ['A'] }, { tipo: 'cabecera', v: ['X'] }, [1]];
   const dos = hoja([...bloque, [], ...bloque]);
-  assert.doesNotMatch(dos, /autoFilter|<pane/);
+  assert.doesNotMatch(dos, /autoFilter|tablePart|<pane/);
+  assert.doesNotMatch(hoja([['Fecha', 'Monto'], ['Totales', 0]], { totales: true }), /tablePart/);
 });
 
 test('un código largo ensancha su columna: partido en dos renglones no se ve completo', () => {

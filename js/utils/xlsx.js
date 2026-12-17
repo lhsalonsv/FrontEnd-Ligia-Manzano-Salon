@@ -4,9 +4,11 @@
  * Se usa en vez de CSV porque Excel separa un CSV según la configuración regional de Windows
  * (coma o punto y coma) y, si no coincide, pone todo en una columna. Prueba: npm test
  *
- * El diseño de todos los Excel del sistema sale de aquí: título y negocio arriba, cabecera oscura fija y con filtro, totales
+ * El diseño de todos los Excel del sistema sale de aquí: título y negocio arriba, una tabla de Excel con cabecera oscura y filtro, totales
  * resaltados, negativos en rojo, fechas de verdad y la hoja lista para imprimir a lo ancho. El ZIP va sin comprimir
  * ("stored"); para unos cientos de filas pesa poco.
+ * La cabecera no se fija con paneles (Excel les dibuja una línea que cruza toda la ventana): al bajar en una tabla, Excel pone
+ * los encabezados en lugar de las letras de las columnas.
  */
 
 const codificar = (texto) => new TextEncoder().encode(texto);
@@ -35,20 +37,21 @@ function estilosXml() {
   const fuente = (tam, color, negrita) => `<font>${negrita ? '<b/>' : ''}<sz val="${tam}"/><color rgb="FF${color}"/><name val="Calibri"/><family val="2"/></font>`;
   const relleno = (color) => `<fill><patternFill patternType="solid"><fgColor rgb="FF${color}"/><bgColor indexed="64"/></patternFill></fill>`;
   const lado = (nombre, estilo, color) => (estilo ? `<${nombre} style="${estilo}"><color rgb="FF${color}"/></${nombre}>` : `<${nombre}/>`);
-  const borde = (arriba = [], abajo = []) => `<border><left/><right/>${lado('top', ...arriba)}${lado('bottom', ...abajo)}<diagonal/></border>`;
+  const borde = (lados = [], arriba = lados) => `<border>${lado('left', ...lados)}${lado('right', ...lados)}${lado('top', ...arriba)}${lado('bottom', ...lados)}<diagonal/></border>`;
+  const LINEA = ['thin', 'DDD6D8'];
   const xf = (num, fuenteId, rellenoId, bordeId, horizontal, ajustar = true, sangria = 1) => `<xf numFmtId="${num}" fontId="${fuenteId}" fillId="${rellenoId}" borderId="${bordeId}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">`
     + `<alignment${horizontal ? ` horizontal="${horizontal}" indent="${sangria}"` : ''} vertical="center"${ajustar ? ' wrapText="1"' : ''}/></xf>`;
   const [NORMAL, NEGRITA, BLANCA, GRANDE, GRIS, MEDIANA] = [0, 1, 2, 3, 4, 5];
   const aspecto = { normal: [NORMAL, 0, 1], enc: [NEGRITA, 3, 1], grupo: [NEGRITA, 0, 1], total: [NEGRITA, 4, 2] };
-  const numero = { texto: [0, 'left'], monto: [164, 'right'], entero: [165, 'right'], fecha: [166, 'left'] };
-  const celdas = TIPOS.flatMap((tipo) => FORMATOS.map((f) => xf(numero[f][0], ...aspecto[tipo], numero[f][1], f === 'texto' && tipo !== 'total'))); // el rótulo de un total sigue en la celda de al lado
+  const numero = { texto: [0, 'left'], monto: [164, 'right', 2], entero: [165, 'right', 2], fecha: [166, 'left'] }; // sangría 2: deja lugar al botón del filtro en el encabezado
+  const celdas = TIPOS.flatMap((tipo) => FORMATOS.map((f) => xf(numero[f][0], ...aspecto[tipo], numero[f][1], f === 'texto' && tipo !== 'total', numero[f][2]))); // el rótulo de un total sigue en la celda de al lado
   const xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>', ...celdas,
-    xf(0, BLANCA, 2, 3, 'left'), xf(0, BLANCA, 2, 3, 'right'), xf(0, GRANDE, 0, 0, 'left', false, 0), xf(0, GRIS, 0, 0, 'left', false, 0), xf(0, MEDIANA, 0, 0, 'left', false, 0)];
+    xf(0, BLANCA, 2, 3, 'left'), xf(0, BLANCA, 2, 3, 'right', true, 2), xf(0, GRANDE, 0, 0, 'left', false, 0), xf(0, GRIS, 0, 0, 'left', false, 0), xf(0, MEDIANA, 0, 0, 'left', false, 0)];
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
     + '<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00;[Red]\\-#,##0.00"/><numFmt numFmtId="165" formatCode="#,##0;[Red]\\-#,##0"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy"/></numFmts>'
     + `<fonts count="6">${fuente(11, '211D1E')}${fuente(11, '211D1E', true)}${fuente(11, 'FFFFFF', true)}${fuente(16, '211D1E', true)}${fuente(10, '5E595A')}${fuente(12, '211D1E', true)}</fonts>`
     + `<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${relleno('2A2E2E')}${relleno('F7F2F3')}${relleno('E8E3E4')}</fills>`
-    + `<borders count="4">${borde()}${borde([], ['thin', 'E8E3E4'])}${borde(['thin', '211D1E'])}${borde([], ['medium', 'C72026'])}</borders>`
+    + `<borders count="4">${borde()}${borde(LINEA)}${borde(LINEA, ['thin', '211D1E'])}${borde(['thin', '2A2E2E'])}</borders>`
     + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
     + `<cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs></styleSheet>`;
 }
@@ -82,10 +85,25 @@ function armarFilas(filas, { titulo, subtitulo, totales }) {
   return [...arriba, ...tipadas];
 }
 
-function hojaXml(filas, { anchos, enteros }, { ancho, cabecera, varias }) {
+function hojaXml(filas, { anchos, enteros }, { ancho, cabecera, tabla }) {
+  // Un código sin espacios (sello, código de generación) que no cabe pasa a un segundo renglón que no se ve, y una fecha o un
+  // monto salen como ####: la columna crece hasta lo más largo. 1.2 por las mayúsculas; lo que se suma es la sangría, que al
+  // imprimir reducido pesa más, y en la cabecera el botón del filtro.
+  const palabra = (t) => Math.max(...t.split(/\s+/).map((p) => p.length));
+  const pide = ({ tipo, v }, c) => {
+    if (typeof v[c] === 'number') return v[c].toLocaleString('en-US', { minimumFractionDigits: 2 }).length * 1.2 + 9;
+    if (typeof v[c] !== 'string' || ['titulo', 'subtitulo', 'seccion', 'total'].includes(tipo)) return 0;
+    return tipo === 'cabecera' ? palabra(v[c]) * 1.2 + 7 : palabra(v[c]) * 1.2 + 4;
+  };
+  const reales = anchos.map((a, i) => Math.ceil(Math.max(a + 2, ...filas.map((f) => pide(f, i)))));
+  const columnas = reales.length ? `<cols>${reales.map((a, i) => `<col min="${i + 1}" max="${i + 1}" width="${a}" customWidth="1"/>`).join('')}</cols>` : '';
+  // Alto de la cabecera a mano: al imprimir reducido, un encabezado que en pantalla cabe justo pasa a dos renglones y el segundo no se vería
+  const renglones = (v) => Math.max(1, ...v.map((h, c) => (reales[c] ? Math.ceil((h.length * 1.2) / (reales[c] - 6)) : 1)));
+  const alto = ({ tipo, v }) => ({ titulo: 24, cabecera: tipo === 'cabecera' && 15 * renglones(v) + 3 })[tipo];
   let encabezados = [];
   const celdas = filas.map(({ tipo, v }, f) => {
-    const abrir = `<row r="${f + 1}"${tipo === 'titulo' ? ' ht="24" customHeight="1"' : ''}>`;
+    const ht = alto({ tipo, v });
+    const abrir = `<row r="${f + 1}"${ht ? ` ht="${ht}" customHeight="1"` : ''}>`;
     const una = (valor, c, estilo) => celda(valor, `${letraColumna(c)}${f + 1}`, estilo);
     if (tipo === 'vacia') return `${abrir}</row>`;
     if (tipo === 'titulo' || tipo === 'subtitulo' || tipo === 'seccion') return `${abrir}${una(v[0], 0, () => ({ titulo: TITULO, subtitulo: SUBTITULO, seccion: SECCION })[tipo])}</row>`;
@@ -100,43 +118,43 @@ function hojaXml(filas, { anchos, enteros }, { ancho, cabecera, varias }) {
     const completa = Array.from({ length: Math.max(v.length, encabezados.length) }, (_, c) => v[c] ?? '');
     return `${abrir}${completa.map((valor, c) => una(valor, c, (formato) => estiloDe(tipo, formato ?? numero(c)))).join('')}</row>`;
   }).join('');
-  // Un código sin espacios (sello, código de generación) que no cabe pasa a un segundo renglón que no se ve, y una fecha
-  // sale como ####: la columna crece hasta la palabra más larga. 1.2 por las mayúsculas; +4 por la sangría, que al imprimir reducido pesa más.
-  const palabra = (c) => Math.max(0, ...filas.filter((f) => !['titulo', 'subtitulo', 'seccion', 'cabecera', 'total'].includes(f.tipo))
-    .flatMap((f) => (typeof f.v[c] === 'string' ? f.v[c].split(/\s+/).map((p) => p.length) : [])));
-  const columnas = anchos.length ? `<cols>${anchos.map((a, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.ceil(Math.max(a + 2, palabra(i) * 1.2 + 4))}" customWidth="1"/>`).join('')}</cols>` : '';
-  const fijar = varias ? '' : `<pane ySplit="${cabecera}" topLeftCell="A${cabecera + 1}" activePane="bottomLeft" state="frozen"/>`;
   const horizontal = anchos.reduce((s, a) => s + a, 0) > 95;
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-    + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+    + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
     + `<dimension ref="A1:${letraColumna(ancho - 1)}${filas.length}"/>`
-    + `<sheetViews><sheetView showGridLines="0" workbookViewId="0">${fijar}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>`
+    + `<sheetViews><sheetView showGridLines="0" workbookViewId="0"><selection activeCell="A${cabecera + 1}" sqref="A${cabecera + 1}"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>`
     + `${columnas}<sheetData>${celdas}</sheetData>`
-    + (varias ? '' : `<autoFilter ref="A${cabecera}:${letraColumna(ancho - 1)}${filas.length}"/>`)
     + '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.3" footer="0.3"/>'
     + `<pageSetup orientation="${horizontal ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>`
     + '<headerFooter><oddFooter>&amp;L&amp;A&amp;RPágina &amp;P de &amp;N</oddFooter></headerFooter>'
     // NIT, NRC y códigos son texto a propósito: sin esto Excel les pone un triángulo verde
-    + `<ignoredErrors><ignoredError sqref="A1:${letraColumna(ancho - 1)}${filas.length}" numberStoredAsText="1"/></ignoredErrors></worksheet>`;
+    + `<ignoredErrors><ignoredError sqref="A1:${letraColumna(ancho - 1)}${filas.length}" numberStoredAsText="1"/></ignoredErrors>${tabla ? '<tableParts count="1"><tablePart r:id="rId1"/></tableParts>' : ''}</worksheet>`;
+}
+
+/** La tabla de Excel: filtro y encabezados a la vista. Sin diseño propio (manda el de las celdas) y sin la fila de totales, para que ordenar no la mueva. */
+function tablaXml(ref, encabezados) {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="1" name="Tabla1" displayName="Tabla1" ref="${ref}" totalsRowShown="0">`
+    + `<autoFilter ref="${ref}"/><tableColumns count="${encabezados.length}">${encabezados.map((h, i) => `<tableColumn id="${i + 1}" name="${xml(h)}"/>`).join('')}</tableColumns></table>`;
 }
 
 function archivos(datos, opciones) {
   const tipo = 'application/vnd.openxmlformats-';
   const filas = armarFilas(datos, opciones);
   const cabecera = filas.findIndex((f) => f.tipo === 'cabecera') + 1;
-  const medidas = {
-    cabecera, varias: filas.filter((f) => f.tipo === 'cabecera').length > 1, ancho: Math.max(...filas.map((f) => f.v.length)),
-  };
+  const varias = filas.filter((f) => f.tipo === 'cabecera').length > 1;
+  const ancho = Math.max(...filas.map((f) => f.v.length));
+  const ultima = filas.findLastIndex((f) => f.tipo !== 'total') + 1; // la última fila que no es de totales
+  const tabla = !varias && ultima > cabecera ? `A${cabecera}:${letraColumna(ancho - 1)}${ultima}` : '';
   const hoja = xml(opciones.hoja.slice(0, 31));
   const enHoja = `'${hoja.replace(/'/g, "''")}'!`;
-  const nombres = medidas.varias ? '' : `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">${enHoja}$A$${cabecera}:$${letraColumna(medidas.ancho - 1)}$${filas.length}</definedName>`
-    + `<definedName name="_xlnm.Print_Titles" localSheetId="0">${enHoja}$${cabecera}:$${cabecera}</definedName></definedNames>`;
+  const nombres = varias ? '' : `<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">${enHoja}$${cabecera}:$${cabecera}</definedName></definedNames>`;
   return {
     '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
       + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
       + `<Override PartName="/xl/workbook.xml" ContentType="${tipo}officedocument.spreadsheetml.sheet.main+xml"/>`
       + `<Override PartName="/xl/worksheets/sheet1.xml" ContentType="${tipo}officedocument.spreadsheetml.worksheet+xml"/>`
-      + `<Override PartName="/xl/styles.xml" ContentType="${tipo}officedocument.spreadsheetml.styles+xml"/></Types>`,
+      + `<Override PartName="/xl/styles.xml" ContentType="${tipo}officedocument.spreadsheetml.styles+xml"/>`
+      + `${tabla ? `<Override PartName="/xl/tables/table1.xml" ContentType="${tipo}officedocument.spreadsheetml.table+xml"/>` : ''}</Types>`,
     '_rels/.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
     'xl/workbook.xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
@@ -145,7 +163,12 @@ function archivos(datos, opciones) {
       + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
       + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
     'xl/styles.xml': estilosXml(),
-    'xl/worksheets/sheet1.xml': hojaXml(filas, opciones, medidas),
+    'xl/worksheets/sheet1.xml': hojaXml(filas, opciones, { ancho, cabecera, tabla }),
+    ...(tabla && {
+      'xl/worksheets/_rels/sheet1.xml.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table1.xml"/></Relationships>',
+      'xl/tables/table1.xml': tablaXml(tabla, filas[cabecera - 1].v),
+    }),
   };
 }
 
@@ -204,7 +227,7 @@ export function zip(entradas) {
 /**
  * @param {((string|number)[]|{tipo: string, v: (string|number)[]})[]} filas  la primera es la cabecera, salvo que alguna traiga
  *        tipo 'cabecera'. Tipos: 'normal', 'enc' (encabezado de grupo), 'grupo' (negrita), 'total', 'seccion' (título de un bloque)
- *        y 'cabecera'. Con varias cabeceras (varios bloques) no hay filtro ni fila fija. [] es una fila en blanco.
+ *        y 'cabecera'. Con varias cabeceras (varios bloques) no hay tabla ni filtro. En una tabla no se puede repetir un encabezado ni dejarlo vacío. [] es una fila en blanco.
  * @param {{hoja?: string, anchos?: number[], totales?: boolean, titulo?: string, subtitulo?: string[], enteros?: string[]}} [opciones]
  *        anchos en caracteres, uno por columna; totales: la última fila es de totales; enteros: encabezados de las columnas (o primer
  *        texto de la fila) que son cantidades y no dinero
