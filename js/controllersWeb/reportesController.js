@@ -6,6 +6,7 @@
  * URL: reportes.html?vista=resumen|contador&mes=2026-11
  */
 import '../utils/estilos.js'; // alto de las barras (la CSP bloquea style="…")
+import { PLANILLA_LISTA } from '../config.js';
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
 import { escapar, dinero, numero, MESES, fechaCorta, fechaIso, iniciales, lineasNegocio } from '../utils/formato.js';
@@ -149,7 +150,7 @@ function pintarResumen() {
 
 // --- Para el contador --------------------------------------------------------
 
-const SIN_PLANILLA = 'Disponible cuando se programe Comisiones y planilla';
+const SIN_PLANILLA = 'Disponible cuando se publique Comisiones y planilla';
 
 function pintarContador() {
   const grupos = [
@@ -161,8 +162,8 @@ function pintarContador() {
     ]],
     ['Contabilidad', [['Reportes contables', 'Balance, estado de resultados y libros contables', 'reportes-contables.html']]],
     ['Personal', [
-      ['Planilla quincenal', 'Salarios, comisiones, ISSS, AFP y renta', null, SIN_PLANILLA],
-      ['Comisiones por persona', 'Detalle por servicio y producto', null, SIN_PLANILLA],
+      ['Planilla quincenal', 'Salarios, comisiones, ISSS, AFP y renta', ...(PLANILLA_LISTA ? ['comisiones.html?vista=planilla'] : [null, SIN_PLANILLA])],
+      ['Comisiones por persona', 'Detalle por servicio y producto', ...(PLANILLA_LISTA ? ['comisiones.html'] : [null, SIN_PLANILLA])],
     ]],
   ];
   const fila = ([titulo, detalle, href, motivo]) => {

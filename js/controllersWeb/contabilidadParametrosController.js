@@ -403,6 +403,7 @@ const GRUPOS_CONFIG = [
   ['Planilla', [
     ['ctaSueldos', 'cta_sueldos', 'Sueldos'],
     ['ctaComisiones', 'cta_comisiones', 'Comisiones'],
+    ['ctaVacaciones', 'cta_vacaciones', 'Vacaciones', 'Vacía: van a Sueldos.'],
     ['ctaIsssLaboral', 'cta_isss_laboral', 'ISSS laboral'],
     ['ctaAfpLaboral', 'cta_afp_laboral', 'AFP laboral'],
     ['ctaRentaRetenida', 'cta_renta_retenida', 'Renta retenida'],
@@ -440,7 +441,7 @@ function pintarConfig(mensaje) {
     </fieldset>
     ${GRUPOS_CONFIG.map(([titulo, campos]) => `<fieldset class="tarjeta flex flex-col gap-4 rounded-grande p-4 sm:p-5" ${lectura}><legend class="sr-only">${titulo}</legend>
       <h2 class="text-lg">${titulo}</h2>
-      ${campos.map(([n, col, et, ayuda]) => campo({ nombre: n, columna: col, etiqueta: et, ayuda, control: `<select id="f-${n}" name="${n}">${AGRUPADORAS.includes(n) ? conAgrupadoras : cuentas}</select>` })).join('')}
+      ${campos.filter(([n]) => n in c).map(([n, col, et, ayuda]) => campo({ nombre: n, columna: col, etiqueta: et, ayuda, control: `<select id="f-${n}" name="${n}">${AGRUPADORAS.includes(n) ? conAgrupadoras : cuentas}</select>` })).join('')}
     </fieldset>`).join('')}
     <fieldset class="tarjeta flex flex-col gap-4 rounded-grande p-4 sm:p-5" ${lectura}><legend class="sr-only">Partidas automáticas</legend>
       <h2 class="text-lg">Partidas automáticas</h2>
@@ -453,7 +454,7 @@ function pintarConfig(mensaje) {
     </fieldset>
     ${puedeEditar ? '<div><button type="submit" class="btn btn-primario">Guardar</button></div>' : ''}
   </form>`;
-  for (const [n] of [...CUENTAS_CONFIG, ...CUENTAS_FASE3]) $('f-' + n).value = c[n] ?? '';
+  for (const [n] of [...CUENTAS_CONFIG, ...CUENTAS_FASE3]) if ($('f-' + n)) $('f-' + n).value = c[n] ?? ''; // una cuenta que la API todavía no manda (ctaVacaciones, 1.16) no se pinta
 }
 
 async function enviarConfig(form) {
@@ -462,7 +463,7 @@ async function enviarConfig(form) {
   error.classList.add('hidden');
   mostrarErrores(form, {});
   const datos = {};
-  for (const [n] of [...CUENTAS_CONFIG, ...CUENTAS_FASE3]) datos[n] = form.elements[n].value || null;
+  for (const [n] of [...CUENTAS_CONFIG, ...CUENTAS_FASE3]) if (form.elements[n]) datos[n] = form.elements[n].value || null;
   datos.fechaInicio = form.elements.fechaInicio.value || null;
   for (const n of ['tipoPartidaVentas', 'modoVentas', 'tipoPartidaCompras', 'modoCompras']) datos[n] = form.elements[n].value;
   boton.disabled = true;

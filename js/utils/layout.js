@@ -8,6 +8,7 @@
  *     <div id="app" class="...">  <aside id="lateral"></aside>  <div> <header id="barra"></header> <main>…</main> </div> </div>
  * y su controlador llama a montarLayout().
  */
+import { PLANILLA_LISTA } from '../config.js';
 import { icono } from './icons.js';
 import { escapar, iniciales } from './formato.js';
 import { exigirSesion, vigilarInactividad } from './session.js';
@@ -35,7 +36,7 @@ const MENU = [
   [
     // Recepción no: la API le niega la ficha (403) y le manda el sueldo en null (Katherine, 2 dic)
     { id: 'empleados', texto: 'Empleados', href: 'empleados.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
-    { id: 'comisiones', texto: 'Comisiones y planilla', href: 'comisiones.html', listo: false },
+    { id: 'comisiones', texto: 'Comisiones y planilla', href: 'comisiones.html', listo: PLANILLA_LISTA, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
   ],
   [
     { id: 'facturacion', texto: 'Facturación', href: 'facturacion.html', listo: true, roles: ['ADMINISTRADOR', 'RECEPCIONISTA', 'CONTADOR', 'AUDITOR'] },

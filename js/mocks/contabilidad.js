@@ -25,7 +25,7 @@ export const CONFIG_PRUEBA = {
   fechaInicio: '2026-11-01', ctaCaja: '110101', ctaIngresoVentas: '61010107', ctaComprasProductos: '410101',
   ctaIvaDebitoCcf: '210701', ctaIvaDebitoCf: '210702', ctaIvaCredito: '110401', ctaIvaPercibido: '11040801', ctaIvaRetenido: '11040802',
   ctaAnticipoIva: '110409', ctaRemanenteIva: '110407', ctaIvaPorPagar: '211002', ctaPagoCuenta: '11080101', ctaPagoCuentaPorPagar: '211001',
-  ctaSueldos: '51010101', ctaComisiones: '51010102', ctaIsssLaboral: '210601', ctaAfpLaboral: '210602', ctaRentaRetenida: '21060301',
+  ctaSueldos: '51010101', ctaComisiones: '51010102', ctaVacaciones: '51010106', ctaIsssLaboral: '210601', ctaAfpLaboral: '210602', ctaRentaRetenida: '21060301',
   ctaOtrosDescuentos: null, ctaSalariosPorPagar: '210301', ctaCapitalSocial: null, ctaGastoIsr: null,
   tipoPartidaVentas: 'ING', tipoPartidaCompras: 'COM', modoVentas: 'DETALLE', modoCompras: 'DETALLE',
 };
@@ -145,7 +145,7 @@ export function guardarTipoPartida(tipos, datos, nuevo) {
 export const CAMPOS_CUENTA_CONFIG = ['ctaUtilidadEjercicio', 'ctaUtilidadesAnteriores', 'ctaPerdidaEjercicio', 'ctaPerdidasAnteriores',
   'ctaPerdidasGanancias', 'ctaReservaLegal', 'ctaClientes', 'ctaProveedores',
   'ctaCaja', 'ctaIngresoVentas', 'ctaComprasProductos', 'ctaIvaDebitoCcf', 'ctaIvaDebitoCf', 'ctaIvaCredito', 'ctaIvaPercibido', 'ctaIvaRetenido',
-  'ctaAnticipoIva', 'ctaRemanenteIva', 'ctaIvaPorPagar', 'ctaPagoCuenta', 'ctaPagoCuentaPorPagar', 'ctaSueldos', 'ctaComisiones', 'ctaIsssLaboral',
+  'ctaAnticipoIva', 'ctaRemanenteIva', 'ctaIvaPorPagar', 'ctaPagoCuenta', 'ctaPagoCuentaPorPagar', 'ctaSueldos', 'ctaComisiones', 'ctaVacaciones', 'ctaIsssLaboral',
   'ctaAfpLaboral', 'ctaRentaRetenida', 'ctaOtrosDescuentos', 'ctaSalariosPorPagar', 'ctaCapitalSocial', 'ctaGastoIsr'];
 /** Estas dos se buscan por prefijo (capital 3101, ISR 53): aceptan cuentas agrupadoras. */
 export const CUENTAS_AGRUPADORAS = ['ctaCapitalSocial', 'ctaGastoIsr'];

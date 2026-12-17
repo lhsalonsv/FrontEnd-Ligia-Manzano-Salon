@@ -1159,7 +1159,7 @@ Quién la ve: por ahora **Administrador y Auditor** (borrador de la matriz de ro
 | `AGENDA` · `CLIENTES` · `SERVICIOS` · `EMPLEADOS` | `CREAR`, `EDITAR`, `MOVER`, `CANCELAR`, `DAR_DE_BAJA` |
 | `INVENTARIO` · `COMPRAS` | `CREAR`, `EDITAR`, `AJUSTAR`, `REGISTRAR` |
 | `CONTABILIDAD` | `CREAR`, `EDITAR`, `BORRAR`, `APLICAR`, `ANULAR` (partidas) · `CERRAR_MES`, `REABRIR_MES` · `GENERAR_CIERRE`, `CERRAR_EJERCICIO` · `CONTABILIZAR`, `GENERAR_IMPUESTOS` (migración 1.10) |
-| `PLANILLA` · `CONFIGURACION` · `USUARIOS` | `CERRAR_QUINCENA`, `EDITAR`, `CREAR`, `RESTABLECER_CONTRASENA`, `DESACTIVAR` |
+| `PLANILLA` · `CONFIGURACION` · `USUARIOS` | `AJUSTAR`, `CERRAR_QUINCENA`, `REABRIR_QUINCENA`, `PAGAR_PRESTACION` · `EDITAR`, `CREAR`, `RESTABLECER_CONTRASENA`, `DESACTIVAR` |
 
 ### `GET /api/bitacora/{id}`
 
@@ -1503,6 +1503,154 @@ Fuerza el reintento que el backend hace solo. **200:** `{ "hacienda": …, "cont
 **Bitácora:** `ANULACIONES` · `ANULAR` (con tipo, motivo y reemplazo), `NOTA_CREDITO`; `HACIENDA` · `ACEPTADO`, `RECHAZADO`, `CONTINGENCIA`, `REENVIAR`, `EMITIR_NUEVO`.
 
 **Fuera por ahora:** anular una nota de crédito desde la pantalla, la invalidación tipo 3, el evento de retorno (el salón no recibe devoluciones de clientas), la nota de débito, el informe técnico de una contingencia de más de 3 días y exportar la lista.
+
+## Comisiones y planilla (`tb_planillas`, `tb_detalle_planillas`, `tb_planilla_ajustes`, `tb_comisiones`, `tb_prestaciones`, migración 1.16)
+
+Entran **Administrador, Contador y Auditor**; Recepción recibe 403. El cálculo de referencia, con los casos de abajo como pruebas, está en `js/utils/planilla.js` y `tests/planilla.test.js`; las reglas (orden, 409), en `js/mocks/planilla.js`. Todo en `BigDecimal`, `HALF_UP`, y **se redondea a 2 decimales solo al final de cada renglón**.
+
+### Cómo se calcula la quincena
+
+Las quincenas van del **1 al 15** y del **16 al último día del mes** (la base no acepta otras).
+
+| Renglón | Regla |
+|---|---|
+| `diasTrabajados` | 15 en toda quincena completa, también del 16 al 31 y del 16 al 28 de febrero. Si entró a media quincena se restan los días anteriores; si salió, los posteriores. El día 31 no cuenta |
+| `salario` | `sueldo_base_mensual / 30 × días` |
+| `vacacion` | `sueldo_base_mensual / 2 × 0.30`, solo si el ajuste tiene `conVacacion` |
+| `comisiones` | suma de `tb_comisiones.monto` de la quincena (abajo) |
+| `devengado` | `salario + vacacion + comisiones` |
+| `isss` | `ISSS_EMPLEADO_PCT` × min(`devengado`, `ISSS_TOPE_MENSUAL / 2`). 0 si no tiene `numero_isss` |
+| `afp` | `AFP_EMPLEADO_PCT` × `devengado`, sin tope. 0 si no tiene `afp_administradora` |
+| `renta` | tabla quincenal sobre `devengado − isss − afp` |
+| `liquido` | `devengado − isss − afp − renta − otrosDescuentos` |
+
+**Tabla quincenal de renta** (Decreto 10/2025), fija en el código:
+
+| Gravado | Retención |
+|---|---|
+| hasta 275.00 | 0 |
+| 275.01 a 447.62 | 8.83 + 10 % de lo que pasa de 275.00 |
+| 447.63 a 1,019.05 | 30.00 + 20 % de lo que pasa de 447.62 |
+| desde 1,019.06 | 144.28 + 30 % de lo que pasa de 1,019.05 |
+
+**Casos para probar** (montos inventados; las reglas se comprobaron aparte con una planilla real de la contadora):
+
+| Sueldo | Vacación | Comisiones | Otros | Devengado | ISSS | AFP | Renta | Líquido |
+|---|---|---|---|---|---|---|---|---|
+| 408.80 | 0 | 0 | 0 | 204.40 | 6.13 | 14.82 | 0.00 | 183.45 |
+| 600.00 | 0 | 0 | 15.00 | 300.00 | 9.00 | 21.75 | 0.00 | 254.25 |
+| 600.00 | 90.00 | 40.00 | 0 | 430.00 | 12.90 | 31.18 | 19.92 | 366.00 |
+| 600.00 | 0 | 250.00 | 0 | 550.00 | 15.00 (tope) | 39.88 | 39.50 | 455.62 |
+| 500.00 | 0 | 90.00 | 0 | 340.00 | 10.20 | 24.65 | 11.85 | 293.30 |
+
+En la segunda quincena de junio y de diciembre la renta lleva un **recálculo** que todavía no se programa (falta una respuesta del auditor): la pantalla lo avisa y la contadora escribe la renta en el ajuste.
+
+**Qué comisiones entran.** En una quincena cerrada, las que tienen su `id_planilla`. En una abierta, las que tienen `id_planilla` nulo y `fecha` (hora de El Salvador) hasta el último día. Si la quincena es la que toca cerrar entran también las atrasadas (una anulación de algo ya pagado se descuenta ahí); si es una posterior, solo las de sus fechas.
+
+**Quién sale.** Quien tiene `sueldo_base_mensual > 0` y al menos un día en la quincena, más quien ya salió y tiene comisiones pendientes a favor. La dueña (sueldo 0) no. Orden: por nombre.
+
+### `GET /api/planillas/quincena?inicio=2026-12-01`
+
+Sin `inicio`: la que toca cerrar si ya empezó; si nunca se ha cerrado ninguna, la de hoy. 400 con `campos.inicio` si no es 1 o 16, o si todavía no empieza. No guarda nada: mientras está abierta, los montos se calculan cada vez.
+
+```json
+{
+  "idPlanilla": null, "inicio": "2026-12-01", "fin": "2026-12-15", "estado": "ABIERTA",
+  "cerradaPor": null, "cerradaEn": null, "contabilizada": false, "reabrible": false,
+  "porCerrar": "2026-12-01",
+  "revision": { "facturasRechazadas": 1, "cajaAbierta": null },
+  "emisor": { "nombre": "…", "nit": "…", "nrc": "…" },
+  "empleados": [ {
+    "idEmpleado": 1, "nombre": "Karla Méndez", "puesto": "Estilista", "sueldoBaseMensual": 408.80, "cotizaIsss": true,
+    "serviciosSinIva": 747.77, "comisionServicios": 74.78, "productosVendidos": 3, "comisionProductos": 6.00,
+    "diasSistema": 15, "diasTrabajados": 15, "salario": 204.40, "vacacion": 0.00, "comisiones": 80.78, "devengado": 285.18,
+    "isss": 8.56, "afp": 20.68, "afpAdministradora": "CRECER", "renta": 0.00, "rentaSistema": 0.00, "rentaManual": false,
+    "otrosDescuentos": 0.00, "liquido": 255.94, "ajuste": null
+  } ],
+  "totales": { "serviciosSinIva": 747.77, "comisionServicios": 74.78, "productosVendidos": 3, "comisionProductos": 6.00, "salario": 204.40, "vacacion": 0.00,
+    "comisiones": 80.78, "devengado": 285.18, "isss": 8.56, "afp": 20.68, "renta": 0.00, "otrosDescuentos": 0.00, "liquido": 255.94 }
+}
+```
+
+- `porCerrar`: el inicio de la quincena que sigue a la última cerrada, o `null` si no hay ninguna cerrada (entonces se puede empezar por cualquiera).
+- `reabrible`: es la última cerrada y no está contabilizada. `cerradaPor`: nombre completo.
+- `revision`: `facturasRechazadas` = DTE en `RECHAZADO` con `fec_emi` en la quincena; `cajaAbierta` = fecha de una caja abierta de esos días, o `null`. Solo avisan, no impiden cerrar.
+- `diasSistema` y `rentaSistema`: lo que calcula el sistema aunque haya ajuste. `ajuste`: `{ diasTrabajados, conVacacion, otrosDescuentos, renta, motivo }` o `null`.
+- `productosVendidos`: unidades; las de una reversión restan.
+- Cerrada: los montos salen de `tb_detalle_planillas`, no se recalculan (`vacacion`, `renta_manual` y `motivo_ajuste` están ahí). El ajuste sigue en `tb_planilla_ajustes`.
+
+### `GET /api/planillas/quincena/{inicio}/empleados/{idEmpleado}/comisiones`
+
+Sus movimientos, del más nuevo al más viejo:
+
+```json
+[ { "idComision": 81, "fecha": "2026-12-01T11:40:00-06:00", "descripcion": "Tinte completo", "tipo": "SERVICIO", "motivo": "ANULACION",
+    "cantidad": 1, "baseSinIva": -66.37, "porcentaje": 10, "monto": -6.64 } ]
+```
+
+`descripcion` y `cantidad` salen de `tb_detalle_ventas`.
+
+### `PUT /api/planillas/quincena/{inicio}/empleados/{idEmpleado}`
+
+`{ "diasTrabajados": null, "conVacacion": true, "otrosDescuentos": 11.00, "renta": null, "motivo": "Anticipo del 5 de diciembre" }` → 200 con la quincena completa, como el `GET`. Crea la fila `ABIERTA` de `tb_planillas` si no existe y guarda en `tb_planilla_ajustes`. Todo vacío (`null`, `false`, 0) borra el ajuste.
+
+| Campo | Regla |
+|---|---|
+| `diasTrabajados` | entero de 0 a 15, o `null` (los calcula el sistema) |
+| `otrosDescuentos` | ≥ 0, 2 decimales |
+| `renta` | ≥ 0, 2 decimales, o `null` (la calcula el sistema) |
+| `motivo` | hasta 150; obligatorio si cambia los días, los descuentos o la renta (la vacación sola no lo pide) |
+
+409 `PLANILLA_CERRADA` si ya se cerró.
+
+### `POST /api/planillas/quincena/{inicio}/cerrar`
+
+`{ "totalLiquido": 895.09 }` (el que se ve en la pantalla) → 200 con la quincena cerrada. En **una transacción**, con la planilla bloqueada:
+
+1. Calcular de nuevo. Si el total no es `totalLiquido` → 409 `PLANILLA_CAMBIO` y no se guarda nada (entró una venta o una anulación).
+2. Insertar `tb_detalle_planillas` (con `afp_administradora` copiada).
+3. Poner `id_planilla` a las comisiones que entraron.
+4. Pasar `tb_planillas` a `CERRADA` con los totales, `cerrada_por` y `cerrada_en`.
+
+**En ese orden**: la base rechaza cerrar si los totales o las comisiones no coinciden, y después ya no deja tocar nada de esa planilla. Otros 409: `PLANILLA_EN_ORDEN` (falta la anterior), `PLANILLA_VACIA`, `LIQUIDO_NEGATIVO` (a alguien los descuentos le pasan de lo devengado), `PLANILLA_CERRADA`.
+
+### `POST /api/planillas/quincena/{inicio}/reabrir`
+
+`{ "motivo": "Faltó un descuento" }` → 200 con la quincena abierta. Pasar `tb_planillas` a `ABIERTA` (totales y cierre en nulo), quitar `id_planilla` a sus comisiones y borrar el detalle; los ajustes se quedan. 400 sin motivo. 409 `REGLA_DE_LA_BASE` si no es la última cerrada o ya está contabilizada (lo decide el trigger).
+
+### `GET /api/prestaciones?tipo=AGUINALDO&anio=2026`
+
+`tipo`: `AGUINALDO` o `QUINCENA_25`. `anio`: el año en que se paga. Lo no pagado se calcula al pedirlo; lo pagado sale de `tb_prestaciones`.
+
+```json
+{ "tipo": "AGUINALDO", "anio": 2026, "corte": "2026-12-12", "pagoDesde": "2026-12-12", "pagoHasta": "2026-12-20", "emisor": { "…": "…" },
+  "empleados": [ { "idEmpleado": 1, "nombre": "Karla Méndez", "puesto": "Estilista", "fechaIngreso": "2023-03-06", "sueldoBaseMensual": 408.80,
+    "diasComputados": 365, "factor": 19, "completo": true, "monto": 258.91, "aplica": true, "estado": "CALCULADA", "fechaPago": null } ],
+  "total": 258.91, "totalPendiente": 258.91 }
+```
+
+Salen quienes tienen sueldo y siguen en el salón después del `corte`. Sin comisiones, sin ISSS, AFP ni renta.
+
+| | Aguinaldo | Quincena 25 |
+|---|---|---|
+| `corte` | 12 de diciembre | 14 de enero |
+| Se paga | 12 al 20 de diciembre | 15 al 25 de enero |
+| `factor` | días de salario: 15 (de 1 a 3 años), 19 (de 3 a 10), 21 (10 o más). Con menos de un año: `round(días × 15 / 365, 2)` | 0.5 |
+| `diasComputados` | del ingreso al corte, sin contar el primero (365 o 366 si tiene el año) | del ingreso (o del 15 de enero anterior) al corte, contando los dos |
+| `monto` | `sueldo / 30 × factor` | `sueldo / 2`; con menos de un año, `sueldo / 2 / 365 × días` |
+| `aplica: false` | — | sueldo mayor de $1,500 (`monto` 0) |
+
+Casos: 408.80 con 19 días → 258.91; 15 → 204.40; ingreso 2026-02-03 → 312 días, 12.82, **174.69**. Quincena 25 de 2027 con ingreso 2026-02-03 → 346 días, **193.76**. El aguinaldo no paga renta hasta dos salarios mínimos (817.60): si pasa, `exento_renta` va en `false` y la pantalla lo avisa.
+
+### `POST /api/prestaciones`
+
+`{ "tipo": "AGUINALDO", "anio": 2026, "fechaPago": "2026-12-16", "total": 872.11 }` → 200 con lo mismo que el `GET`. Inserta en `tb_prestaciones` una fila `PAGADA` por cada persona que falte. 400 `campos.fechaPago` si es antes de `pagoDesde` o después de hoy. 409 `PRESTACION_CAMBIO` si `total` no es el `totalPendiente` recalculado; 409 `PRESTACION_PAGADA` si no falta nadie.
+
+**Bitácora:** `PLANILLA` · `AJUSTAR` (antes y después del ajuste), `CERRAR_QUINCENA`, `REABRIR_QUINCENA` (con el motivo), `PAGAR_PRESTACION`.
+
+**Contabilidad:** no cambia nada en la API: `v_contable_lineas` ya lleva la vacación a su cuenta. `GET`/`PUT /api/contabilidad/configuracion` suma **`ctaVacaciones`** (`cta_vacaciones`, puede ir nula: entonces va a `ctaSueldos`). La pantalla la muestra cuando la API la mande.
+
+**Fuera por ahora:** los aportes del salón, horas extras, la liquidación de quien se va, la partida del aguinaldo y de la Quincena 25 (la contadora la hace a mano) y el recálculo de renta de junio y diciembre.
 
 ## Siguientes endpoints
 

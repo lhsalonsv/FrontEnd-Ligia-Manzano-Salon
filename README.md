@@ -34,6 +34,7 @@ inicio.html                Inicio; plantilla para las demás páginas internas
 clientes.html              Clientes: lista, ficha y formulario (nuevo / editar)
 servicios.html             Servicios: catálogo por especialidad, detalle y formulario
 empleados.html             Empleados: equipo, ficha, formulario con especialidades y horario, dar de baja
+comisiones.html            Comisiones y planilla: quincena y su cierre, Quincena 25 y aguinaldo (recibos-imprimir.html: recibos para firmar)
 inventario.html            Inventario: productos, lotes PEPS, últimos movimientos, ajuste de existencia y formulario
 compras.html               Compras: historial, registrar compra (productos con su lote, gastos del local, notas del proveedor) y proveedores
 libros-iva.html            Libros de IVA (admin, contador, auditor): los 4 anexos del F-07 del mes, archivo para Hacienda y libro en Excel

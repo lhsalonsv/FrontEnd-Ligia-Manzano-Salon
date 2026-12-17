@@ -52,11 +52,13 @@ export const DATOS_PRUEBA = {
   // última cuenta del proveedor y PATCH de cuentas de una compra. Aparte de `contabilidad`, `librosIva` y `compras`
   // para poder probar esos módulos con la API mientras la fase 3 sigue en datos de prueba.
   contabilizacion: true,
+  // Comisiones, planilla quincenal, aguinaldo y Quincena 25 (migración 1.16; GET /api/planillas/quincena, /api/prestaciones).
+  planilla: true,
 };
 
 /**
  * Módulos que la API de Render ya tiene (Katherine: los 13 primeros el 27 nov; Punto de venta, Agenda, Reportes y
- * Facturación el 2 dic; la fase 3 de contabilidad desde el 28 nov). Ya están todos. En Vercel van contra la API real;
+ * Facturación el 2 dic; la fase 3 de contabilidad desde el 28 nov). Falta 'planilla'. En Vercel van contra la API real;
  * en esta computadora siguen con los datos de prueba, salvo que 'lms.datos-prueba' diga otra cosa.
  */
 export const EN_API = ['auth', 'clientes', 'servicios', 'empleados', 'inventario', 'compras', 'configuracion', 'bitacora',
@@ -66,6 +68,9 @@ if (!esLocal) for (const modulo of EN_API) DATOS_PRUEBA[modulo] = false;
 try {
   Object.assign(DATOS_PRUEBA, JSON.parse(enLocal('lms.datos-prueba') || '{}'));
 } catch { /* un JSON mal escrito no rompe la página: quedan los datos de prueba */ }
+
+/** Comisiones y planilla se ve en Vercel hasta que la API la tenga ('planilla' en EN_API): nunca con sueldos de prueba. */
+export const PLANILLA_LISTA = esLocal || !DATOS_PRUEBA.planilla;
 
 /** Minutos sin uso antes de cerrar la sesión (lo dice la pantalla de login). */
 export const MINUTOS_INACTIVIDAD = 30;
