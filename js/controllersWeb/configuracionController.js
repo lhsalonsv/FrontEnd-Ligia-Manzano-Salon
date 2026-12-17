@@ -153,7 +153,7 @@ function pintarNegocio() {
           <div><span class="campo-etiqueta">Último envío</span>
           <p class="text-sm">${envio ? `${fechaHora(envio.fechaHora)} · ${escapar(envio.estado === 'PROCESADO' ? 'aceptado' : envio.estado.toLowerCase())} · <span class="font-mono text-13">…${escapar(envio.numeroControl.slice(-4))}</span>` : 'Todavía no se ha enviado ninguna factura.'}</p></div>
           <div><span class="campo-etiqueta">Certificado de firma</span>
-          <p class="text-sm">${n.certificadoVence ? `Vigente · vence el ${fechaCorta(n.certificadoVence)}` : 'Sin cargar'}</p></div>
+          <p class="text-sm">${n.certificadoVence ? `Vigente · vence el ${fechaCorta(n.certificadoVence)}` : 'Sin fecha de vencimiento registrada'}</p></div>
         </div>
         <div class="mt-4 flex flex-wrap items-center gap-3 rounded-medio bg-fondo-sutil p-3 text-sm text-texto-secundario">
           ${icono('candado', 'size-[18px]')}
