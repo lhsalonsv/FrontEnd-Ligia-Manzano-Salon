@@ -3,7 +3,7 @@
  * Pantalla Comisiones y planilla: comisiones de la quincena, planilla y su cierre, Quincena 25 y aguinaldo.
  * Los montos los calcula la API; aquí solo se muestran, se ajustan antes de cerrar y se exportan. Recibos: recibos-imprimir.html.
  *
- * URL: comisiones.html?vista=planilla&inicio=2026-12-01  ·  ?vista=AGUINALDO&anio=2026
+ * URL: comisiones.html?vista=planilla&inicio=2026-12-01  ·  ?vista=AGUINALDO&anio=2026  ·  ?empleado=3 (abre sus comisiones; desde Empleados)
  */
 import { montarLayout } from '../utils/layout.js';
 import { PLANILLA_LISTA } from '../config.js';
@@ -215,6 +215,9 @@ async function cargar() {
     if (esQuincena()) estado.inicio = datos.inicio;
     pintar();
     mostrarResumen();
+    const pedida = estado.empleadoPedido;
+    estado.empleadoPedido = null; // solo la primera vez
+    if (pedida) document.querySelector(`[data-fila="${pedida}"]`)?.click();
   } catch (error) {
     if (id !== estado.peticion) return;
     $('contenido').innerHTML = aviso('aviso-error', 'alerta', error.message);
@@ -511,6 +514,7 @@ if (sesion && !ROLES.includes(sesion.usuario.rol)) {
 } else if (sesion) {
   const params = new URLSearchParams(location.search);
   if (VISTAS.some(([v]) => v === params.get('vista'))) estado.vista = params.get('vista');
+  if (/^\d+$/.test(params.get('empleado') ?? '')) estado.empleadoPedido = params.get('empleado');
   if (/^\d{4}-\d{2}-(01|16)$/.test(params.get('inicio') ?? '') && params.get('inicio') <= HOY) estado.inicio = params.get('inicio');
   const anioInicial = () => (ES_AGUINALDO() || HOY.slice(5) <= '01-25' ? ANIO : ANIO + 1); // pasado el 25 de enero, la Quincena 25 que viene
   if (!esQuincena()) estado.anio = /^20\d{2}$/.test(params.get('anio') ?? '') && Number(params.get('anio')) <= ANIO + 1 ? Number(params.get('anio')) : anioInicial();

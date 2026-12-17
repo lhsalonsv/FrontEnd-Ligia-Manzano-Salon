@@ -231,7 +231,7 @@ async function mostrarDetalle(idProducto, aviso = '') {
 
 const TIPOS_AJUSTE = [
   { valor: 'DANADO', titulo: 'Producto dañado o vencido', texto: 'Se resta de la existencia', ejemplo: 'Ej.: frasco roto al acomodar el estante' },
-  { valor: 'CONTEO', titulo: 'Conteo físico', texto: 'Escribes cuántos hay en el estante', ejemplo: 'Ej.: conteo de fin de mes' },
+  { valor: 'CONTEO', titulo: 'Conteo físico', texto: 'Escriba cuántos hay en el estante', ejemplo: 'Ej.: conteo de fin de mes' },
   { valor: 'USO_SALON', titulo: 'Uso en el salón', texto: 'Se usó en un servicio, no se vendió', ejemplo: 'Ej.: se usó en un tratamiento' },
 ];
 

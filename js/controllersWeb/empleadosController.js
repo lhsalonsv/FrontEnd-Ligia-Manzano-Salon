@@ -4,6 +4,7 @@
  * La lista es corta, así que se pide una vez y se filtra aquí.
  */
 import { montarLayout, NOMBRE_ROL } from '../utils/layout.js';
+import { PLANILLA_LISTA } from '../config.js';
 import { icono } from '../utils/icons.js';
 import { escapar, dinero, plural, fechaCorta, mesAnio, MESES, duiValido, DUI_INVALIDO } from '../utils/formato.js';
 import { campo, entrada, mostrarErrores } from '../utils/formulario.js';
@@ -177,7 +178,7 @@ async function mostrarFicha(idEmpleado, aviso = '') {
       ${e.activo && puedeEditar ? `
       <div class="grid grid-cols-2 gap-3">
         <button type="button" class="btn btn-secundario" data-accion="editar">Editar</button>
-        <button type="button" class="btn btn-secundario" disabled title="Disponible cuando se programe Comisiones y planilla">Ver comisiones</button>
+        ${PLANILLA_LISTA && Number(e.sueldoBaseMensual) > 0 ? `<a class="btn btn-secundario" href="comisiones.html?vista=comisiones&empleado=${e.idEmpleado}">Ver comisiones</a>` : `<button type="button" class="btn btn-secundario" disabled title="${PLANILLA_LISTA ? 'No está en planilla (salario 0)' : 'Comisiones y planilla todavía no está disponible'}">Ver comisiones</button>`}
       </div>
       <div id="zona-baja" class="flex items-center justify-between gap-3 text-sm">
         ${sesion.usuario.rol === 'ADMINISTRADOR'

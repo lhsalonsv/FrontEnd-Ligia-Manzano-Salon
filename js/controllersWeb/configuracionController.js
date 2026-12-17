@@ -53,18 +53,20 @@ const ROLES = [
  * BORRADOR del mockup: qué ve cada rol. Falta que el salón lo confirme (decisión D1).
  * '+' acceso completo, '~' parcial, '-' sin acceso. Columnas: Administrador, Recepcionista, Contador, Auditor.
  */
-const MATRIZ_BORRADOR = [
-  ['Inicio', '+Completo', '~El de recepción', '-', '~Solo ver'],
+// Qué ve cada rol: refleja los roles del menú (utils/layout.js) y los permisos de cada pantalla.
+const MATRIZ = [
+  ['Inicio', '+Completo', '~El de recepción', '~Sus cifras', '~Solo ver'],
   ['Agenda', '+Completa', '+Completa', '-', '~Solo ver'],
   ['Punto de venta', '+Cobrar', '+Cobrar', '-', '-'],
   ['Clientes', '+Completo', '+Completo', '~Solo ver', '~Solo ver'],
-  ['Servicios', '+Editar', '+Editar', '-', '~Solo ver'], // Recepción completo desde el 11 dic
-  ['Inventario', '+Con costos', '+Completo', '~Ver con costos', '~Solo ver'],
-  ['Compras', '+Registrar', '+Registrar, sin cuentas', '+Registrar', '~Solo ver'],
+  ['Servicios', '+Editar', '+Editar', '~Solo ver', '~Solo ver'],
+  ['Inventario', '+Con costos', '+Completo', '~Ver y ajustar', '~Solo ver'],
+  ['Compras', '+Registrar', '~Registrar, sin cuentas', '+Registrar', '~Ver y cuentas'],
+  ['Liquidaciones de tarjeta', '+Sí', '-', '+Sí', '+Sí'],
   ['Empleados', '+Editar', '-', '~Ver salarios', '~Solo ver'],
-  ['Comisiones y planilla', '+Cierra la quincena', '-', '~Ver y exportar', '~Solo ver'],
-  ['Facturación', '~Todo menos anular', '+Anula y reenvía', '~Consulta', '~Solo ver'],
-  ['Reportes', '+Todos', '-', '+Todos', '+Todos'],
+  ['Comisiones y planilla', '+Cierra la quincena', '-', '+Cierra la quincena', '+Cierra la quincena'],
+  ['Facturación', '~Todo menos anular', '~Anula y reenvía', '~Consulta', '~Consulta'],
+  ['Reportes y libros', '+Todos', '-', '+Todos', '+Todos'],
   ['Contabilidad', '+Completa', '-', '+Completa', '+Completa'],
   ['Bitácora', '+Sí', '-', '-', '+Sí'],
   ['Configuración', '+Sí', '-', '-', '-'],
@@ -308,7 +310,6 @@ function pintarReglas() {
       <div class="tarjeta rounded-grande p-4 sm:p-6">
         <div class="mb-4 flex flex-wrap items-center gap-3">
           <h2 class="text-lg font-semibold">Planilla</h2>
-          <span class="insignia insignia-aviso">Por confirmar con el contador</span>
         </div>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
           ${numeroCampo('isssEmpleadoPct', 'ISSS_EMPLEADO_PCT', 'ISSS de la empleada', r.isssEmpleadoPct, { sufijo: '%', max: 100 })}
@@ -434,14 +435,14 @@ function htmlMatriz() {
   };
   return `
     <div class="tarjeta overflow-hidden rounded-grande">
-      <div class="aviso aviso-aviso rounded-none">${icono('advertencia')}<p><b class="font-semibold">Pendiente:</b> el salón aún no define qué ve cada rol. Esta tabla es un borrador para revisarlo con ellos. Mientras tanto, el menú ya limita la Agenda, el Punto de venta, Facturación, Reportes, los libros, la Contabilidad y Configuración; los demás módulos los ven todos los roles.</p></div>
+      <p class="border-b border-borde-default px-3 py-2 text-sm text-texto-secundario">Qué ve y qué puede hacer cada rol. Un módulo sin acceso no aparece en el menú de ese rol.</p>
       <div class="overflow-x-auto">
         <table class="w-full min-w-[640px] text-sm">
-          <caption class="sr-only">Borrador: qué ve cada rol en cada módulo</caption>
+          <caption class="sr-only">Qué ve cada rol en cada módulo</caption>
           <thead class="bg-fondo-sutil text-left text-13 text-texto-secundario">
             <tr><th scope="col" class="px-3 py-2 font-semibold">Módulo</th>${ROLES.map((r) => `<th scope="col" class="px-3 py-2 font-semibold">${NOMBRE_ROL[r.valor]}<small class="block font-normal">${porRol(r.valor) === 1 ? '1 usuario' : `${porRol(r.valor)} usuarios`}</small></th>`).join('')}</tr>
           </thead>
-          <tbody>${MATRIZ_BORRADOR.map(([modulo, ...celdas]) => `<tr class="border-t border-neutro-100"><th scope="row" class="px-3 py-2 text-left font-semibold">${modulo}</th>${celdas.map(celda).join('')}</tr>`).join('')}</tbody>
+          <tbody>${MATRIZ.map(([modulo, ...celdas]) => `<tr class="border-t border-neutro-100"><th scope="row" class="px-3 py-2 text-left font-semibold">${modulo}</th>${celdas.map(celda).join('')}</tr>`).join('')}</tbody>
         </table>
       </div>
       <p class="flex flex-wrap gap-x-4 gap-y-1 border-t border-borde-default px-3 py-2 text-13 text-texto-secundario">
