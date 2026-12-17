@@ -46,7 +46,7 @@ test('el .xlsx trae las partes que Excel exige y el texto escapado', () => {
     'xl/worksheets/_rels/sheet1.xml.rels', 'xl/worksheets/sheet1.xml']);
   const hoja = archivos['xl/worksheets/sheet1.xml'];
   assert.match(hoja, /<c r="A1" s="17" t="inlineStr">/); // cabecera
-  assert.match(hoja, /<c r="C2" s="1" t="inlineStr"><is><t xml:space="preserve">Anuló la factura &lt;0406&gt; de &quot;Lucía&quot; &amp; cía\.<\/t>/);
+  assert.match(hoja, /<c r="C2" s="22" t="inlineStr"><is><t xml:space="preserve">Anuló la factura &lt;0406&gt; de &quot;Lucía&quot; &amp; cía\.<\/t>/);
   assert.match(archivos['xl/tables/table1.xml'], /ref="A1:C2".*<autoFilter ref="A1:C2"\/><tableColumns count="3"><tableColumn id="1" name="Fecha y hora"\/>/);
   assert.match(archivos['xl/workbook.xml'], /<sheet name="Bitácora 2026-11-21"/);
 });
@@ -61,8 +61,8 @@ test('números y fechas de verdad, cantidades sin decimales y la fila de totales
   assert.match(hoja, /<c r="A2" s="4"><v>46331<\/v><\/c><c r="B2" s="2"><v>200<\/v><\/c><c r="C2" s="3"><v>26<\/v><\/c>/); // fecha, monto y cantidad
   assert.match(hoja, /<c r="A3" s="13" t="inlineStr">.*<c r="B3" s="14"><v>1234.5<\/v><\/c><c r="C3" s="15">/);             // fila de totales
   assert.match(archivos['xl/tables/table1.xml'], /<autoFilter ref="A1:C2"\/>/); // los totales quedan fuera: ordenar no los mueve
-  assert.match(archivos['xl/styles.xml'], /<cellXfs count="22">/);
-  assert.equal(archivos['xl/styles.xml'].match(/<xf /g).length, 23); // los 22 y el de cellStyleXfs
+  assert.match(archivos['xl/styles.xml'], /<cellXfs count="26">/);
+  assert.equal(archivos['xl/styles.xml'].match(/<xf /g).length, 27); // los 26 y el de cellStyleXfs
 });
 
 test('el CSV de Hacienda va en Windows-1252: la ñ y las tildes son un byte', () => {
@@ -86,6 +86,11 @@ test('un código largo ensancha su columna: partido en dos renglones no se ve co
   const hoja = leerZip(crearXlsx([['Sello', 'Nota'], ['2026'.padEnd(40, 'A'), 'dos palabras']], { anchos: [10, 20] }))['xl/worksheets/sheet1.xml'];
   assert.match(hoja, /min="1" max="1" width="52"/);
   assert.match(hoja, /min="2" max="2" width="22"/);
+  assert.match(hoja, /<c r="B2" s="22"/); // cabe en un renglón: sin «Ajustar texto»
+  const larga = leerZip(crearXlsx([['Nota'], ['una nota que no cabe en un solo renglón']], { anchos: [20] }))['xl/worksheets/sheet1.xml'];
+  assert.match(larga, /<c r="A2" s="1"/);
+  const casi = leerZip(crearXlsx([['Cliente'], ['Empresa de ejemplo, S.A.']], { anchos: [22] }))['xl/worksheets/sheet1.xml'];
+  assert.match(casi, /width="31" customWidth="1"\/><\/cols>.*<c r="A2" s="22"/); // por poco no cabe: la columna crece
 });
 
 test('serieDeFecha: el día de Excel; lo que no es una fecha queda como texto', () => {

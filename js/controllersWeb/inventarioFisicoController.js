@@ -311,7 +311,7 @@ function descargarExcel(c, { grupos, total }) {
     { tipo: 'seccion', v: ['Comparativo'] },
     { tipo: 'cabecera', v: ['Categoría', 'Código', 'Producto', 'Marca', 'Unidad', 'En sistema', 'Contado', 'Diferencia', 'Valor de la diferencia'] },
     ...comparativo, { tipo: 'total', v: ['Total de las diferencias', '', '', '', '', '', '', '', sumaDif] },
-  ], { hoja: `Inventario físico ${c.fechaCorte}`.slice(0, 31), anchos: [24, 16, 34, 16, 10, 11, 14, 12, 40],
+  ], { hoja: `Inventario físico ${c.fechaCorte}`.slice(0, 31), anchos: [24, 16, 48, 16, 10, 11, 14, 12, 40],
     titulo: `Inventario físico al ${fechaDMY(c.fechaCorte)}`, subtitulo: [...lineasNegocio(c.emisor), 'Montos en dólares (US$)'], enteros: ['Cantidad', 'En sistema', 'Contado', 'Diferencia'] });
   descargar(`inventario-fisico-${c.fechaCorte}.xlsx`, archivo);
 }

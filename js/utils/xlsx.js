@@ -32,6 +32,8 @@ const FORMATOS = ['texto', 'monto', 'entero', 'fecha'];
 /** Posición de cada estilo en cellXfs: 0 es el de Excel, después cada tipo de fila con cada formato y al final los sueltos. */
 const estiloDe = (tipo, formato) => 1 + TIPOS.indexOf(tipo) * FORMATOS.length + FORMATOS.indexOf(formato);
 const [CABECERA, CABECERA_NUM, TITULO, SUBTITULO, SECCION] = [17, 18, 19, 20, 21];
+/** Texto que cabe en un renglón, sin «Ajustar texto»: con esa opción Excel, al imprimir muy reducido, recorta la p y la j por abajo. */
+const corto = (tipo) => 22 + TIPOS.indexOf(tipo);
 
 function estilosXml() {
   const fuente = (tam, color, negrita) => `<font>${negrita ? '<b/>' : ''}<sz val="${tam}"/><color rgb="FF${color}"/><name val="Calibri"/><family val="2"/></font>`;
@@ -46,7 +48,8 @@ function estilosXml() {
   const numero = { texto: [0, 'left'], monto: [164, 'right', 2], entero: [165, 'right', 2], fecha: [166, 'left'] }; // sangría 2: deja lugar al botón del filtro en el encabezado
   const celdas = TIPOS.flatMap((tipo) => FORMATOS.map((f) => xf(numero[f][0], ...aspecto[tipo], numero[f][1], f === 'texto' && tipo !== 'total', numero[f][2]))); // el rótulo de un total sigue en la celda de al lado
   const xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>', ...celdas,
-    xf(0, BLANCA, 2, 3, 'left'), xf(0, BLANCA, 2, 3, 'right', true, 2), xf(0, GRANDE, 0, 0, 'left', false, 0), xf(0, GRIS, 0, 0, 'left', false, 0), xf(0, MEDIANA, 0, 0, 'left', false, 0)];
+    xf(0, BLANCA, 2, 3, 'left'), xf(0, BLANCA, 2, 3, 'right', true, 2), xf(0, GRANDE, 0, 0, 'left', false, 0), xf(0, GRIS, 0, 0, 'left', false, 0), xf(0, MEDIANA, 0, 0, 'left', false, 0),
+    ...TIPOS.map((tipo) => xf(0, ...aspecto[tipo], 'left', false))];
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
     + '<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00;[Red]\\-#,##0.00"/><numFmt numFmtId="165" formatCode="#,##0;[Red]\\-#,##0"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy"/></numFmts>'
     + `<fonts count="6">${fuente(11, '211D1E')}${fuente(11, '211D1E', true)}${fuente(11, 'FFFFFF', true)}${fuente(16, '211D1E', true)}${fuente(10, '5E595A')}${fuente(12, '211D1E', true)}</fonts>`
@@ -90,15 +93,18 @@ function hojaXml(filas, { anchos, enteros }, { ancho, cabecera, tabla }) {
   // monto salen como ####: la columna crece hasta lo más largo. 1.2 por las mayúsculas; lo que se suma es la sangría, que al
   // imprimir reducido pesa más, y en la cabecera el botón del filtro.
   const palabra = (t) => Math.max(...t.split(/\s+/).map((p) => p.length));
+  const entero = (t) => t.length * 1.1 + 4; // todo el texto en un renglón
   const pide = ({ tipo, v }, c) => {
     if (typeof v[c] === 'number') return v[c].toLocaleString('en-US', { minimumFractionDigits: 2 }).length * 1.2 + 9;
     if (typeof v[c] !== 'string' || ['titulo', 'subtitulo', 'seccion', 'total'].includes(tipo)) return 0;
-    return tipo === 'cabecera' ? palabra(v[c]) * 1.2 + 7 : palabra(v[c]) * 1.2 + 4;
+    if (tipo === 'cabecera') return palabra(v[c]) * 1.2 + 7;
+    return Math.max(palabra(v[c]) * 1.2 + 4, entero(v[c]) <= anchos[c] + 10 ? entero(v[c]) : 0); // por poco no se parte en dos
   };
   const reales = anchos.map((a, i) => Math.ceil(Math.max(a + 2, ...filas.map((f) => pide(f, i)))));
   const columnas = reales.length ? `<cols>${reales.map((a, i) => `<col min="${i + 1}" max="${i + 1}" width="${a}" customWidth="1"/>`).join('')}</cols>` : '';
   // Alto de la cabecera a mano: al imprimir reducido, un encabezado que en pantalla cabe justo pasa a dos renglones y el segundo no se vería
   const renglones = (v) => Math.max(1, ...v.map((h, c) => (reales[c] ? Math.ceil((h.length * 1.2) / (reales[c] - 6)) : 1)));
+  const cabe = (t, c) => entero(t) <= reales[c];
   const alto = ({ tipo, v }) => ({ titulo: 24, cabecera: tipo === 'cabecera' && 15 * renglones(v) + 3 })[tipo];
   let encabezados = [];
   const celdas = filas.map(({ tipo, v }, f) => {
@@ -116,7 +122,7 @@ function hojaXml(filas, { anchos, enteros }, { ancho, cabecera, tabla }) {
     }
     const numero = (c) => (enteros.includes(encabezados[c]) || enteros.includes(v[0]) ? 'entero' : 'monto');
     const completa = Array.from({ length: Math.max(v.length, encabezados.length) }, (_, c) => v[c] ?? '');
-    return `${abrir}${completa.map((valor, c) => una(valor, c, (formato) => estiloDe(tipo, formato ?? numero(c)))).join('')}</row>`;
+    return `${abrir}${completa.map((valor, c) => una(valor, c, (formato) => (formato === 'texto' && cabe(valor, c) ? corto(tipo) : estiloDe(tipo, formato ?? numero(c))))).join('')}</row>`;
   }).join('');
   const horizontal = anchos.reduce((s, a) => s + a, 0) > 95;
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
