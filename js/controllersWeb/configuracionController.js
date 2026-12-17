@@ -12,6 +12,7 @@ import { escapar, dinero, fechaCorta, fechaHora, iniciales, nitConGuiones, nrcCo
 import { DIAS } from '../utils/horario.js';
 import { centavos } from '../utils/calculos.js';
 import { campo, entrada, mostrarErrores, htmlBuscable } from '../utils/formulario.js';
+import { campoHora } from '../utils/selectores.js';
 import { listarActividades, listarDistritos } from '../services/catalogosService.js';
 import { listarEmpleados } from '../services/empleadosService.js';
 import {
@@ -253,9 +254,9 @@ function pintarReglas() {
       <b class="font-semibold">${DIAS[d - 1]}</b>
       <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="abierto-${d}" class="size-4 accent-neutro-900" ${h.abierto ? 'checked' : ''}> Abierto</label>
       <div class="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1" data-horas="${d}">
-        <div class="campo-caja h-10 min-h-0 w-32 ${h.abierto ? '' : 'hidden'}" data-tiempo><input type="time" name="abre-${d}" id="f-abre-${d}" value="${h.horaAbre?.slice(0, 5) ?? ''}" step="900" aria-label="${DIAS[d - 1]}: abre" ${h.abierto ? '' : 'disabled'}></div>
+        <div class="campo-caja h-10 min-h-0 w-36 ${h.abierto ? '' : 'hidden'}" data-tiempo>${campoHora({ nombre: `abre-${d}`, valor: h.horaAbre?.slice(0, 5), extra: `aria-label="${DIAS[d - 1]}: abre" ${h.abierto ? '' : 'disabled'}` })}</div>
         <span class="text-texto-secundario ${h.abierto ? '' : 'hidden'}" data-tiempo>a</span>
-        <div class="campo-caja h-10 min-h-0 w-32 ${h.abierto ? '' : 'hidden'}" data-tiempo><input type="time" name="cierra-${d}" id="f-cierra-${d}" value="${h.horaCierra?.slice(0, 5) ?? ''}" step="900" aria-label="${DIAS[d - 1]}: cierra" ${h.abierto ? '' : 'disabled'}></div>
+        <div class="campo-caja h-10 min-h-0 w-36 ${h.abierto ? '' : 'hidden'}" data-tiempo>${campoHora({ nombre: `cierra-${d}`, valor: h.horaCierra?.slice(0, 5), extra: `aria-label="${DIAS[d - 1]}: cierra" ${h.abierto ? '' : 'disabled'}` })}</div>
         <span class="text-sm text-texto-secundario ${h.abierto ? 'hidden' : ''}" data-cerrado>Cerrado</span>
       </div>
       <p class="campo-error col-span-full hidden" id="error-abre-${d}"></p>
@@ -653,7 +654,7 @@ if (sesion && sesion.usuario.rol !== 'ADMINISTRADOR') {
       const [tipo, dia] = e.target.name.split('-');
       if (tipo === 'abierto') {
         const caja = form.querySelector(`[data-horas="${dia}"]`);
-        for (const input of caja.querySelectorAll('input')) input.disabled = !e.target.checked;
+        for (const hora of caja.querySelectorAll('[data-hora]')) hora.disabled = !e.target.checked;
         for (const parte of caja.querySelectorAll('[data-tiempo]')) parte.classList.toggle('hidden', !e.target.checked);
         caja.querySelector('[data-cerrado]').classList.toggle('hidden', e.target.checked);
       }

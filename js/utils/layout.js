@@ -12,6 +12,7 @@ import { icono } from './icons.js';
 import { escapar, iniciales } from './formato.js';
 import { exigirSesion, vigilarInactividad } from './session.js';
 import { salir } from '../services/authService.js';
+import './selectores.js'; // calendario y selector de hora de todas las pantallas
 
 /**
  * Menú. `listo: false` = la pantalla todavía no está programada (se ve deshabilitada).

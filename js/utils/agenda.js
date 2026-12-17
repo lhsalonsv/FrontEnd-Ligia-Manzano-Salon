@@ -4,6 +4,8 @@
  * Funciones puras, sin DOM. Horas 'HH:MM' (24 h); instantes ISO con zona de El Salvador (-06:00). Prueba: npm test
  */
 
+import { hora12 } from './horario.js';
+
 const ZONA = 'America/El_Salvador';
 const formatoHora = new Intl.DateTimeFormat('en-GB', { timeZone: ZONA, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
@@ -80,7 +82,7 @@ export function revisarCita({ cliente, lineas, fecha, horario, estilistas, citas
     const fin = aHora(minutos(inicio) + dur);
     if (!horario.abierto) campos[`inicio-${i}`] = 'El salón está cerrado ese día.';
     else if (inicio < horario.horaAbre.slice(0, 5) || fin > horario.horaCierra.slice(0, 5)) {
-      campos[`inicio-${i}`] = `El salón atiende de ${horario.horaAbre.slice(0, 5)} a ${horario.horaCierra.slice(0, 5)}.`;
+      campos[`inicio-${i}`] = `El salón atiende de ${hora12(horario.horaAbre)} a ${hora12(horario.horaCierra)}`;
     }
     if (l.idEmpleado == null || l.idEmpleado === '') return;
     const idEmpleado = Number(l.idEmpleado);

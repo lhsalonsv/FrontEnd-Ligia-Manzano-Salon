@@ -7,6 +7,7 @@ import { montarLayout, NOMBRE_ROL } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
 import { escapar, dinero, plural, fechaCorta, mesAnio, MESES, duiValido, DUI_INVALIDO } from '../utils/formato.js';
 import { campo, entrada, mostrarErrores } from '../utils/formulario.js';
+import { campoHora } from '../utils/selectores.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
 import { DIAS, validarHorario, textoDia12, partirJornada } from '../utils/horario.js';
 import { listarEmpleados, obtenerEmpleado, guardarEmpleado, darDeBaja } from '../services/empleadosService.js';
@@ -232,7 +233,7 @@ function htmlFilaHorario(dia, bloques) {
   const cerrado = !s?.abierto;
   const [b1, b2] = bloques;
   const tiempo = (nombreCampo, valor, etiqueta) =>
-    `<input type="time" name="${nombreCampo}" value="${valor ?? ''}" step="900" ${s?.abierto ? `min="${s.horaAbre.slice(0, 5)}" max="${s.horaCierra.slice(0, 5)}"` : ''} aria-label="${DIAS[dia - 1]}, ${etiqueta}" class="h-9 w-[88px] rounded-chico border border-borde-fuerte bg-fondo-superficie px-2 tabular-nums disabled:opacity-50">`;
+    `<span class="campo-caja h-9 min-h-0 w-[92px] px-2 text-sm">${campoHora({ nombre: nombreCampo, valor: valor?.slice(0, 5), min: s?.horaAbre?.slice(0, 5), max: s?.horaCierra?.slice(0, 5), conIcono: false, extra: `aria-label="${DIAS[dia - 1]}, ${etiqueta}"` })}</span>`;
   return `<div class="grid grid-cols-[96px_1fr] items-start gap-2 border-b border-neutro-100 py-2 last:border-0" data-dia="${dia}">
     <label class="flex h-9 items-center gap-2 font-semibold ${cerrado ? 'text-texto-deshabilitado' : ''}">
       <input type="checkbox" name="trabaja-${dia}" class="size-4 accent-neutro-900" ${bloques.length ? 'checked' : ''} ${cerrado ? 'disabled' : ''}>${DIAS[dia - 1].slice(0, 3)}
@@ -309,7 +310,7 @@ function mostrarFormulario(empleado = null) {
 
         <fieldset data-campo="horario">
           <legend class="panel-titulo mb-1 w-full">Horario</legend>
-          <p class="campo-ayuda mt-0 mb-2">La agenda solo le ofrece estas horas. Horas en formato de 24: la 1:00 de la tarde es 13:00. Si sale a almorzar, agregue la tarde.</p>
+          <p class="campo-ayuda mt-0 mb-2">La agenda solo le ofrece estas horas. Si sale a almorzar, agregue la tarde.</p>
           <div class="text-sm">${[1, 2, 3, 4, 5, 6, 7].map((d) => htmlFilaHorario(d, e.horarios.filter((b) => b.diaSemana === d).sort((a, b) => a.horaInicio.localeCompare(b.horaInicio)))).join('')}</div>
         </fieldset>
       </div>

@@ -44,17 +44,17 @@ export function validarHorario(bloques, salon) {
     const s = salon.find((x) => x.diaSemana === dia);
     if (delDia.some((b) => !b.horaInicio || !b.horaFin)) errores[dia] = 'Escriba la hora de entrada y la de salida.';
     else if (delDia.some((b) => b.horaFin <= b.horaInicio)) {
-      // Formato 24 h: quien piensa "1:15 de la tarde" escribe 01:15. Si de tarde sí cabe, se sugiere.
+      // Quien piensa "1:15 de la tarde" puede elegir 1:15 a. m. Si de tarde sí cabe, se sugiere.
       const b = delDia.find((x) => x.horaFin <= x.horaInicio);
       const tarde = masDoce(b.horaFin);
       const cabe = b.horaFin < '12:00' && tarde > b.horaInicio && (!s?.abierto || tarde <= s.horaCierra.slice(0, 5));
       errores[dia] = cabe
-        ? `La salida (${hora12(b.horaFin)}) es antes de la entrada (${hora12(b.horaInicio)}). ¿Quiso decir ${hora(tarde)}?`
+        ? `La salida (${hora12(b.horaFin)}) es antes de la entrada (${hora12(b.horaInicio)}). ¿Quiso decir ${hora12(tarde)}?`
         : 'La salida tiene que ser después de la entrada.';
     }
     else if (!s?.abierto) errores[dia] = 'El salón está cerrado ese día.';
     else if (delDia.some((b) => b.horaInicio < s.horaAbre.slice(0, 5) || b.horaFin > s.horaCierra.slice(0, 5))) {
-      errores[dia] = `El salón abre de ${hora(s.horaAbre)} a ${hora(s.horaCierra)}.`;
+      errores[dia] = `El salón abre de ${hora12(s.horaAbre)} a ${hora12(s.horaCierra)}`;
     } else if (delDia.some((b, i) => i > 0 && b.horaInicio < delDia[i - 1].horaFin)) {
       errores[dia] = 'Los dos bloques se cruzan: el segundo empieza antes de que termine el primero.';
     }

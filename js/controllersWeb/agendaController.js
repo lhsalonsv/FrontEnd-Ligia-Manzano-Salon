@@ -12,6 +12,7 @@ import { icono } from '../utils/icons.js';
 import { escapar, dinero, duracion, fechaIso, fechaLarga } from '../utils/formato.js';
 import { hora12, DIAS } from '../utils/horario.js';
 import { campo, entrada, aviso, mostrarErrores } from '../utils/formulario.js';
+import { campoHora } from '../utils/selectores.js';
 import { crearPanel, htmlCabecera, htmlError, htmlExito } from '../utils/panel.js';
 import { minutos, aHora, horaDe, instante, diaSemana, trabaja, estilistasPara, encadenar, revisarCita, filaGrilla, filas } from '../utils/agenda.js';
 import { obtenerAgenda, crearCita, reprogramarCita, cambiarEstadoCita } from '../services/agendaService.js';
@@ -331,7 +332,7 @@ function htmlLinea(l, i, total) {
       control: `<select id="f-empleado-${i}" name="empleado-${i}" ${dato('empleado')}>${opcionesEstilista(l)}</select>` })}
     <div class="grid grid-cols-2 gap-3">
       ${campo({ nombre: `inicio-${i}`, columna: `inicio-${i}`, etiqueta: 'Hora', obligatorio: true,
-        control: entrada(`inicio-${i}`, l.hora, `type="time" step="900" min="${horaAbre ?? ''}" max="${horaCierra ?? ''}" ${dato('inicio')}`) })}
+        control: campoHora({ nombre: `inicio-${i}`, valor: l.hora, min: horaAbre?.slice(0, 5), max: horaCierra && aHora(minutos(horaCierra) - 15), extra: dato('inicio') }) })}
       ${campo({ nombre: `duracion-${i}`, columna: `duracion-${i}`, etiqueta: 'Duración (min)', obligatorio: true, ayuda: escapar(ayudaDuracion(l)),
         control: entrada(`duracion-${i}`, l.duracionMin, `type="number" inputmode="numeric" min="5" max="600" step="5" ${dato('duracion')}`) })}
     </div>

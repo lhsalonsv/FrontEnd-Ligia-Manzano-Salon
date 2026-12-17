@@ -11,6 +11,7 @@ import { icono } from '../utils/icons.js';
 import { escapar, fechaIso, nitConGuiones, nrcConGuion, MESES } from '../utils/formato.js';
 import { LIBROS_FOLIADOS, htmlHojaFoliada } from '../utils/hojas.js';
 import { obtenerLibros } from '../services/librosIvaService.js';
+import '../utils/selectores.js'; // calendario (esta página no tiene el menú, que es quien lo carga)
 
 const sesion = exigirSesion();
 const $ = (id) => document.getElementById(id);

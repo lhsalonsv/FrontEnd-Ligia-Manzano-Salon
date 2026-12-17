@@ -66,6 +66,7 @@ js/utils/peps.js           Lotes PEPS: existencia, valor al costo y de qué lote
 js/utils/codigos.js        Códigos de servicios y productos (S105, V386): validar y la serie de cada letra (probado en tests/)
 js/utils/panel.js          Panel derecho de las pantallas de catálogo (ficha / formulario)
 js/utils/xlsx.js           Archivo de Excel (.xlsx) sin librerías, con texto y números, para exportar (probado en tests/)
+js/utils/selectores.js     Calendario (fecha y mes) y selector de hora propios de todas las pantallas; el valor guardado no cambia (probado en tests/)
 js/utils/formulario.js     Campo con etiqueta y error; mostrar errores del frontend y del backend
 docs/contrato-api.md       Acuerdo de endpoints y JSON con el backend
 vercel.json                Cabeceras de seguridad al publicar en Vercel

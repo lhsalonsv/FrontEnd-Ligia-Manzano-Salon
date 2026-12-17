@@ -20,7 +20,7 @@ test('errores por día', () => {
     b(7, '09:00', '12:00'),                         // domingo cerrado
   ], salon);
   assert.match(e[1], /después de la entrada/);
-  assert.match(e[2], /abre de 8:00 a 18:00/);
+  assert.match(e[2], /abre de 8:00 a\. m\. a 6:00 p\. m\.$/);
   assert.match(e[3], /se cruzan/);
   assert.match(e[4], /entrada y la de salida/);
   assert.match(e[7], /cerrado/);
@@ -47,7 +47,7 @@ test('hora de 12 horas para el resumen', () => {
 
 test('salida de madrugada: sugiere la misma hora de tarde si cabe en el horario del salón', () => {
   // La captura: 09:00 a 01:15 → quiso decir 13:15
-  assert.match(validarHorario([b(1, '09:00', '01:15')], salon)[1], /\(1:15 a\. m\.\) es antes de la entrada \(9:00 a\. m\.\)\. ¿Quiso decir 13:15\?/);
+  assert.match(validarHorario([b(1, '09:00', '01:15')], salon)[1], /\(1:15 a\. m\.\) es antes de la entrada \(9:00 a\. m\.\)\. ¿Quiso decir 1:15 p\. m\.\?/);
   // 10:00 de tarde ya no cabe (el salón cierra a las 18:00): mensaje normal
   assert.equal(validarHorario([b(1, '12:00', '10:00')], salon)[1], 'La salida tiene que ser después de la entrada.');
 });

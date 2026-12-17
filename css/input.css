@@ -108,6 +108,25 @@
   .campo-caja textarea { @apply min-h-16 resize-y; }
   .campo-caja:has(textarea) { @apply items-start; }
   .campo-caja:has([aria-invalid="true"]), .campo-caja[aria-invalid="true"] { @apply border-estado-error ring-1 ring-estado-error; }
+  /* Hora (js/utils/selectores.js): un botón que se ve como los demás campos */
+  .campo-hora { @apply flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 self-stretch bg-transparent text-left whitespace-nowrap tabular-nums outline-none disabled:cursor-not-allowed disabled:opacity-50; }
+  .campo-hora[value=""] { @apply text-texto-secundario; }
+
+  /* Ventana del calendario y de las horas (popover: va encima de todo, también de un <dialog>) */
+  .selector { @apply inset-auto m-0 w-[17.5rem] rounded-medio border border-borde-default bg-fondo-superficie p-3 text-15 text-texto-principal shadow-xl; }
+  .selector-titulo { @apply flex-1 rounded-chico py-1 text-center font-semibold first-letter:uppercase; }
+  button.selector-titulo { @apply cursor-pointer hover:bg-fondo-app; }
+  .selector-flecha { @apply grid size-9 cursor-pointer place-items-center rounded-chico hover:bg-fondo-app disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent; }
+  .selector-flecha .icono { @apply size-[18px]; }
+  .selector-celda { @apply grid size-9 cursor-pointer place-items-center rounded-chico tabular-nums hover:bg-neutro-200 disabled:cursor-default disabled:text-texto-deshabilitado disabled:line-through disabled:hover:bg-transparent; }
+  .selector-celda.es-de-otro-mes { @apply text-texto-secundario; }
+  .selector-celda.es-mes { @apply h-11 w-full first-letter:uppercase; }
+  .selector-celda.es-hora { @apply h-8 w-full pointer-coarse:h-10 bg-fondo-app text-sm hover:bg-neutro-200; }
+  .selector-celda.es-hoy { @apply font-semibold text-accion-acento ring-1 ring-accion-acento ring-inset; }
+  .selector-celda[aria-pressed="true"] { @apply bg-accion-primaria font-semibold text-texto-sobre-oscuro ring-0 hover:bg-accion-primaria-hover; }
+  .selector-horas { @apply relative overflow-y-auto p-0.5 pr-2; scrollbar-width: thin; }
+  .selector-enlace { @apply cursor-pointer rounded-chico px-2 py-1 text-sm font-semibold underline underline-offset-2 disabled:cursor-default disabled:text-texto-deshabilitado disabled:no-underline; }
+  input:is([type="date"], [type="month"])::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.6; }
   .campo-ayuda { @apply mt-1 text-13 text-texto-secundario; }
   .campo-error { @apply mt-1 text-13 text-estado-error; }
   .opcional { @apply text-13 font-normal text-texto-secundario; }
