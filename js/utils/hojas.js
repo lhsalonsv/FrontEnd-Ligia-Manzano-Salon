@@ -121,7 +121,7 @@ export function montarBarra(barra, { volverHref, volverTexto, estado, alCambiar,
     ${estado.auditor === undefined ? '' : `<label><span class="campo-etiqueta">Nombre del auditor</span><span class="campo-caja w-72"><input id="auditor" type="text" value="${escapar(estado.auditor)}" autocomplete="off" class="w-full"></span></label>`}
     ${estado.sobre === undefined ? '' : `<label class="flex min-h-11 items-center gap-2 text-15"><input id="sobre" type="checkbox" ${estado.sobre ? 'checked' : ''} class="size-4">Sobre hojas ya foliadas</label>`}
     <button type="button" id="imprimir" class="btn btn-primario">${icono('imprimir')}Imprimir</button>
-    ${libro ? `<a href="hojas-foliadas-imprimir.html?libro=${libro}" target="_blank" class="btn btn-secundario">Hojas foliadas</a>` : ''}
+    ${libro ? `<a href="hojas-foliadas-imprimir.html?libro=${libro}" target="_blank" rel="opener" class="btn btn-secundario">Hojas foliadas</a>` : ''}
     <p id="siguiente" class="py-2.5 text-15 text-texto-secundario tabular-nums"></p>`;
 
   document.getElementById('folio').addEventListener('input', (e) => {
