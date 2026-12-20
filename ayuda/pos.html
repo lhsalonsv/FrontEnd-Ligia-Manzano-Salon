@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Punto de venta · Manual de usuario · Ligia Manzano Salón</title>
+  <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<!-- Generado por manual/generar-html.js desde el manual de usuario 3.1. No se edita a mano. -->
+<body class="bg-fondo-sutil">
+  <header class="manual-barra">
+    <a href="index.html" class="flex items-center gap-2 font-semibold"><img src="../img/favicon.svg" alt="" class="size-7">Manual de usuario</a>
+    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.1 · 19 de diciembre de 2026</span>
+    <button type="button" id="imprimir" class="btn btn-secundario ml-auto h-9 px-3 text-sm print:hidden">Imprimir / PDF</button>
+  </header>
+  <main class="manual">
+    <div class="manual-portada"><p>Capítulo 6</p><h1>Punto de venta</h1></div>
+    <nav class="manual-indice" aria-label="Contenido del capítulo"><b>Contenido</b><ol><li><a href="#abrir-la-caja">Abrir la caja</a></li><li><a href="#la-pantalla-de-venta">La pantalla de venta</a></li><li><a href="#cobrar-una-venta">Cobrar una venta</a></li><li><a href="#despues-de-cobrar">Después de cobrar</a></li><li><a href="#cobrar-una-cita">Cobrar una cita</a></li><li><a href="#cerrar-la-caja">Cerrar la caja</a></li></ol></nav>
+    <dl class="manual-ficha"><dt>Para qué sirve</dt><dd>Cobrar servicios y productos, emitir la factura o el crédito fiscal electrónico y llevar la caja del día.</dd><dt>Quién lo usa</dt><dd>Administrador y Recepcionista.</dd><dt>Cuándo se usa</dt><dd>Al abrir el salón (abrir caja), en cada cobro y al cerrar (cerrar caja).</dd><dt>Dónde está</dt><dd>Menú → <b>Punto de venta</b>, o desde una cita con <b>Cobrar cita</b>.</dd></dl>
+    <h2 id="abrir-la-caja">Abrir la caja</h2>
+    <figure><img src="../img/manual/20-pos-abrir-caja.webp" alt="Sin caja abierta no se puede cobrar." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 8.</b> Sin caja abierta no se puede cobrar.</figcaption></figure>
+    <ol><li>Entre a <b>Punto de venta</b>.</li><li>Cuente el efectivo que hay en la caja y escríbalo en <b>Fondo inicial</b> (puede ser $0.00).</li><li>Toque <b>Abrir caja</b>. Arriba queda «Caja abierta desde las…».</li></ol>
+    <h2 id="la-pantalla-de-venta">La pantalla de venta</h2>
+    <figure><img src="../img/manual/21-pos-venta.webp" alt="Una venta lista para cobrar: la clienta, el servicio, quién lo realizó y el pago." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 9.</b> Una venta lista para cobrar: la clienta, el servicio, quién lo realizó y el pago.</figcaption></figure>
+    <ul><li><b>A la izquierda, el catálogo</b>, con las pestañas <b>Servicios</b> y <b>Productos</b> y el buscador <b>Buscar en el catálogo</b> (tecla F2). El buscador también lee el código de barras con el lector. Cada tarjeta muestra el precio con IVA; «Desde» significa que el precio puede subir según el trabajo.</li><li><b>A la derecha, la venta:</b> el tipo de documento, la clienta, las líneas, los totales y la forma de pago.</li></ul>
+    <h3>Botones y acciones</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Tarjeta del catálogo</td><td>Agrega el servicio o producto a la venta. Si lo toca otra vez, sube la cantidad.</td><td>Para armar la venta.</td></tr>
+<tr><td class="font-semibold">Factura / Crédito fiscal</td><td>Elige el documento que se emitirá.</td><td>Factura para personas; crédito fiscal para empresas o contribuyentes con NIT y NRC.</td></tr>
+<tr><td class="font-semibold">Buscar cliente</td><td>Busca por nombre o NIT y deja elegida a la clienta. <b>Cambiar</b> la quita.</td><td>En crédito fiscal es obligatorio. En factura es opcional.</td></tr>
+<tr><td class="font-semibold">− / +</td><td>Bajan o suben la cantidad de un producto. No deja pasar de la existencia.</td><td>Cuando la clienta lleva varias unidades.</td></tr>
+<tr><td class="font-semibold">X de la línea</td><td>Quita la línea de la venta.</td><td>Si se agregó algo por error.</td></tr>
+<tr><td class="font-semibold">Realizó / Vendió</td><td>Indica qué estilista hizo el servicio o vendió el producto. De eso sale su comisión.</td><td>En cada línea, antes de cobrar. Es obligatorio.</td></tr>
+<tr><td class="font-semibold">Agregar descuento</td><td>Abre el cuadro para escribir el monto y el motivo. <b>Aplicar</b> lo pone; <b>Quitar descuento</b> lo elimina.</td><td>Cuando la administradora autoriza un descuento.</td></tr>
+<tr><td class="font-semibold">Efectivo / Débito / Crédito / Transferencia / Mixto</td><td>Eligen la forma de pago. Mixto permite combinar varias.</td><td>Según cómo paga la clienta.</td></tr>
+<tr><td class="font-semibold">Montos rápidos</td><td>Escriben en <b>Recibido</b> el monto exacto o un billete redondo.</td><td>Para cobrar en efectivo sin teclear.</td></tr>
+<tr><td class="font-semibold">+ Agregar forma de pago</td><td>Agrega otra forma de pago en Mixto.</td><td>Cuando paga una parte en efectivo y otra con tarjeta, por ejemplo.</td></tr>
+<tr><td class="font-semibold">Cobrar $… / Emitir crédito fiscal</td><td>Registra la venta, emite el documento y lo envía a Hacienda.</td><td>Cuando todo está revisado.</td></tr></tbody>
+  </table></div>
+    <h2 id="cobrar-una-venta">Cobrar una venta</h2>
+    <ol><li>Toque los servicios o productos para agregarlos.</li><li>En cada línea, elija quién lo <b>Realizó</b> (servicio) o quién lo vendió (producto).</li><li>Elija <b>Factura</b> o <b>Crédito fiscal</b>.</li><li>Busque a la clienta. Sin clienta, la factura se emite a consumidor final. Para crédito fiscal la clienta debe tener NIT, NRC y los datos fiscales completos.</li><li>Si hay descuento, toque <b>Agregar descuento</b>, escriba el monto y el motivo, y toque <b>Aplicar</b>.</li><li>Elija la forma de pago. En efectivo escriba lo <b>Recibido</b>: el sistema calcula el <b>Cambio</b>. Con tarjeta elija el <b>Banco del voucher</b> y escriba la <b>Referencia</b> (la autorización del voucher). Con transferencia escriba la referencia.</li><li>Toque <b>Cobrar</b> (o <b>Emitir crédito fiscal</b>).</li></ol>
+    <h2 id="despues-de-cobrar">Después de cobrar</h2>
+    <figure><img src="../img/manual/22-pos-cobrada.webp" alt="La venta cobrada con su número de control y su estado en Hacienda." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 10.</b> La venta cobrada con su número de control y su estado en Hacienda.</figcaption></figure>
+    <p>Aparece el documento emitido con su <b>Número de control</b>, el <b>Sello de recepción</b> de Hacienda y su <b>Estado en Hacienda</b>. Mientras no tenga sello, dice «Todavía sin sello» y no se puede imprimir; el sistema lo transmite solo.</p>
+    <h3>Botones y acciones</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Imprimir factura / Imprimir crédito fiscal</td><td>Abre el documento listo para imprimir o guardar en PDF, en otra pestaña.</td><td>Cuando la clienta pide su factura en papel. Se habilita cuando tiene sello.</td></tr>
+<tr><td class="font-semibold">Ver en Facturación</td><td>Abre el documento en Facturación.</td><td>Para reenviarlo por correo o revisar su estado.</td></tr>
+<tr><td class="font-semibold">Nueva venta</td><td>Deja la venta en blanco.</td><td>Para atender a la siguiente clienta.</td></tr></tbody>
+  </table></div>
+    <h2 id="cobrar-una-cita">Cobrar una cita</h2>
+    <ol><li>En la Agenda, abra la cita y toque <b>Cobrar cita</b>.</li><li>El Punto de venta se abre con la clienta, los servicios y las estilistas de la cita. Puede agregar productos.</li><li>Cobre como siempre. La cita queda <b>Atendida</b>.</li></ol>
+    <h2 id="cerrar-la-caja">Cerrar la caja</h2>
+    <figure><img src="../img/manual/23-pos-cerrar-caja.webp" alt="El cierre de caja: lo esperado contra lo contado." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 11.</b> El cierre de caja: lo esperado contra lo contado.</figcaption></figure>
+    <ol><li>Toque <b>Cerrar caja</b> en la parte de arriba.</li><li>Revise el resumen: número de ventas, total vendido, lo que entró por cada forma de pago, el fondo inicial y el <b>Efectivo esperado</b>.</li><li>Cuente el efectivo de la caja y escríbalo en <b>Efectivo contado</b>.</li><li>Toque <b>Cerrar caja</b>. El sistema guarda la diferencia (sobrante o faltante). <b>Cancelar</b> vuelve sin cerrar.</li></ol>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>No se le puede exigir DUI ni correo a un consumidor final (ventas de menos de $25,000).</li><li>Si Hacienda no responde, la venta se cobra igual: el documento queda en contingencia y el sistema lo transmite después (capítulo 14).</li><li>Si un producto no tiene existencia suficiente, el sistema no deja cobrar y dice cuántas unidades quedan.</li><li>Para devolver dinero o corregir una factura ya emitida, use Facturación (anular o nota de crédito).</li><li>Cierre la caja todos los días. Una caja abierta impide cerrar la quincena de la planilla.</li></ul></div>
+    <nav class="manual-pasar print:hidden" aria-label="Otros capítulos"><a href="agenda.html">← 5. Agenda</a><a href="index.html">Todos los capítulos</a><a href="clientes.html">7. Clientes →</a></nav>
+  </main>
+  <script src="../js/ayuda.js"></script>
+</body>
+</html>

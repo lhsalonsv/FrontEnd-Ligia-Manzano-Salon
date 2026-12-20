@@ -356,7 +356,7 @@ function htmlCliente(f) {
 function pintarForm() {
   const f = estado.form;
   panelEl.innerHTML = `
-    <form id="form-cita" class="flex min-h-0 flex-1 flex-col" novalidate>
+    <form id="form-cita" data-ayuda="agendar-una-cita-nueva" class="flex min-h-0 flex-1 flex-col" novalidate>
       ${htmlCabecera(f.idCita ? 'Reprogramar cita' : 'Nueva cita', diaTexto(estado.fecha))}
       <div id="error-general" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
       <div class="flex flex-col gap-4 px-6 pb-4">

@@ -115,7 +115,7 @@ function pintarAbrirCaja() {
   principal.innerHTML = `
     <section class="mx-auto flex w-full max-w-md flex-col gap-4 p-4 sm:px-8 sm:py-10" aria-label="Abrir caja">
       ${m ? aviso(m.clase, m.icono, m.texto) : ''}
-      <form id="form-caja" class="tarjeta flex flex-col gap-4 rounded-grande p-6" novalidate>
+      <form id="form-caja" data-ayuda="abrir-la-caja" class="tarjeta flex flex-col gap-4 rounded-grande p-6" novalidate>
         <div><h2 class="text-xl">Abrir caja</h2>
         <p class="text-sm text-texto-secundario">Cuente el efectivo que queda en la caja para empezar. Sin caja abierta no se puede cobrar.</p></div>
         <div id="error-caja" class="aviso aviso-error hidden" role="alert"></div>
@@ -146,7 +146,7 @@ function pintarVenta() {
         <div id="grilla" class="-m-1 grid min-h-48 grid-cols-2 content-start gap-3 overflow-y-auto p-1 sm:grid-cols-3 xl:min-h-0 xl:flex-1"></div>
         <p class="text-sm text-texto-secundario">Los precios incluyen IVA.</p>
       </section>
-      <form id="form-venta" class="flex min-h-0 flex-col overflow-y-auto border-t border-borde-default bg-fondo-superficie xl:border-t-0 xl:border-l" aria-label="Venta actual" novalidate>
+      <form id="form-venta" data-ayuda="cobrar-una-venta" class="flex min-h-0 flex-col overflow-y-auto border-t border-borde-default bg-fondo-superficie xl:border-t-0 xl:border-l" aria-label="Venta actual" novalidate>
         ${plantillaTicket()}
       </form>
     </div>`;
@@ -524,7 +524,7 @@ function pintarCobrada() {
   $('catalogo').inert = true;
   $('catalogo').classList.add('opacity-55');
   $('form-venta').innerHTML = `
-    <div class="flex flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-6" role="status">
+    <div class="flex flex-1 flex-col gap-5 overflow-y-auto p-4 sm:p-6" role="status" data-ayuda="despues-de-cobrar">
       <span class="grid size-14 place-items-center rounded-full bg-estado-exito-fondo text-estado-exito"><svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
       <div><h2 class="text-2xl">Venta cobrada</h2>
         <p class="mt-1 text-texto-secundario">Total <b class="font-semibold text-texto-principal tabular-nums">${dinero(r.total)}</b> · Cambio <b class="font-semibold text-texto-principal tabular-nums">${dinero(r.cambio)}</b></p></div>
@@ -554,7 +554,7 @@ async function nuevaVenta() {
 
 function abrirDialogo({ id, titulo, subtitulo = '', cuerpo, pie }) {
   dialogo.innerHTML = `
-    <form id="${id}" class="flex max-h-[calc(100dvh-2rem)] flex-col" novalidate>
+    <form id="${id}" ${id === 'form-cierre' ? 'data-ayuda="cerrar-la-caja"' : ''} class="flex max-h-[calc(100dvh-2rem)] flex-col" novalidate>
       <div class="flex items-start gap-3 px-6 pt-6 pb-2">
         <div class="min-w-0"><h2 id="dialogo-titulo" class="text-xl">${titulo}</h2>${subtitulo ? `<p class="text-sm text-texto-secundario">${subtitulo}</p>` : ''}</div>
         <button type="button" data-accion="cerrar-dialogo" class="ml-auto grid size-8 shrink-0 cursor-pointer place-items-center rounded-chico text-texto-secundario hover:bg-fondo-sutil" aria-label="Cerrar">${icono('cerrar')}</button>

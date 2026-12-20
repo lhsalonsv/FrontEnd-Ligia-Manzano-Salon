@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comisiones y planilla · Manual de usuario · Ligia Manzano Salón</title>
+  <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<!-- Generado por manual/generar-html.js desde el manual de usuario 3.1. No se edita a mano. -->
+<body class="bg-fondo-sutil">
+  <header class="manual-barra">
+    <a href="index.html" class="flex items-center gap-2 font-semibold"><img src="../img/favicon.svg" alt="" class="size-7">Manual de usuario</a>
+    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.1 · 19 de diciembre de 2026</span>
+    <button type="button" id="imprimir" class="btn btn-secundario ml-auto h-9 px-3 text-sm print:hidden">Imprimir / PDF</button>
+  </header>
+  <main class="manual">
+    <div class="manual-portada"><p>Capítulo 13</p><h1>Comisiones y planilla</h1></div>
+    <nav class="manual-indice" aria-label="Contenido del capítulo"><b>Contenido</b><ol><li><a href="#como-calcula-el-sistema">Cómo calcula el sistema</a></li><li><a href="#lo-que-ve">Lo que ve</a></li><li><a href="#comisiones">Comisiones</a></li><li><a href="#planilla">Planilla</a></li><li><a href="#aguinaldo">Aguinaldo</a></li><li><a href="#quincena-25">Quincena 25</a></li></ol></nav>
+    <dl class="manual-ficha"><dt>Para qué sirve</dt><dd>Ver las comisiones de cada estilista, preparar y cerrar la planilla de cada quincena, imprimir los recibos, y pagar el aguinaldo y la Quincena 25.</dd><dt>Quién lo usa</dt><dd>Administrador, Contador y Auditor. Recepción no entra porque se ven salarios.</dd><dt>Cuándo se usa</dt><dd>Durante la quincena para revisar comisiones; el día 15 y el último día del mes para cerrar; del 12 al 20 de diciembre para el aguinaldo; del 15 al 25 de enero para la Quincena 25.</dd><dt>Dónde está</dt><dd>Menú → <b>Comisiones y planilla</b>. Vistas <b>Comisiones</b>, <b>Planilla</b>, <b>Quincena 25</b> y <b>Aguinaldo</b>.</dd></dl>
+    <h2 id="como-calcula-el-sistema">Cómo calcula el sistema</h2>
+    <div class="manual-tabla"><table><colgroup><col class="w-[26%]"><col class="w-[74%]"></colgroup>
+    <thead><tr><th>Concepto</th><th>Regla</th></tr></thead>
+    <tbody><tr><td>Quincenas</td><td>Del 1 al 15 y del 16 al último día del mes. Toda quincena completa vale 15 días, tenga el mes 28, 30 o 31.</td></tr>
+<tr><td>Salario</td><td>Salario mensual ÷ 30 × días pagados.</td></tr>
+<tr><td>Comisión por servicio</td><td>Un porcentaje del precio sin IVA y sin descuento (Configuración → Reglas del salón).</td></tr>
+<tr><td>Comisión por producto</td><td>Un monto fijo por unidad vendida, el de cada producto.</td></tr>
+<tr><td>Vacación</td><td>Si la empleada toma vacación en la quincena, suma el 30 % del salario de la quincena.</td></tr>
+<tr><td>ISSS</td><td>3 % de lo devengado, con un tope de $15.00 por quincena.</td></tr>
+<tr><td>AFP</td><td>7.25 % de lo devengado, sin tope.</td></tr>
+<tr><td>Renta</td><td>Tabla quincenal de retención de Hacienda, sobre lo devengado menos ISSS y AFP.</td></tr>
+<tr><td>Anulaciones</td><td>Una factura anulada o una nota de crédito resta su comisión. Si esa quincena ya se pagó, se descuenta en la siguiente.</td></tr></tbody>
+  </table></div>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><p>En la segunda quincena de junio y de diciembre la renta lleva un recálculo anual que el sistema todavía no hace. La pantalla lo avisa: la contadora calcula ese monto y lo escribe en los ajustes de cada empleada.</p></div>
+    <h2 id="lo-que-ve">Lo que ve</h2>
+    <ul><li>Arriba, la quincena («1 al 15 de diciembre de 2026») con las flechas <b>Quincena anterior</b> y <b>Quincena siguiente</b>, su situación («En curso», «Terminada, falta cerrarla») y su estado: <b>Abierta</b>, <b>Cerrada</b> o <b>Contabilizada</b>.</li><li>Las vistas <b>Comisiones</b>, <b>Planilla</b>, <b>Quincena 25</b> y <b>Aguinaldo</b>.</li><li>Los botones de la vista: <b>Descargar Excel</b>, <b>Imprimir recibos</b> y <b>Cerrar quincena</b>.</li></ul>
+    <h3>Botones y acciones</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">‹ › (flechas)</td><td>Pasan a la quincena (o al año) anterior o siguiente.</td><td>Para revisar quincenas pasadas.</td></tr>
+<tr><td class="font-semibold">Comisiones / Planilla / Quincena 25 / Aguinaldo</td><td>Cambian de vista.</td><td>Según lo que va a revisar o pagar.</td></tr>
+<tr><td class="font-semibold">Descargar Excel</td><td>Baja la vista en Excel.</td><td>Para enviarla a la contadora o archivarla.</td></tr>
+<tr><td class="font-semibold">Imprimir recibos</td><td>Abre los recibos de la quincena para imprimir: una hoja por empleada, con la copia del salón y la de la empleada.</td><td>Después de cerrar la quincena, para que cada empleada firme.</td></tr>
+<tr><td class="font-semibold">Cerrar quincena</td><td>Abre el resumen de cierre con la revisión previa.</td><td>El día del pago, cuando todo está revisado.</td></tr></tbody>
+  </table></div>
+    <h2 id="comisiones">Comisiones</h2>
+    <figure><img src="../img/manual/90-comisiones.webp" alt="Las comisiones de la quincena y los movimientos de una estilista." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 28.</b> Las comisiones de la quincena y los movimientos de una estilista.</figcaption></figure>
+    <p>Muestra las comisiones acumuladas (por servicios y por productos) y los días para el cierre. En la tabla, cada estilista con sus servicios sin IVA, comisión por servicios, productos vendidos, comisión por productos y total.</p>
+    <ol><li>Toque el nombre de una estilista.</li><li>A la derecha aparecen sus totales y sus <b>Movimientos</b>: cada servicio («10 % de $45.00») o producto con su fecha. Las anulaciones y notas de crédito restan en rojo con su motivo.</li><li>Toque <b>Volver</b> para regresar al resumen.</li></ol>
+    <div class="manual-aviso manual-aviso-nota"><b>Consejo</b><p>Desde la ficha de la empleada, en Empleados, <b>Ver comisiones</b> abre directamente sus movimientos.</p></div>
+    <h2 id="planilla">Planilla</h2>
+    <figure><img src="../img/manual/91-planilla.webp" alt="La planilla de la quincena con el resumen de cierre." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 29.</b> La planilla de la quincena con el resumen de cierre.</figcaption></figure>
+    <p>Cada empleada con sus días, salario, comisiones, devengado, ISSS, AFP, renta y líquido. Un asterisco en la renta indica que se escribió a mano. A la derecha, el resumen de la quincena.</p>
+    <h3>Ajustar a una empleada</h3>
+    <figure><img src="../img/manual/92-planilla-ajuste.webp" alt="El detalle de una empleada con sus ajustes." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 30.</b> El detalle de una empleada con sus ajustes.</figcaption></figure>
+    <ol><li>Toque el nombre de la empleada. A la derecha aparece su cálculo completo.</li><li>En <b>Ajustes de esta quincena</b>, cambie lo que haga falta: <b>Toma vacación</b>, <b>Días pagados</b> (si hubo días sin goce de sueldo), <b>Otros descuentos</b> (préstamos, anticipos, cuota alimenticia) o <b>Renta</b> (déjela vacía para usar la del sistema).</li><li>Escriba el <b>Motivo</b>. Es obligatorio si cambia los días, los descuentos o la renta, y sale en el recibo.</li><li>Toque <b>Guardar ajustes</b>. Los montos se vuelven a calcular.</li></ol>
+    <h3>Cerrar la quincena</h3>
+    <ol><li>Toque <b>Cerrar quincena</b>. A la derecha aparece el resumen: total devengado, ISSS, AFP, renta, otros descuentos y <b>Total a pagar</b>.</li><li>Revise <b>Antes de cerrar</b>. Si dice que hay facturas rechazadas o una caja abierta, use <b>Ir a Facturación</b> o <b>Ir al punto de venta</b> y resuélvalo primero. Si todo está bien dice «Facturas y cajas al día.».</li><li>Si una quincena anterior sigue abierta, el sistema lo indica con <b>Ir a esa quincena</b>: las quincenas se cierran en orden.</li><li>Toque <b>Cerrar quincena</b> y confirme. Los montos y las comisiones quedan fijos.</li><li>Toque <b>Imprimir recibos</b>, imprímalos y que cada empleada firme el suyo.</li><li>Toque <b>Ir a contabilizarla</b> para pasar la planilla a la contabilidad.</li></ol>
+    <h3>Botones del cierre</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Guardar ajustes</td><td>Guarda los ajustes de la empleada y recalcula.</td><td>Antes de cerrar, si algo cambió en la quincena.</td></tr>
+<tr><td class="font-semibold">Cerrar quincena</td><td>Fija los montos de la quincena.</td><td>El día del pago.</td></tr>
+<tr><td class="font-semibold">Ir a esa quincena</td><td>Abre la quincena anterior que falta cerrar.</td><td>Cuando el sistema no deja cerrar por orden.</td></tr>
+<tr><td class="font-semibold">Ir a Facturación / Ir al punto de venta</td><td>Abren el módulo donde está el pendiente.</td><td>Cuando la revisión encuentra facturas rechazadas o una caja abierta.</td></tr>
+<tr><td class="font-semibold">Ir a contabilizarla</td><td>Abre Contabilizar → Planilla con la quincena.</td><td>Después de cerrar.</td></tr>
+<tr><td class="font-semibold">Reabrir</td><td>Vuelve a abrir la quincena. Pide un motivo, que queda en la bitácora.</td><td>Solo si se cerró con un error. Únicamente la última quincena cerrada y si no está contabilizada.</td></tr></tbody>
+  </table></div>
+    <figure><img src="../img/manual/95-recibos.webp" alt="Los recibos de planilla listos para imprimir y firmar." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 31.</b> Los recibos de planilla listos para imprimir y firmar.</figcaption></figure>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>Una quincena cerrada no cambia. Una anulación posterior se descuenta en la quincena siguiente.</li><li>Para reabrir una quincena contabilizada, primero hay que borrar su borrador o anular su partida en Contabilidad.</li><li>La planilla no incluye los aportes del salón al ISSS y la AFP, ni la liquidación de quien se retira.</li></ul></div>
+    <h2 id="aguinaldo">Aguinaldo</h2>
+    <figure><img src="../img/manual/93-aguinaldo.webp" alt="El aguinaldo del año." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 32.</b> El aguinaldo del año.</figcaption></figure>
+    <p>Muestra a cada empleada con su fecha de ingreso, salario mensual, cálculo y monto. Los días de salario dependen de la antigüedad al 12 de diciembre: de 1 a 3 años, 15 días; de 3 a 10 años, 19; desde 10 años, 21. Con menos de un año es proporcional. El día de salario es el salario mensual ÷ 30, sin comisiones.</p>
+    <ol><li>Entre a la vista <b>Aguinaldo</b>. Revise el cálculo de cada empleada.</li><li>Toque <b>Imprimir comprobantes</b> para que cada una firme.</li><li>Toque <b>Ver el pago</b>, elija la <b>Fecha de pago</b> y toque <b>Marcar como pagado</b>. El botón se habilita desde el 12 de diciembre.</li></ol>
+    <h2 id="quincena-25">Quincena 25</h2>
+    <figure><img src="../img/manual/94-quincena25.webp" alt="La Quincena 25 que se paga en enero." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 33.</b> La Quincena 25 que se paga en enero.</figcaption></figure>
+    <p>Es la mitad del salario mensual, sin comisiones, por el año que va del 15 de enero al 14 de enero. Con menos de un año es proporcional a los días. Solo aplica a salarios de hasta $1,500 al mes; a los demás les dice «No aplica». Se paga del 15 al 25 de enero y se marca igual que el aguinaldo.</p>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>Marcar como pagado no se puede deshacer desde la pantalla.</li><li>El aguinaldo y la Quincena 25 son pagos aparte de la planilla de la quincena. Sus partidas contables las registra la contadora en Partidas.</li></ul></div>
+    <nav class="manual-pasar print:hidden" aria-label="Otros capítulos"><a href="empleados.html">← 12. Empleados</a><a href="index.html">Todos los capítulos</a><a href="facturacion.html">14. Facturación electrónica →</a></nav>
+  </main>
+  <script src="../js/ayuda.js"></script>
+</body>
+</html>

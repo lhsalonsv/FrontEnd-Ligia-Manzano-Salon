@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Primeros pasos · Manual de usuario · Ligia Manzano Salón</title>
+  <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<!-- Generado por manual/generar-html.js desde el manual de usuario 3.1. No se edita a mano. -->
+<body class="bg-fondo-sutil">
+  <header class="manual-barra">
+    <a href="index.html" class="flex items-center gap-2 font-semibold"><img src="../img/favicon.svg" alt="" class="size-7">Manual de usuario</a>
+    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.1 · 19 de diciembre de 2026</span>
+    <button type="button" id="imprimir" class="btn btn-secundario ml-auto h-9 px-3 text-sm print:hidden">Imprimir / PDF</button>
+  </header>
+  <main class="manual">
+    <div class="manual-portada"><p>Capítulo 2</p><h1>Primeros pasos</h1></div>
+    <nav class="manual-indice" aria-label="Contenido del capítulo"><b>Contenido</b><ol><li><a href="#que-es-el-sistema">Qué es el sistema</a></li><li><a href="#que-se-necesita">Qué se necesita</a></li><li><a href="#roles-que-ve-cada-persona">Roles: qué ve cada persona</a></li><li><a href="#entrar-al-sistema">Entrar al sistema</a></li><li><a href="#contrasena-temporal">Contraseña temporal</a></li><li><a href="#cambiar-su-contrasena">Cambiar su contraseña</a></li><li><a href="#la-barra-superior-y-el-menu">La barra superior y el menú</a></li><li><a href="#cierre-de-sesion-por-inactividad">Cierre de sesión por inactividad</a></li><li><a href="#controles-que-se-repiten-en-todo-el-sistema">Controles que se repiten en todo el sistema</a></li><li><a href="#como-imprimir">Cómo imprimir</a></li><li><a href="#reglas-generales-del-sistema">Reglas generales del sistema</a></li></ol></nav>
+    <h2 id="que-es-el-sistema">Qué es el sistema</h2>
+    <p>Es el sistema administrativo del salón. En un solo lugar se lleva la agenda, los cobros con factura electrónica, los clientes, los servicios, el inventario, las compras, el equipo, las comisiones y la planilla, los libros de IVA y la contabilidad. Cada cambio importante queda registrado en la bitácora con el nombre de quien lo hizo y la hora.</p>
+    <h2 id="que-se-necesita">Qué se necesita</h2>
+    <ul><li>Una computadora, tableta o celular con internet y un navegador actualizado (Chrome, Edge, Firefox o Safari).</li><li>Su usuario y contraseña. Los entrega la administradora.</li><li>Para imprimir facturas, libros y recibos: una impresora que use papel tamaño carta.</li></ul>
+    <h2 id="roles-que-ve-cada-persona">Roles: qué ve cada persona</h2>
+    <p>Cada usuario tiene un rol. El rol decide qué opciones del menú aparecen y qué botones puede usar. Si un módulo no aparece en su menú, su rol no lo usa.</p>
+    <div class="manual-tabla"><table><colgroup><col class="w-[21%]"><col class="w-[26%]"><col class="w-[53%]"></colgroup>
+    <thead><tr><th>Rol</th><th>En pantalla dice</th><th>Trabajo principal</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Administrador</td><td>Todo el sistema</td><td>La dueña. Usa todos los módulos, incluida Configuración, y crea los usuarios.</td></tr>
+<tr><td class="font-semibold">Recepcionista</td><td>Agenda, cobros y clientes</td><td>Atiende a las clientas: agenda, cobra, abre y cierra la caja, y es quien anula facturas.</td></tr>
+<tr><td class="font-semibold">Contador</td><td>Reportes, facturas y planilla; no cobra ni anula</td><td>Compras, libros de IVA, inventarios, contabilidad y planilla.</td></tr>
+<tr><td class="font-semibold">Auditor</td><td>Ve todo; en contabilidad trabaja como el contador</td><td>Revisa la información. En la contabilidad, la planilla y el inventario físico también registra (decisión del salón).</td></tr></tbody>
+  </table></div>
+    <div class="manual-tabla"><table><colgroup><col class="w-[34%]"><col class="w-[17%]"><col class="w-[17%]"><col class="w-[17%]"><col class="w-[17%]"></colgroup>
+    <thead><tr><th>Módulo</th><th>Admin.</th><th>Recepción</th><th>Contador</th><th>Auditor</th></tr></thead>
+    <tbody><tr><td>Inicio</td><td>Sí</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
+<tr><td>Agenda</td><td>Sí</td><td>Sí</td><td>No</td><td>Consulta</td></tr>
+<tr><td>Punto de venta</td><td>Sí</td><td>Sí</td><td>No</td><td>No</td></tr>
+<tr><td>Clientes, Servicios</td><td>Sí</td><td>Sí</td><td>Consulta</td><td>Consulta</td></tr>
+<tr><td>Inventario</td><td>Sí</td><td>Sí</td><td>Consulta y ajusta</td><td>Consulta</td></tr>
+<tr><td>Compras y proveedores</td><td>Sí</td><td>Registra, sin cuentas contables</td><td>Sí</td><td>Consulta y cuentas</td></tr>
+<tr><td>Liquidaciones de tarjeta</td><td>Sí</td><td>No</td><td>Sí</td><td>Sí</td></tr>
+<tr><td>Empleados</td><td>Sí</td><td>No</td><td>Consulta</td><td>Consulta</td></tr>
+<tr><td>Comisiones y planilla</td><td>Sí</td><td>No</td><td>Sí</td><td>Sí</td></tr>
+<tr><td>Facturación</td><td>Consulta, reenvía y emite notas de crédito</td><td>Consulta, reenvía, corrige y anula</td><td>Consulta</td><td>Consulta</td></tr>
+<tr><td>Reportes, Libros de IVA, Registro de inventarios, Inventario físico</td><td>Sí</td><td>No</td><td>Sí</td><td>Sí</td></tr>
+<tr><td>Contabilidad</td><td>Sí</td><td>No</td><td>Sí</td><td>Sí</td></tr>
+<tr><td>Bitácora</td><td>Sí</td><td>No</td><td>No</td><td>Sí</td></tr>
+<tr><td>Configuración</td><td>Sí</td><td>No</td><td>No</td><td>No</td></tr></tbody>
+  </table></div>
+    <h2 id="entrar-al-sistema">Entrar al sistema</h2>
+    <figure><img src="../img/manual/01-entrar.webp" alt="La pantalla para entrar al sistema." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 1.</b> La pantalla para entrar al sistema.</figcaption></figure>
+    <ol><li>Abra la dirección del sistema en el navegador. Aparece la pantalla <b>Iniciar sesión</b>.</li><li>Escriba su <b>Usuario</b>. No es un correo: es el usuario que le asignó la administradora (por ejemplo, recepcion).</li><li>Escriba su <b>Contraseña</b>. Con <b>Mostrar</b> puede ver lo que escribió y con <b>Ocultar</b> la vuelve a esconder.</li><li>Toque <b>Entrar</b>. El sistema abre la pantalla Inicio.</li></ol>
+    <h3>Botones y acciones</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Mostrar / Ocultar</td><td>Muestra u oculta la contraseña que escribió.</td><td>Cuando no está segura de haberla escrito bien.</td></tr>
+<tr><td class="font-semibold">Entrar</td><td>Revisa el usuario y la contraseña y abre el sistema.</td><td>Cada vez que empieza a trabajar.</td></tr></tbody>
+  </table></div>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>Si se equivoca cinco veces seguidas, la cuenta se bloquea 15 minutos. Por seguridad, el mensaje es el mismo que el de una contraseña incorrecta.</li><li>Si tiene activado Bloq Mayús, el sistema se lo avisa debajo de la contraseña.</li><li>No hay recuperación por correo. Si olvidó su contraseña, pídale a la administradora que la restablezca (capítulo 21).</li></ul></div>
+    <h2 id="contrasena-temporal">Contraseña temporal</h2>
+    <p>Un usuario nuevo, o alguien a quien la administradora le restableció la contraseña, entra con una contraseña temporal. Antes de usar el sistema, el sistema le pide elegir una nueva. Hasta que la cambie no puede abrir ningún módulo.</p>
+    <h2 id="cambiar-su-contrasena">Cambiar su contraseña</h2>
+    <figure><img src="../img/manual/03-cambiar-contrasena.webp" alt="Cambiar la contraseña desde el candado de la barra superior." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 2.</b> Cambiar la contraseña desde el candado de la barra superior.</figcaption></figure>
+    <ol><li>Toque el candado de la barra superior. Se abre la pantalla <b>Cambiar contraseña</b>.</li><li>Escriba su <b>Contraseña actual</b>.</li><li>Escriba la <b>Contraseña nueva</b>: al menos 12 caracteres y distinta de la actual. Una frase corta es fácil de recordar y difícil de adivinar.</li><li>Repítala en <b>Escríbala otra vez</b>. Con <b>Mostrar contraseñas</b> puede ver lo que escribe.</li><li>Toque <b>Cambiar contraseña</b>.</li></ol>
+    <p>Al cambiarla se cierran todas sus sesiones abiertas y entra de nuevo con la contraseña nueva. <b>Volver al inicio</b> sale sin cambiar nada.</p>
+    <h2 id="la-barra-superior-y-el-menu">La barra superior y el menú</h2>
+    <figure><img src="../img/manual/02-inicio.webp" alt="La pantalla Inicio con el menú a la izquierda y la barra superior." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 3.</b> La pantalla Inicio con el menú a la izquierda y la barra superior.</figcaption></figure>
+    <p>Todas las pantallas comparten dos elementos:</p>
+    <ul><li><b>El menú de la izquierda.</b> Agrupa los módulos. Solo muestra los que su rol usa. El módulo abierto queda marcado. En un celular o tableta el menú se esconde: ábralo con el botón ☰ (<b>Abrir menú</b>) y ciérrelo con la X, con la tecla Esc o tocando fuera de él.</li><li><b>La barra superior.</b> Muestra el nombre de la pantalla, el botón principal de esa pantalla (por ejemplo <b>Nueva cita</b> o <b>Registrar compra</b>), sus iniciales, su nombre y su rol, el candado para cambiar la contraseña y <b>Salir</b>.</li></ul>
+    <h3>Botones y acciones</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">☰ Abrir menú</td><td>Muestra el menú en pantallas pequeñas.</td><td>En celular o tableta, para cambiar de módulo.</td></tr>
+<tr><td class="font-semibold">Botón principal</td><td>Empieza la tarea más común de la pantalla.</td><td>Cuando va a crear algo nuevo en ese módulo.</td></tr>
+<tr><td class="font-semibold">Candado</td><td>Abre Cambiar contraseña.</td><td>Cuando quiere cambiar su contraseña.</td></tr>
+<tr><td class="font-semibold">Salir</td><td>Cierra su sesión y vuelve a la pantalla para entrar.</td><td>Al terminar su turno o si se aleja de la computadora.</td></tr></tbody>
+  </table></div>
+    <h2 id="cierre-de-sesion-por-inactividad">Cierre de sesión por inactividad</h2>
+    <p>Si pasan 30 minutos sin usar el sistema, la sesión se cierra sola y aparece «Se cerró la sesión. Pasaron 30 minutos sin uso.». Cerrar la pestaña del navegador también cierra la sesión. Lo que ya se guardó no se pierde; lo que estaba escribiendo sin guardar, sí.</p>
+    <h2 id="controles-que-se-repiten-en-todo-el-sistema">Controles que se repiten en todo el sistema</h2>
+    <div class="manual-tabla"><table><colgroup><col class="w-[26%]"><col class="w-[74%]"></colgroup>
+    <thead><tr><th>Control</th><th>Cómo funciona</th></tr></thead>
+    <tbody><tr><td>Fecha</td><td>Toque el campo para abrir el calendario. Elija el día o escríbalo. Las flechas del calendario cambian de mes. Algunas fechas no se permiten (por ejemplo, una compra futura) y salen en gris.</td></tr>
+<tr><td>Hora</td><td>Toque <b>Elegir</b> y escoja la hora en la lista. Las horas se muestran como en el reloj del salón (a. m. y p. m.).</td></tr>
+<tr><td>Mes</td><td>En los libros y reportes, las flechas <b>Mes anterior</b> y <b>Mes siguiente</b> cambian de mes; el selector <b>Elegir mes</b> salta a uno lejano.</td></tr>
+<tr><td>Buscador</td><td>Escriba parte del nombre, teléfono, número o código. La lista se filtra mientras escribe.</td></tr>
+<tr><td>Filtros</td><td>Botones con un número al lado (por ejemplo <b>Este mes 3</b>). El número dice cuántos registros hay en ese filtro. El filtro activo queda marcado.</td></tr>
+<tr><td>Panel derecho</td><td>Al tocar una fila, su ficha o detalle se abre a la derecha. Los formularios también se abren ahí. En celular el panel ocupa toda la pantalla; ciérrelo con la X o con <b>Cancelar</b>.</td></tr>
+<tr><td>Cambios sin guardar</td><td>Si sale de un formulario con cambios sin guardar, el sistema pregunta antes. Elija Cancelar para volver y guardar.</td></tr>
+<tr><td>Errores en un campo</td><td>Si un dato no es válido, el campo se marca en rojo con la explicación debajo. Corrija y vuelva a guardar.</td></tr>
+<tr><td>Descargar Excel</td><td>Baja un archivo .xlsx con lo que ve en pantalla, con el formato del salón. Se guarda en la carpeta de descargas del navegador.</td></tr></tbody>
+  </table></div>
+    <h2 id="como-imprimir">Cómo imprimir</h2>
+    <p>Hay tres tipos de impresiones:</p>
+    <ul><li><b>Documentos del cliente</b> (factura, crédito fiscal, nota de crédito): carta vertical. Se abren desde Facturación o desde el Punto de venta.</li><li><b>Libros legales</b> (libros de IVA, registro de inventarios, Libro Diario Mayor, estados financieros): carta horizontal, foliados, con la firma del contador.</li><li><b>Otros</b> (partidas, recibos de planilla, acta del inventario físico, reportes): carta, sin folio.</li></ul>
+    <ol><li>En la barra de arriba de la hoja, complete lo que pide: el <b>Primer folio</b> (solo en libros foliados) y el <b>Nombre del contador</b>. El sistema recuerda el nombre para la próxima vez.</li><li>Toque <b>Imprimir</b>.</li><li>En la ventana de impresión del navegador elija la impresora, tamaño <b>Carta</b> y la orientación que indica la hoja. Para guardar en PDF, elija «Guardar como PDF».</li><li>Después de imprimir, anote el folio siguiente que muestra el sistema.</li></ol>
+    <div class="manual-aviso manual-aviso-nota"><b>Consejo</b><p>Los libros legales se imprimen sobre hojas que ya traen su folio sellado. Vea «Libros foliados» en el capítulo 16.</p></div>
+    <h2 id="reglas-generales-del-sistema">Reglas generales del sistema</h2>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>Lo aplicado o cerrado no se borra ni se edita. Se corrige con otro movimiento que lo compensa: una partida inversa, un ajuste de inventario, una nota de crédito o una anulación.</li><li>Desactivar no borra. Un servicio, producto, proveedor o usuario desactivado conserva todo su historial.</li><li>Todo cambio importante queda en la bitácora con su nombre y la hora.</li><li>Los montos están en dólares. Los precios de venta incluyen IVA (13 %). Los costos de compra se escriben sin IVA.</li></ul></div>
+    <nav class="manual-pasar print:hidden" aria-label="Otros capítulos"><a href="acerca.html">← 1. Acerca de este manual</a><a href="index.html">Todos los capítulos</a><a href="rutinas.html">3. Rutinas del salón →</a></nav>
+  </main>
+  <script src="../js/ayuda.js"></script>
+</body>
+</html>

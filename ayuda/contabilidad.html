@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contabilidad · Manual de usuario · Ligia Manzano Salón</title>
+  <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<!-- Generado por manual/generar-html.js desde el manual de usuario 3.1. No se edita a mano. -->
+<body class="bg-fondo-sutil">
+  <header class="manual-barra">
+    <a href="index.html" class="flex items-center gap-2 font-semibold"><img src="../img/favicon.svg" alt="" class="size-7">Manual de usuario</a>
+    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.1 · 19 de diciembre de 2026</span>
+    <button type="button" id="imprimir" class="btn btn-secundario ml-auto h-9 px-3 text-sm print:hidden">Imprimir / PDF</button>
+  </header>
+  <main class="manual">
+    <div class="manual-portada"><p>Capítulo 19</p><h1>Contabilidad</h1></div>
+    <nav class="manual-indice" aria-label="Contenido del capítulo"><b>Contenido</b><ol><li><a href="#partidas">Partidas</a></li><li><a href="#contabilizar">Contabilizar</a></li><li><a href="#reportes-contables">Reportes contables</a></li><li><a href="#parametros">Parámetros</a></li></ol></nav>
+    <dl class="manual-ficha"><dt>Para qué sirve</dt><dd>Llevar la contabilidad formal del salón: plan de cuentas, partidas, contabilización automática, libros, estados financieros y cierre del año.</dd><dt>Quién lo usa</dt><dd>Administrador, Contador y Auditor. Los tres pueden crear, aplicar y anular partidas, cerrar meses y cambiar los parámetros.</dd><dt>Cuándo se usa</dt><dd>Cada mes (contabilizar, revisar, aplicar y cerrar el mes) y al cierre del ejercicio.</dd><dt>Dónde está</dt><dd>Menú → <b>Contabilidad</b>. Pestañas <b>Partidas</b>, <b>Contabilizar</b>, <b>Reportes</b> y <b>Parámetros</b>.</dd></dl>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><p>Empiece siempre por Parámetros: sin un ejercicio abierto y sin la configuración contable no se pueden registrar partidas. El sistema lo avisa y lleva ahí.</p></div>
+    <h2 id="partidas">Partidas</h2>
+    <figure><img src="../img/manual/F0-partidas.webp" alt="La lista de partidas contables." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 50.</b> La lista de partidas contables.</figcaption></figure>
+    <p>Una partida es un asiento contable. La lista se filtra por <b>Año</b>, <b>Mes</b>, <b>Tipo</b> y <b>Estado</b> (Borrador o Aplicada), y se busca por número o concepto. Una partida anulada dice «Anulada por …» y su inversa «Anulación de …».</p>
+    <h3>Crear una partida</h3>
+    <figure><img src="../img/manual/F2-partida-nueva.webp" alt="Una partida nueva." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 51.</b> Una partida nueva.</figcaption></figure>
+    <ol><li>Toque <b>Nueva partida</b>.</li><li>Elija la <b>Fecha</b> (debe ser de un mes abierto; debajo dice cuáles lo están), el <b>Tipo</b> y escriba el <b>Concepto</b>.</li><li>En cada línea, busque la cuenta por código o nombre, escriba el concepto de la línea y ponga el monto en <b>Debe</b> o en <b>Haber</b> (solo uno por línea).</li><li>Toque <b>Agregar línea</b> si necesita más. La X de una línea la quita.</li><li>Revise los totales: la <b>Diferencia</b> debe ser $0.00.</li><li>Toque <b>Guardar borrador</b> para seguir después, o <b>Guardar y aplicar</b> para dejarla definitiva.</li></ol>
+    <p>Si no se puede aplicar, el sistema dice por qué: menos de 2 líneas, no cuadra, está en cero o el mes está cerrado. Si la fecha tiene más de 2 meses de atraso, avisa (art. 139 del Código Tributario).</p>
+    <p>Al aplicarse, la partida recibe su número: el mes más un correlativo por tipo. Por ejemplo, 110003 es la tercera de noviembre de ese tipo.</p>
+    <h3>El detalle de una partida</h3>
+    <figure><img src="../img/manual/F1-partida.webp" alt="El detalle de una partida aplicada." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 52.</b> El detalle de una partida aplicada.</figcaption></figure>
+    <h3>Botones y acciones</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Aplicar</td><td>Deja definitivo un borrador y le asigna su número.</td><td>Cuando el borrador está revisado y cuadra.</td></tr>
+<tr><td class="font-semibold">Editar</td><td>Abre el borrador para cambiarlo.</td><td>Para completar o corregir un borrador.</td></tr>
+<tr><td class="font-semibold">Eliminar</td><td>Borra el borrador (pide confirmación: <b>Eliminar borrador</b>).</td><td>Cuando el borrador sobra, incluso si está vacío.</td></tr>
+<tr><td class="font-semibold">Anular</td><td>Pide motivo y fecha, y crea la partida inversa enlazada (<b>Anular partida</b>).</td><td>Para corregir una partida aplicada. Después registre la correcta.</td></tr>
+<tr><td class="font-semibold">Imprimir</td><td>Abre la partida con firmas de Hecho por, Revisado por y Autorizado por.</td><td>Para el archivo de partidas.</td></tr>
+<tr><td class="font-semibold">Excel</td><td>Baja la partida en Excel.</td><td>Para revisarla fuera del sistema.</td></tr></tbody>
+  </table></div>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>Una partida aplicada no se edita ni se borra (art. 139 del Código Tributario, art. 439 del Código de Comercio). Se anula con una partida inversa.</li><li>Un borrador, aunque esté vacío, impide cerrar su mes. Aplíquelo o elimínelo.</li><li>El motivo de una anulación admite hasta 200 caracteres.</li></ul></div>
+    <h2 id="contabilizar">Contabilizar</h2>
+    <figure><img src="../img/manual/F3-contabilizar.webp" alt="Contabilizar: borradores de partidas a partir de las ventas." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 53.</b> Contabilizar: borradores de partidas a partir de las ventas.</figcaption></figure>
+    <p>Arma, con lo que todavía no está en la contabilidad, el borrador de cada partida. Nada se aplica solo: se revisa y se aplica en Partidas.</p>
+    <div class="manual-tabla"><table><colgroup><col class="w-[21%]"><col class="w-[79%]"></colgroup>
+    <thead><tr><th>Pestaña</th><th>Qué contabiliza</th></tr></thead>
+    <tbody><tr><td>Ventas</td><td>Facturas y créditos fiscales emitidos: una partida por día.</td></tr>
+<tr><td>Compras</td><td>Compras y notas de los proveedores, con las cuentas elegidas en cada compra.</td></tr>
+<tr><td>Planilla</td><td>Las quincenas cerradas: sueldos, comisiones, vacación y retenciones.</td></tr>
+<tr><td>Tarjetas</td><td>Las liquidaciones de tarjeta: lo cobrado sale de Clientes y entra al banco, con el anticipo y la comisión.</td></tr></tbody>
+  </table></div>
+    <ol><li>Abra <b>Contabilizar</b> y elija la pestaña.</li><li>Elija <b>Desde</b> y <b>Hasta</b> y toque <b>Ver pendientes</b>.</li><li>Revise cuántos borradores se crearán, con qué documentos y su vista previa (cuenta, debe y haber).</li><li>Toque <b>Generar borradores</b>.</li><li>Vaya a <b>Partidas</b>, revise cada borrador y aplíquelo.</li></ol>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><p>Las cuentas que usa Contabilizar se eligen en <b>Parámetros → Configuración</b>. Si falta una, el sistema lo avisa antes de generar.</p></div>
+    <h2 id="reportes-contables">Reportes contables</h2>
+    <figure><img src="../img/manual/F4-reportes-contables.webp" alt="El resumen contable con la gráfica de los últimos 6 meses." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 54.</b> El resumen contable con la gráfica de los últimos 6 meses.</figcaption></figure>
+    <p>Son de solo lectura y salen de las partidas aplicadas. Cada reporte tiene <b>Imprimir</b> y <b>Excel</b>.</p>
+    <div class="manual-tabla"><table><colgroup><col class="w-[28%]"><col class="w-[72%]"></colgroup>
+    <thead><tr><th>Reporte</th><th>Qué muestra y cuándo usarlo</th></tr></thead>
+    <tbody><tr><td>Resumen</td><td>Ingresos, costos y gastos, y utilidad del mes y del año, con la gráfica de 6 meses. Para ver cómo va el negocio.</td></tr>
+<tr><td>Libro Diario Mayor</td><td>El libro legal: por mes, cada cuenta con su saldo anterior, sus cargos y abonos y su saldo. Se imprime foliado sobre sus hojas selladas.</td></tr>
+<tr><td>Libro diario</td><td>Las partidas entre dos fechas, por tipo. Para revisar asientos.</td></tr>
+<tr><td>Libro mayor</td><td>Una cuenta con sus subcuentas, por partida o por día, con saldo anterior y saldo corrido. Para revisar una cuenta.</td></tr>
+<tr><td>Balance de comprobación</td><td>Por año, mes y nivel: saldo inicial, debe, haber y saldo final. Indica si cuadra. Tocar una cuenta abre su mayor.</td></tr>
+<tr><td>Balance General</td><td>Activo contra pasivo más capital, con la utilidad del año. Indica si cuadra.</td></tr>
+<tr><td>Estado de Resultados</td><td>Ingresos, costos y gastos; utilidad antes de impuesto, impuesto sobre la renta y utilidad neta.</td></tr></tbody>
+  </table></div>
+    <figure><img src="../img/manual/F5-balance-comprobacion.webp" alt="El balance de comprobación." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 55.</b> El balance de comprobación.</figcaption></figure>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><p>Los estados financieros llevan firmas del representante legal, el contador y el auditor externo. Los ingresos y gastos vuelven a cero cada año.</p></div>
+    <h2 id="parametros">Parámetros</h2>
+    <h3>Plan de cuentas</h3>
+    <figure><img src="../img/manual/F6-plan-cuentas.webp" alt="El plan de cuentas en árbol." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 56.</b> El plan de cuentas en árbol.</figcaption></figure>
+    <p>Son las cuentas del salón en árbol. Las cuentas en negrita son agrupadoras y no reciben partidas.</p>
+    <h3>Botones y acciones</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Buscador y filtro por tipo</td><td>Encuentran una cuenta por código o nombre.</td><td>Antes de crear una cuenta, para no duplicarla.</td></tr>
+<tr><td class="font-semibold">Expandir todo / Contraer todo</td><td>Abren o cierran el árbol completo.</td><td>Para revisar todo el catálogo.</td></tr>
+<tr><td class="font-semibold">Excel</td><td>Baja el plan de cuentas.</td><td>Para revisarlo o enviarlo al auditor.</td></tr>
+<tr><td class="font-semibold">Nueva cuenta</td><td>Abre el formulario de cuenta.</td><td>Cuando la contadora necesita una cuenta nueva.</td></tr>
+<tr><td class="font-semibold">Editar</td><td>Cambia el nombre o desactiva una cuenta.</td><td>Cuando una cuenta ya no se usa.</td></tr></tbody>
+  </table></div>
+    <ol><li>Toque <b>Nueva cuenta</b> y elija la <b>Cuenta padre</b>.</li><li>Escriba el <b>Código</b>: empieza con el del padre y no se cambia después.</li><li>Escriba el <b>Nombre</b> y elija <b>Tipo</b>, <b>Naturaleza</b> y <b>Nivel</b> (mayor que el del padre).</li><li>Marque <b>Acepta movimiento</b> si recibirá partidas, y toque <b>Guardar</b>.</li></ol>
+    <h3>Ejercicios y períodos</h3>
+    <figure><img src="../img/manual/F7-ejercicios.webp" alt="Los meses del ejercicio y el panel de cierre." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 57.</b> Los meses del ejercicio y el panel de cierre.</figcaption></figure>
+    <h3>Botones y acciones</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Cerrar (un mes)</td><td>Cierra el mes: ya no recibe partidas.</td><td>Cuando el mes está contabilizado, revisado y sin borradores. Solo el mes abierto más antiguo.</td></tr>
+<tr><td class="font-semibold">Reabrir (un mes)</td><td>Vuelve a abrir el último mes cerrado. Queda en la bitácora.</td><td>Solo si hay que corregir algo de ese mes.</td></tr>
+<tr><td class="font-semibold">Nuevo ejercicio</td><td>Crea el año siguiente con sus 12 meses.</td><td>Al empezar el año.</td></tr>
+<tr><td class="font-semibold">Generar partida de cierre</td><td>Deja en cero ingresos y gastos y pasa el resultado a utilidad o pérdida del ejercicio. Queda en borrador.</td><td>En diciembre, después de los ajustes de la contadora.</td></tr>
+<tr><td class="font-semibold">Cerrar ejercicio</td><td>Cierra el año. Deja en borrador, en enero, el traslado del resultado a ejercicios anteriores.</td><td>Al final, con los 12 meses cerrados.</td></tr></tbody>
+  </table></div>
+    <p>El cierre del año sigue este orden:</p>
+    <ol><li>Ajustes de la contadora en diciembre: depreciación, provisiones, impuesto sobre la renta y reserva legal. El sistema no los calcula; muestra el 7 % de la reserva legal como referencia.</li><li>Toque <b>Generar partida de cierre</b>, revísela y aplíquela.</li><li>Cierre los 12 meses.</li><li>Toque <b>Cerrar ejercicio</b>.</li></ol>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><p>Cerrar el ejercicio es irreversible. Hágalo solo con la aprobación de la contadora y el auditor.</p></div>
+    <h3>Tipos de partida</h3>
+    <p>Son ocho: CHE, COB, COM, EGR, ING, INV, PDA (diario, el predeterminado) y VTA. <b>Nuevo tipo</b> agrega otro y <b>Editar</b> cambia su nombre.</p>
+    <h3>Configuración contable</h3>
+    <figure><img src="../img/manual/F8-config-contable.webp" alt="Las cuentas que usa la contabilidad automática." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 58.</b> Las cuentas que usa la contabilidad automática.</figcaption></figure>
+    <p>Aquí la contadora elige las cuentas especiales: las del cierre (Pérdidas y Ganancias, utilidad y pérdida del ejercicio y de ejercicios anteriores, reserva legal), clientes, proveedores, IVA, caja, sueldos, comisiones, vacaciones, retenciones y las reglas de Contabilizar. Sin estas cuentas no se puede contabilizar ni cerrar el año. Toque <b>Guardar</b> al terminar.</p>
+    <nav class="manual-pasar print:hidden" aria-label="Otros capítulos"><a href="inventario-fisico.html">← 18. Inventario físico</a><a href="index.html">Todos los capítulos</a><a href="bitacora.html">20. Bitácora →</a></nav>
+  </main>
+  <script src="../js/ayuda.js"></script>
+</body>
+</html>

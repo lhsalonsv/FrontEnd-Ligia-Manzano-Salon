@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Liquidaciones de tarjeta · Manual de usuario · Ligia Manzano Salón</title>
+  <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<!-- Generado por manual/generar-html.js desde el manual de usuario 3.1. No se edita a mano. -->
+<body class="bg-fondo-sutil">
+  <header class="manual-barra">
+    <a href="index.html" class="flex items-center gap-2 font-semibold"><img src="../img/favicon.svg" alt="" class="size-7">Manual de usuario</a>
+    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.1 · 19 de diciembre de 2026</span>
+    <button type="button" id="imprimir" class="btn btn-secundario ml-auto h-9 px-3 text-sm print:hidden">Imprimir / PDF</button>
+  </header>
+  <main class="manual">
+    <div class="manual-portada"><p>Capítulo 11</p><h1>Liquidaciones de tarjeta</h1></div>
+    <nav class="manual-indice" aria-label="Contenido del capítulo"><b>Contenido</b><ol><li><a href="#lo-que-ve">Lo que ve</a></li><li><a href="#registrar-una-liquidacion">Registrar una liquidación</a></li></ol></nav>
+    <dl class="manual-ficha"><dt>Para qué sirve</dt><dd>Registrar lo que el banco deposita por los cobros con tarjeta: lo cobrado, el anticipo del 2 % de IVA, la comisión del banco y lo depositado. Lo cobrado con tarjeta queda en Clientes; la liquidación lo pasa al banco.</dd><dt>Quién lo usa</dt><dd>Administrador, Contador y Auditor.</dd><dt>Cuándo se usa</dt><dd>Cada vez que llega una liquidación del banco (su documento es un DTE 09). Antes de declarar el IVA del mes.</dd><dt>Dónde está</dt><dd>Menú → <b>Liquidaciones de tarjeta</b>.</dd></dl>
+    <figure><img src="../img/manual/70-liquidaciones.webp" alt="Las liquidaciones de tarjeta del mes." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 24.</b> Las liquidaciones de tarjeta del mes.</figcaption></figure>
+    <h2 id="lo-que-ve">Lo que ve</h2>
+    <p>El mes (con flechas y <b>Elegir mes</b>) y la lista: fecha, banco y documento, <b>Liquidado</b>, <b>Anticipo</b>, <b>Comisión</b>, <b>Depositado</b> y <b>Estado</b> (<b>Pendiente</b> o <b>Contabilizada</b>). Al pie, el total del mes.</p>
+    <h3>Botones y acciones</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Nueva liquidación</td><td>Abre el formulario.</td><td>Cuando llega el documento del banco.</td></tr>
+<tr><td class="font-semibold">Una fila</td><td>Abre el detalle de la liquidación.</td><td>Para revisarla.</td></tr>
+<tr><td class="font-semibold">Editar / Borrar</td><td>Cambian o eliminan una liquidación pendiente.</td><td>Si se registró con un error y todavía no está contabilizada.</td></tr>
+<tr><td class="font-semibold">Guardar liquidación / Cancelar</td><td>Guardan el formulario o lo cierran.</td><td>Al terminar.</td></tr></tbody>
+  </table></div>
+    <h2 id="registrar-una-liquidacion">Registrar una liquidación</h2>
+    <figure><img src="../img/manual/71-liquidacion-nueva.webp" alt="El formulario de una liquidación nueva." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 25.</b> El formulario de una liquidación nueva.</figcaption></figure>
+    <ol><li>Toque <b>Nueva liquidación</b>.</li><li>Escriba la <b>Fecha</b>, elija el <b>Banco</b> y escriba el <b>Número del documento</b>.</li><li>Escriba el <b>Código de generación</b> del DTE 09 (36 caracteres) y, si el banco lo mandó, el <b>Sello de recepción</b> (lo pide el anexo del 2 %).</li><li>Elija el <b>Período de IVA</b>: el mes en que se declara el anticipo.</li><li>Escriba lo <b>Cobrado con tarjeta</b>. El <b>Monto sujeto</b> se propone solo (lo cobrado sin IVA); si el DTE 09 trae otro, escriba ese.</li><li>Revise el <b>Anticipo 2 %</b>: el 2 % del monto sujeto, o 0 si el banco no lo retuvo.</li><li>Escriba la <b>Comisión con IVA</b> que cobró el banco y elija la <b>Cuenta del banco</b> donde entró el dinero.</li><li>Revise <b>Depositado por el banco</b>: se calcula solo (cobrado − anticipo − comisión) y debe coincidir con el estado de cuenta.</li><li>Toque <b>Guardar liquidación</b>.</li></ol>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>La comisión del banco se registra además como una compra de gasto, con el crédito fiscal que manda el banco.</li><li>Las liquidaciones pendientes se pasan a la contabilidad desde <b>Contabilidad → Contabilizar → Tarjetas</b>.</li><li>Una liquidación contabilizada ya no se edita ni se borra.</li><li>El anticipo del 2 % aparece en Libros de IVA, en la casilla 161 del F-07.</li></ul></div>
+    <nav class="manual-pasar print:hidden" aria-label="Otros capítulos"><a href="compras.html">← 10. Compras y proveedores</a><a href="index.html">Todos los capítulos</a><a href="empleados.html">12. Empleados →</a></nav>
+  </main>
+  <script src="../js/ayuda.js"></script>
+</body>
+</html>

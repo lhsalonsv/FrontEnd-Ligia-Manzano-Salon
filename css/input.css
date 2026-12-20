@@ -293,3 +293,41 @@
     .dte-ticket { @apply mx-auto my-0 px-0 pt-2 pb-0 shadow-none; }
   }
 }
+
+/* Ayuda: el manual de usuario por capítulo (ayuda/*.html, generado por manual/generar-html.js). Modo lectura: una columna de ~70 caracteres. */
+@layer components {
+  .manual-barra { @apply sticky top-0 z-10 flex h-14 items-center gap-4 border-b border-borde-default bg-fondo-superficie px-4 sm:px-8 print:hidden; }
+  .manual { @apply mx-auto max-w-3xl px-4 pt-8 pb-16 text-15 leading-relaxed text-texto-principal sm:px-8 print:max-w-none print:p-0; page: vertical; }
+  .manual-portada { @apply mb-6 rounded-grande bg-marca-negro px-6 py-6 text-texto-sobre-oscuro print:rounded-none print:bg-transparent print:p-0 print:text-texto-principal; }
+  .manual-portada p { @apply m-0 text-13 font-semibold tracking-wide text-rojo-300 uppercase print:text-marca-rojo; }
+  .manual-portada h1 { @apply mt-1 text-3xl font-bold; }
+  .manual-indice { @apply mb-8 rounded-medio border border-borde-default bg-fondo-superficie px-5 py-4 print:hidden; }
+  .manual-indice > b { @apply text-13 font-semibold tracking-wide text-texto-secundario uppercase; }
+  .manual-indice ol { @apply mt-2 list-decimal space-y-1 pl-5; }
+  .manual-indice a, .manual-pasar a, .manual p a { @apply text-texto-principal underline decoration-borde-fuerte underline-offset-2 hover:decoration-marca-rojo; }
+  .manual h2 { @apply mt-10 mb-3 scroll-mt-20 border-l-4 border-marca-rojo pl-3 text-2xl font-semibold break-after-avoid; }
+  .manual h3 { @apply mt-6 mb-2 text-lg font-semibold break-after-avoid; }
+  .manual > p, .manual-aviso p { @apply my-3; }
+  .manual > ul, .manual-aviso ul { @apply my-3 list-disc space-y-1 pl-6; }
+  .manual > ol { @apply my-3 list-decimal space-y-2 pl-6 marker:font-semibold marker:text-marca-rojo; }
+  .manual-sub { @apply mt-5 mb-2 font-semibold text-marca-rojo; }
+  .manual-ficha { @apply my-4 grid grid-cols-[9rem_1fr] overflow-hidden rounded-medio border border-borde-default bg-fondo-superficie text-sm max-sm:grid-cols-1; }
+  .manual-ficha dt { @apply bg-rojo-50 px-3 py-2 font-semibold; }
+  .manual-ficha dd { @apply m-0 border-b border-borde-default px-3 py-2 last:border-b-0 sm:border-b; }
+  .manual-ficha dt:not(:last-of-type) { @apply sm:border-b sm:border-borde-default; }
+  .manual-tabla { @apply my-4 overflow-x-auto rounded-medio border border-borde-default bg-fondo-superficie; }
+  .manual-tabla table { @apply w-full min-w-[540px] table-fixed border-collapse text-sm print:min-w-0; }
+  .manual-tabla th { @apply bg-rojo-50 px-3 py-2 text-left align-top font-semibold; }
+  .manual-tabla td { @apply border-t border-borde-default px-3 py-2 align-top; }
+  .manual-tabla tr { @apply break-inside-avoid; }
+  .manual-aviso { @apply my-4 rounded-r-medio border-l-4 px-4 py-3 text-sm break-inside-avoid; }
+  .manual-aviso > b { @apply block; }
+  .manual-aviso-importante { @apply border-marca-rojo bg-rojo-50; }
+  .manual-aviso-importante > b { @apply text-marca-rojo; }
+  .manual-aviso-nota { @apply border-neutro-400 bg-neutro-100; }
+  .manual figure { @apply my-5 break-inside-avoid; }
+  .manual figure img { @apply h-auto w-full rounded-medio border border-borde-default; }
+  .manual figcaption { @apply mt-2 text-center text-13 text-texto-secundario; }
+  .manual-pasar { @apply mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-borde-default pt-4 text-sm; }
+  .manual-capitulos { @apply columns-1 sm:columns-2; }
+}

@@ -58,7 +58,7 @@ function pintarLista(lista) {
   const nuevo = `<button type="button" id="nuevo" class="btn btn-primario h-9 px-3 text-sm">${icono('mas')}Nuevo conteo</button>`;
   $('vista').innerHTML = `
     <div class="flex flex-wrap items-center gap-3"><h2 class="text-xl">Conteos de inventario físico</h2><div class="ml-auto">${nuevo}</div></div>
-    <form id="form-nuevo" class="tarjeta hidden flex-col gap-3 rounded-grande p-4" novalidate>
+    <form id="form-nuevo" data-ayuda="hacer-el-conteo" class="tarjeta hidden flex-col gap-3 rounded-grande p-4" novalidate>
       <label><span class="campo-etiqueta">Fecha de corte</span><span class="campo-caja h-9 min-h-0 w-auto text-sm"><input id="fecha-corte" type="date" max="${fechaIso()}" value="${fechaSugerida(lista)}" class="tabular-nums"></span></label>
       <p class="text-13 text-texto-secundario">Se cuenta lo que hay en el salón ese día. Normalmente es el 31 de diciembre; no puede ser una fecha futura.</p>
       <p id="error-fecha" class="campo-error hidden" role="alert"></p>

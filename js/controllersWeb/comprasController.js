@@ -475,7 +475,7 @@ function mostrarFormularioProveedor(proveedor = null) {
 
   panelEl.innerHTML = `
     ${htmlCabecera(editando ? `Editar ${p.nombreComercial}` : 'Nuevo proveedor', 'Los campos con * son obligatorios')}
-    <form id="form-proveedor" class="flex flex-1 flex-col" novalidate>
+    <form id="form-proveedor" data-ayuda="proveedores" class="flex flex-1 flex-col" novalidate>
       <div id="form-error" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
       <div class="flex flex-col gap-4 px-6">
         <p class="panel-titulo mb-0">Datos fiscales <span class="font-normal">vienen en el crédito fiscal del proveedor</span></p>
@@ -966,7 +966,7 @@ async function abrirRegistrar({ idProveedor = null, idProductos = [] } = {}) {
   const r = RENTA_GASTOS;
 
   $('vista-registrar').innerHTML = `
-    <form id="form-compra" class="contents" novalidate>
+    <form id="form-compra" data-ayuda="registrar-una-compra" class="contents" novalidate>
       <section class="flex min-w-0 flex-col gap-4 p-4 sm:px-8 sm:py-6" aria-labelledby="titulo-registrar">
         <div>
           <button type="button" class="mb-1 inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-texto-secundario hover:text-texto-principal" data-accion="cancelar-compra">← Compras</button>

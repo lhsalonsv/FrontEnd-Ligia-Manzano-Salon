@@ -13,6 +13,7 @@ import { icono } from './icons.js';
 import { escapar, iniciales } from './formato.js';
 import { exigirSesion, vigilarInactividad } from './session.js';
 import { salir } from '../services/authService.js';
+import { enlaceAyuda, accionAbierta } from './ayuda.js';
 import './selectores.js'; // calendario y selector de hora de todas las pantallas
 
 /**
@@ -99,6 +100,7 @@ function htmlBarra(titulo, usuario, accion) {
           <span class="text-texto-secundario">${escapar(NOMBRE_ROL[usuario.rol] ?? usuario.rol)}</span>
         </div>
       </div>
+      <a id="btn-ayuda" href="ayuda/index.html" target="_blank" rel="noopener" class="btn btn-secundario h-9 px-2.5" aria-label="Ayuda: manual de esta pantalla" title="Ayuda: manual de esta pantalla">${icono('ayuda')}</a>
       <a href="cambiar-contrasena.html" class="btn btn-secundario h-9 px-2.5" aria-label="Cambiar contraseña" title="Cambiar contraseña">${icono('candado')}</a>
       <button type="button" id="btn-salir" class="btn btn-secundario h-9 px-3 text-sm" aria-label="Salir">${icono('salir')}<span class="hidden sm:inline">Salir</span></button>
     </div>`;
@@ -134,6 +136,12 @@ export function montarLayout({ accion } = {}) {
   document.addEventListener('keydown', (e) => e.key === 'Escape' && abrir(false));
 
   document.getElementById('btn-salir').addEventListener('click', salir);
+  // El capítulo se decide al tocar el botón: la pantalla pudo cambiar de vista o abrir un formulario
+  const ayuda = document.getElementById('btn-ayuda');
+  const apuntar = () => { ayuda.href = enlaceAyuda(location.pathname.split('/').pop() || 'inicio.html', location.search, accionAbierta()); };
+  ayuda.addEventListener('pointerdown', apuntar);
+  ayuda.addEventListener('focus', apuntar);
+  apuntar();
   vigilarInactividad();
   return sesion;
 }

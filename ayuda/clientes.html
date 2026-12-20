@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clientes · Manual de usuario · Ligia Manzano Salón</title>
+  <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<!-- Generado por manual/generar-html.js desde el manual de usuario 3.1. No se edita a mano. -->
+<body class="bg-fondo-sutil">
+  <header class="manual-barra">
+    <a href="index.html" class="flex items-center gap-2 font-semibold"><img src="../img/favicon.svg" alt="" class="size-7">Manual de usuario</a>
+    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.1 · 19 de diciembre de 2026</span>
+    <button type="button" id="imprimir" class="btn btn-secundario ml-auto h-9 px-3 text-sm print:hidden">Imprimir / PDF</button>
+  </header>
+  <main class="manual">
+    <div class="manual-portada"><p>Capítulo 7</p><h1>Clientes</h1></div>
+    <nav class="manual-indice" aria-label="Contenido del capítulo"><b>Contenido</b><ol><li><a href="#lo-que-ve">Lo que ve</a></li><li><a href="#crear-o-editar-una-clienta">Crear o editar una clienta</a></li></ol></nav>
+    <dl class="manual-ficha"><dt>Para qué sirve</dt><dd>Guardar los datos de cada clienta: contacto, alergias, fórmula de color, datos para crédito fiscal e historial de visitas.</dd><dt>Quién lo usa</dt><dd>Administrador y Recepcionista. El Contador y el Auditor solo consultan.</dd><dt>Cuándo se usa</dt><dd>Al atender a una clienta nueva, cuando cambian sus datos o antes de un servicio de color.</dd><dt>Dónde está</dt><dd>Menú → <b>Clientes</b>.</dd></dl>
+    <figure><img src="../img/manual/30-clientes.webp" alt="La lista de clientes con sus filtros y la ficha abierta a la derecha." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 12.</b> La lista de clientes con sus filtros y la ficha abierta a la derecha.</figcaption></figure>
+    <h2 id="lo-que-ve">Lo que ve</h2>
+    <ul><li>El buscador <b>Buscar cliente</b> (nombre, teléfono o DUI) y los filtros <b>Todos</b>, <b>Vinieron este mes</b>, <b>Sin venir hace 60 días</b> y <b>Cumpleaños en [mes]</b>.</li><li>Las columnas <b>Cliente</b> (con su teléfono), <b>Última visita</b>, <b>Visitas</b> y <b>Gastado</b> de los últimos 12 meses, y <b>Próxima cita</b>. El punto naranja junto al nombre indica una alergia registrada.</li><li>La ficha a la derecha: alergia (en rojo), teléfono, correo («Recibe aquí sus facturas»), cumpleaños, DUI, estilista que prefiere, datos de crédito fiscal, fórmula de color y últimas visitas.</li></ul>
+    <h3>Botones y acciones</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Nuevo cliente</td><td>Abre el formulario de cliente nuevo.</td><td>Con cada clienta que viene por primera vez.</td></tr>
+<tr><td class="font-semibold">Filtros</td><td>Muestran solo un grupo de clientas.</td><td><b>Sin venir hace 60 días</b> para llamarlas; <b>Cumpleaños</b> para felicitarlas.</td></tr>
+<tr><td class="font-semibold">Una fila</td><td>Abre la ficha de la clienta.</td><td>Para ver sus datos y su historial.</td></tr>
+<tr><td class="font-semibold">Nueva cita</td><td>Abre la Agenda con la clienta elegida.</td><td>Para reservarle desde su ficha.</td></tr>
+<tr><td class="font-semibold">Editar ficha</td><td>Abre el formulario con sus datos.</td><td>Cuando cambia el teléfono, el correo o hay que anotar una alergia.</td></tr>
+<tr><td class="font-semibold">Nueva venta</td><td>Abre el Punto de venta con la clienta elegida.</td><td>Para cobrarle sin cita.</td></tr>
+<tr><td class="font-semibold">Guardar cliente / Cancelar</td><td>Guardan el formulario o lo cierran sin guardar.</td><td>Al terminar de escribir.</td></tr></tbody>
+  </table></div>
+    <h2 id="crear-o-editar-una-clienta">Crear o editar una clienta</h2>
+    <figure><img src="../img/manual/31-cliente-editar.webp" alt="El formulario de la clienta." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 13.</b> El formulario de la clienta.</figcaption></figure>
+    <ol><li>Toque <b>Nuevo cliente</b> (o <b>Editar ficha</b> en una clienta existente).</li><li>Escriba <b>Nombre</b> y <b>Teléfono</b> (de 8 a 15 dígitos). Son los únicos obligatorios.</li><li>Si quiere, complete <b>Apellido</b>, <b>Cumpleaños</b> (día y mes; los dos o ninguno), <b>Correo</b>, <b>DUI</b> y <b>Alergias o cuidados</b>. Las alergias se muestran en la agenda cada vez que tenga cita.</li><li>Si la clienta pide crédito fiscal, abra <b>Datos para crédito fiscal</b>. Al llenar un dato se piden todos: <b>Razón social</b>, <b>NIT</b>, <b>NRC</b>, <b>Actividad económica</b>, <b>Distrito</b> y <b>Dirección</b>. <b>Nombre comercial</b> es opcional.</li><li>Toque <b>Guardar cliente</b>.</li></ol>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>No se puede exigir DUI ni correo para facturarle a un consumidor final.</li><li>El correo se usa para enviarle sus facturas electrónicas. Revise que esté bien escrito: un correo inválido hace que Hacienda rechace la factura.</li><li>Anote siempre las alergias: así todo el equipo las ve antes del servicio.</li></ul></div>
+    <nav class="manual-pasar print:hidden" aria-label="Otros capítulos"><a href="pos.html">← 6. Punto de venta</a><a href="index.html">Todos los capítulos</a><a href="servicios.html">8. Servicios →</a></nav>
+  </main>
+  <script src="../js/ayuda.js"></script>
+</body>
+</html>

@@ -242,7 +242,7 @@ function mostrarAjuste(p) {
 
   panelEl.innerHTML = `
     ${htmlCabecera('Ajustar existencia', `${escapar(p.nombreProducto)} · hay ${numero(p.existencia)}`)}
-    <form id="form-ajuste" class="flex flex-1 flex-col" novalidate>
+    <form id="form-ajuste" data-ayuda="ajustar-la-existencia" class="flex flex-1 flex-col" novalidate>
       <div id="form-error" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
       <div class="flex flex-col gap-4 px-6">
         <fieldset data-campo="tipo">
@@ -378,7 +378,7 @@ function mostrarFormulario(producto = null) {
 
   panelEl.innerHTML = `
     ${htmlCabecera(editando ? `Editar ${p.nombreProducto}` : 'Nuevo producto', 'Los campos con * son obligatorios')}
-    <form id="form-producto" class="flex flex-1 flex-col" novalidate>
+    <form id="form-producto" data-ayuda="crear-un-producto" class="flex flex-1 flex-col" novalidate>
       <div id="form-error" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
       <div class="flex flex-col gap-4 px-6">
         ${campo({ nombre: 'nombreProducto', columna: 'nombre_producto', etiqueta: 'Nombre', obligatorio: true, ayuda: 'Incluye el tamaño, así se distingue en el punto de venta.', control: entrada('nombreProducto', p.nombreProducto, 'maxlength="100" autocomplete="off" placeholder="Ej.: Shampoo matizador 400 ml" aria-describedby="ayuda-nombreProducto"') })}

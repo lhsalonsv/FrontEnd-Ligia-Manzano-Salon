@@ -194,7 +194,7 @@ async function mostrarFicha(idEmpleado, aviso = '') {
 function pedirBaja() {
   const e = panelEl.empleado;
   $('zona-baja').outerHTML = `
-    <form id="form-baja" class="flex flex-col gap-3 rounded-medio bg-estado-error-fondo p-4 text-sm" novalidate>
+    <form id="form-baja" data-ayuda="dar-de-baja" class="flex flex-col gap-3 rounded-medio bg-estado-error-fondo p-4 text-sm" novalidate>
       <p><b class="font-semibold">Dar de baja a ${escapar(e.nombreEmpleado)}.</b> Deja de aparecer en la agenda y en la planilla desde esa fecha. No se borra nada.</p>
       <div data-campo="fecha_baja">
         <label class="campo-etiqueta" for="f-fechaBaja">Último día de trabajo</label>
@@ -272,7 +272,7 @@ function mostrarFormulario(empleado = null) {
 
   panelEl.innerHTML = `
     ${htmlCabecera(editando ? `Editar ${nombre(e)}` : 'Nuevo empleado', 'Los campos con * son obligatorios')}
-    <form id="form-empleado" class="flex flex-1 flex-col" novalidate>
+    <form id="form-empleado" data-ayuda="registrar-o-editar-una-empleada" class="flex flex-1 flex-col" novalidate>
       <div id="form-error" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
       <div class="flex flex-col gap-5 px-6">
         <fieldset class="flex flex-col gap-4">

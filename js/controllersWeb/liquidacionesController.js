@@ -176,7 +176,7 @@ function mostrarFormulario(liq = null) {
 
   panelEl.innerHTML = `
     ${htmlCabecera(editando ? `Editar ${l.numeroDocumento}` : 'Nueva liquidación', 'Los campos con * son obligatorios')}
-    <form id="form-liquidacion" class="flex flex-1 flex-col" novalidate>
+    <form id="form-liquidacion" data-ayuda="registrar-una-liquidacion" class="flex flex-1 flex-col" novalidate>
       <div id="form-error" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
       <div class="flex flex-col gap-4 px-6">
         <div class="aviso aviso-info">${icono('info')}<p>Lo cobrado con tarjeta quedó en Clientes; esta liquidación lo pasa al banco. La comisión registra su CCF como compra de gasto.</p></div>

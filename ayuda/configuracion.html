@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configuración · Manual de usuario · Ligia Manzano Salón</title>
+  <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<!-- Generado por manual/generar-html.js desde el manual de usuario 3.1. No se edita a mano. -->
+<body class="bg-fondo-sutil">
+  <header class="manual-barra">
+    <a href="index.html" class="flex items-center gap-2 font-semibold"><img src="../img/favicon.svg" alt="" class="size-7">Manual de usuario</a>
+    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.1 · 19 de diciembre de 2026</span>
+    <button type="button" id="imprimir" class="btn btn-secundario ml-auto h-9 px-3 text-sm print:hidden">Imprimir / PDF</button>
+  </header>
+  <main class="manual">
+    <div class="manual-portada"><p>Capítulo 21</p><h1>Configuración</h1></div>
+    <nav class="manual-indice" aria-label="Contenido del capítulo"><b>Contenido</b><ol><li><a href="#negocio-y-hacienda">Negocio y Hacienda</a></li><li><a href="#reglas-del-salon">Reglas del salón</a></li><li><a href="#usuarios-y-roles">Usuarios y roles</a></li></ol></nav>
+    <dl class="manual-ficha"><dt>Para qué sirve</dt><dd>Ajustar los datos del negocio y la conexión con Hacienda, las reglas del salón y los usuarios del sistema.</dd><dt>Quién lo usa</dt><dd>Solo el Administrador.</dd><dt>Cuándo se usa</dt><dd>Al instalar el sistema, cuando cambian los datos del negocio, el horario o las comisiones, y cada vez que alguien nuevo necesita entrar al sistema.</dd><dt>Dónde está</dt><dd>Menú → <b>Configuración</b>. Pestañas <b>Negocio y Hacienda</b>, <b>Reglas del salón</b> y <b>Usuarios y roles</b>.</dd></dl>
+    <p>Abajo de cada pestaña están el último cambio, <b>Descartar</b> (deja todo como estaba) y <b>Guardar cambios</b>. Cada cambio queda en la bitácora.</p>
+    <h2 id="negocio-y-hacienda">Negocio y Hacienda</h2>
+    <figure><img src="../img/manual/H0-config-negocio.webp" alt="Configuración: datos del negocio y conexión con Hacienda." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 60.</b> Configuración: datos del negocio y conexión con Hacienda.</figcaption></figure>
+    <p>Los datos del emisor que salen en cada factura: nombre comercial, razón social, NIT, NRC, actividad económica, teléfono, correo («Desde aquí salen las facturas»), distrito, tipo de establecimiento y dirección. Y la conexión con Hacienda: ambiente (Pruebas o Producción), establecimiento (M001), punto de venta (P001), los códigos que asigna Hacienda, el último envío y el estado del certificado de firma.</p>
+    <h3>Botones y acciones</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Probar conexión</td><td>Comprueba que el sistema puede firmar y hablar con Hacienda.</td><td>Después de cambiar el certificado o si hay rechazos por conexión.</td></tr>
+<tr><td class="font-semibold">Descartar</td><td>Deshace los cambios sin guardar.</td><td>Si se equivocó.</td></tr>
+<tr><td class="font-semibold">Guardar cambios</td><td>Guarda la pestaña.</td><td>Al terminar.</td></tr></tbody>
+  </table></div>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>La contraseña de Hacienda y la llave del certificado no se escriben aquí: las guarda el servidor por seguridad.</li><li>Cambiar NIT, NRC o establecimiento solo afecta a los documentos nuevos.</li><li>Sin el establecimiento y el punto de venta que asigna Hacienda no se puede anular.</li><li>Revise la fecha de vencimiento del certificado de firma: sin certificado vigente no se pueden emitir facturas.</li></ul></div>
+    <h2 id="reglas-del-salon">Reglas del salón</h2>
+    <figure><img src="../img/manual/H1-config-reglas.webp" alt="Las reglas del salón: horario, comisiones, formas de pago y planilla." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 61.</b> Las reglas del salón: horario, comisiones, formas de pago y planilla.</figcaption></figure>
+    <ul><li><b>Horario:</b> cada día abierto o cerrado, con su hora de apertura y cierre. La agenda solo muestra estas horas.</li><li><b>Comisiones:</b> el porcentaje por servicio (sin IVA, igual para todos) y el valor inicial por producto (cada producto puede tener el suyo).</li><li><b>Formas de pago:</b> cuáles se aceptan. El efectivo no se apaga; las demás piden referencia.</li><li><b>Planilla:</b> ISSS y AFP de la empleada y el salario tope del ISSS. La tabla de renta, la Quincena 25 y el aguinaldo van fijos en el sistema.</li></ul>
+    <p>Lo nuevo aplica a las ventas siguientes; lo ya cobrado no se recalcula.</p>
+    <h2 id="usuarios-y-roles">Usuarios y roles</h2>
+    <figure><img src="../img/manual/H2-config-usuarios.webp" alt="Los usuarios del sistema." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 62.</b> Los usuarios del sistema.</figcaption></figure>
+    <h3>Botones y acciones</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Nuevo usuario</td><td>Abre el formulario de usuario.</td><td>Cuando alguien nuevo necesita entrar al sistema.</td></tr>
+<tr><td class="font-semibold">Una fila</td><td>Abre el usuario.</td><td>Para restablecer su contraseña o desactivarlo.</td></tr>
+<tr><td class="font-semibold">Restablecer contraseña</td><td>Crea una contraseña temporal nueva y cierra sus sesiones.</td><td>Cuando la persona olvidó su contraseña.</td></tr>
+<tr><td class="font-semibold">Desactivar / Activar</td><td>Quita o devuelve el acceso. No borra nada.</td><td>Cuando alguien deja el salón o ya no debe entrar.</td></tr>
+<tr><td class="font-semibold">Copiar / Listo</td><td>Copian la contraseña temporal y cierran el cuadro.</td><td>Al crear un usuario o restablecer su contraseña.</td></tr></tbody>
+  </table></div>
+    <ol><li>Toque <b>Nuevo usuario</b>.</li><li>Escriba el nombre y el usuario, indique si es empleada (y cuál) y elija el rol.</li><li>Guarde. Aparece una contraseña temporal.</li><li>Anótela o cópiela con <b>Copiar</b> y entréguela en persona o en papel. No se vuelve a mostrar.</li><li>Toque <b>Listo</b>. La persona la cambiará al entrar.</li></ol>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>Las estilistas que no usan el sistema no necesitan usuario.</li><li>Para anular facturas, el usuario de la recepcionista debe estar ligado a su ficha de empleada.</li><li>Nunca envíe contraseñas por chat o correo.</li></ul></div>
+    <nav class="manual-pasar print:hidden" aria-label="Otros capítulos"><a href="bitacora.html">← 20. Bitácora</a><a href="index.html">Todos los capítulos</a><a href="plazos.html">Anexo A. Plazos que hay que recordar →</a></nav>
+  </main>
+  <script src="../js/ayuda.js"></script>
+</body>
+</html>

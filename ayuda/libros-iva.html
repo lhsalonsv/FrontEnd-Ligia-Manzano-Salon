@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Libros de IVA · Manual de usuario · Ligia Manzano Salón</title>
+  <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<!-- Generado por manual/generar-html.js desde el manual de usuario 3.1. No se edita a mano. -->
+<body class="bg-fondo-sutil">
+  <header class="manual-barra">
+    <a href="index.html" class="flex items-center gap-2 font-semibold"><img src="../img/favicon.svg" alt="" class="size-7">Manual de usuario</a>
+    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.1 · 19 de diciembre de 2026</span>
+    <button type="button" id="imprimir" class="btn btn-secundario ml-auto h-9 px-3 text-sm print:hidden">Imprimir / PDF</button>
+  </header>
+  <main class="manual">
+    <div class="manual-portada"><p>Capítulo 16</p><h1>Libros de IVA</h1></div>
+    <nav class="manual-indice" aria-label="Contenido del capítulo"><b>Contenido</b><ol><li><a href="#lo-que-ve">Lo que ve</a></li><li><a href="#preparar-la-declaracion-del-mes">Preparar la declaración del mes</a></li><li><a href="#libros-foliados">Libros foliados</a></li></ol></nav>
+    <dl class="manual-ficha"><dt>Para qué sirve</dt><dd>Ver el IVA de cada mes, preparar los anexos del F-07 y los libros de IVA que exige la ley, y generar la partida de impuestos.</dd><dt>Quién lo usa</dt><dd>Administrador, Contador y Auditor.</dd><dt>Cuándo se usa</dt><dd>Cada mes, antes de presentar el F-07 (vence el día 10 hábil del mes siguiente), y para imprimir los libros.</dd><dt>Dónde está</dt><dd>Menú → <b>Libros de IVA</b>.</dd></dl>
+    <figure><img src="../img/manual/C0-libros-iva.webp" alt="Los libros de IVA del mes con el débito, el crédito y la diferencia." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 43.</b> Los libros de IVA del mes con el débito, el crédito y la diferencia.</figcaption></figure>
+    <h2 id="lo-que-ve">Lo que ve</h2>
+    <ul><li>El mes, con flechas y <b>Elegir mes</b>.</li><li>Tres tarjetas: <b>Débito fiscal</b> (IVA de las ventas), <b>Crédito fiscal</b> (IVA de las compras) y <b>Diferencia a pagar</b> (antes de remanente y anticipos).</li><li>Avisos, por ejemplo si hay documentos en contingencia que hay que transmitir antes de declarar.</li><li><b>Para el F-07:</b> las casillas 161 (anticipo del 2 % de tarjetas), 162 (retención del 1 % que hicieron los clientes), 163 (percepción del 1 % que cobraron los proveedores) y 164 (remanente del mes anterior), el <b>IVA a pagar</b> y el <b>Pago a cuenta</b> (1.75 % de los ingresos).</li><li>Cinco libros: <b>Contribuyentes</b> (créditos fiscales y notas de crédito), <b>Consumidor final</b> (una fila por día con el rango de facturas), <b>Compras</b>, <b>Anulados</b> y <b>Anticipo 2 %</b>.</li></ul>
+    <h3>Botones y acciones</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Pestañas de libros</td><td>Muestran cada libro del mes.</td><td>Para revisar las ventas, compras o anulaciones.</td></tr>
+<tr><td class="font-semibold">Generar partida de impuestos</td><td>Crea en Contabilidad, en borrador, la partida que liquida el IVA del mes.</td><td>Una vez revisado el mes, antes de cerrarlo.</td></tr>
+<tr><td class="font-semibold">Archivo para Hacienda</td><td>Baja el CSV del anexo abierto para subirlo al F-07.</td><td>Al preparar la declaración.</td></tr>
+<tr><td class="font-semibold">Libro en Excel</td><td>Baja el libro abierto en Excel.</td><td>Para revisarlo o enviarlo a la contadora.</td></tr>
+<tr><td class="font-semibold">Imprimir libro</td><td>Abre el libro foliado para imprimir.</td><td>Cada mes, para el libro legal.</td></tr></tbody>
+  </table></div>
+    <h2 id="preparar-la-declaracion-del-mes">Preparar la declaración del mes</h2>
+    <ol><li>Elija el mes.</li><li>Revise que no haya avisos de contingencia ni facturas rechazadas pendientes.</li><li>Revise cada libro y las casillas del F-07.</li><li>Abra cada anexo y toque <b>Archivo para Hacienda</b>. Revise los archivos con la contadora antes de subirlos.</li><li>Toque <b>Generar partida de impuestos</b> y aplíquela en Contabilidad → Partidas.</li></ol>
+    <h2 id="libros-foliados">Libros foliados</h2>
+    <p>Los libros legales se imprimen en dos pasos, como lo pide el auditor: primero las hojas con su folio y la portada de autorización, y después, mes a mes, el libro encima de esas hojas.</p>
+    <h3>1. Imprimir las hojas foliadas</h3>
+    <figure><img src="../img/manual/C2-hojas-foliadas.webp" alt="Las hojas foliadas con su portada de autorización." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 44.</b> Las hojas foliadas con su portada de autorización.</figcaption></figure>
+    <ol><li>En la hoja del libro, toque <b>Hojas foliadas</b>.</li><li>Elija el <b>Libro</b>: ventas a contribuyentes, ventas a consumidores finales, compras, Libro Diario Mayor o Libro de Estados Financieros.</li><li>Escriba <b>Del folio</b> y <b>Al folio</b> (hasta 500 hojas por tanda). El folio 1 es la portada.</li><li>Si ya los tiene, escriba el <b>N.º de resolución</b>, el <b>Lugar</b> y la <b>Fecha</b>. Lo que falte sale como línea para llenarlo a mano.</li><li>Toque <b>Imprimir</b>. Después se sellan las hojas.</li></ol>
+    <h3>2. Imprimir el libro del mes</h3>
+    <figure><img src="../img/manual/C1-libro-impreso.webp" alt="El libro de ventas a contribuyentes listo para imprimir." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 45.</b> El libro de ventas a contribuyentes listo para imprimir.</figcaption></figure>
+    <ol><li>Toque <b>Imprimir libro</b> en Libros de IVA.</li><li>Escriba el <b>Primer folio</b> y el <b>Nombre del contador</b>.</li><li>Marque <b>Sobre hojas ya foliadas</b> si va a imprimir sobre las hojas selladas: el sistema deja libre el encabezado que ya trae la hoja y le dice qué folios poner en la impresora («Ponga en la impresora la hoja con folio 2»).</li><li>Toque <b>Imprimir</b> (carta horizontal).</li><li>Anote el folio siguiente que muestra el sistema para el próximo mes.</li></ol>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>Las notas de crédito restan.</li><li>Los documentos en contingencia ya salen en el libro (art. 141 del Código Tributario), pero hay que transmitirlos antes de declarar.</li><li>Una factura anulada en un mes posterior sale en negativo en ese mes (art. 87 del Reglamento).</li><li>Antes de subir un archivo a Hacienda, revíselo con la contadora.</li></ul></div>
+    <nav class="manual-pasar print:hidden" aria-label="Otros capítulos"><a href="reportes.html">← 15. Reportes</a><a href="index.html">Todos los capítulos</a><a href="registro-inventario.html">17. Registro de inventarios →</a></nav>
+  </main>
+  <script src="../js/ayuda.js"></script>
+</body>
+</html>

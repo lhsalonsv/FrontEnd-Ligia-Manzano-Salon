@@ -395,7 +395,7 @@ function pintarAnular() {
   const tipo = Number(f.tipoAnulacion);
   const nombreDoc = d.tipoDte === '01' ? 'factura' : 'crédito fiscal';
   const radio = (valor, texto) => `<label class="flex cursor-pointer items-center gap-2 text-15"><input type="radio" name="tipoAnulacion" ${valor === 1 ? 'id="f-tipoAnulacion"' : ''} value="${valor}" ${tipo === valor ? 'checked' : ''}>${texto}</label>`;
-  panelEl.innerHTML = `<form id="form-anular" class="flex min-h-0 flex-1 flex-col" novalidate>
+  panelEl.innerHTML = `<form id="form-anular" data-ayuda="anular-un-documento" class="flex min-h-0 flex-1 flex-col" novalidate>
     ${htmlCabecera(`Anular ${nombreDoc}`, `${escapar(d.receptorNombre ?? 'Consumidor final')} · <span class="font-mono">${escapar(numeroCorto(d.numeroControl))}</span> · ${dinero(d.totalPagar)}`)}
     <div id="error-general" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
     <div class="aviso aviso-aviso mx-6 mb-4">${icono('advertencia')}<div><b class="block font-semibold">No se puede deshacer</b>${tipo === 2
@@ -511,7 +511,7 @@ function pintarNc() {
         de ${max}</label>
       <p class="campo-error hidden" id="error-linea-${i}"></p></div>`;
   }).join('');
-  panelEl.innerHTML = `<form id="form-nc" class="flex min-h-0 flex-1 flex-col" novalidate>
+  panelEl.innerHTML = `<form id="form-nc" data-ayuda="emitir-una-nota-de-credito" class="flex min-h-0 flex-1 flex-col" novalidate>
     ${htmlCabecera('Nota de crédito', `Sobre ${escapar(numeroCorto(d.numeroControl))} · ${escapar(d.receptorNombre ?? '')}`)}
     <div id="error-general" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
     <div class="aviso aviso-info mx-6 mb-4">${icono('info')}<p>Resta del crédito fiscal; no lo anula.</p></div>
@@ -566,7 +566,7 @@ function pintarCorregir() {
   const f = estado.f;
   const r = d.rechazo;
   const nuevo = rechazoVencido(r);
-  panelEl.innerHTML = `<form id="form-corregir" class="flex min-h-0 flex-1 flex-col" novalidate>
+  panelEl.innerHTML = `<form id="form-corregir" data-ayuda="corregir-un-documento-rechazado" class="flex min-h-0 flex-1 flex-col" novalidate>
     ${cabeceraDoc(d, nuevo ? 'Emitir documento nuevo' : 'Corregir y reenviar')}
     <div id="error-general" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
     ${r ? `<div class="aviso aviso-error mx-6 mb-4">${icono('alerta')}<div><b class="block font-semibold">${escapar(r.descripcionMsg)}</b>

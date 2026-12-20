@@ -209,7 +209,7 @@ function mostrarFormulario(servicio = null) {
 
   panelEl.innerHTML = `
     ${htmlCabecera(editando ? `Editar ${s.nombreServicio}` : 'Nuevo servicio', 'Los campos con * son obligatorios')}
-    <form id="form-servicio" class="flex flex-1 flex-col" novalidate>
+    <form id="form-servicio" data-ayuda="crear-un-servicio" class="flex flex-1 flex-col" novalidate>
       <div id="form-error" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
       <div class="flex flex-col gap-4 px-6">
         ${campo({ nombre: 'nombreServicio', columna: 'nombre_servicio', etiqueta: 'Nombre', obligatorio: true, control: entrada('nombreServicio', s.nombreServicio, 'maxlength="80" autocomplete="off"') })}

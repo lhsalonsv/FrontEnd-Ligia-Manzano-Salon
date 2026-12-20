@@ -217,7 +217,7 @@ async function mostrarFormulario(cliente = null) {
 
   panelEl.innerHTML = `
     ${htmlCabecera(editando ? `Editar ${nombreCompleto(c)}` : 'Nuevo cliente', 'Solo el nombre y el teléfono son obligatorios')}
-    <form id="form-cliente" class="flex flex-1 flex-col" novalidate>
+    <form id="form-cliente" data-ayuda="crear-o-editar-una-clienta" class="flex flex-1 flex-col" novalidate>
       <div id="form-error" class="aviso aviso-error mx-6 mb-4 hidden" role="alert"></div>
       <div class="flex flex-col gap-4 px-6">
         <div class="grid gap-4 sm:grid-cols-2">

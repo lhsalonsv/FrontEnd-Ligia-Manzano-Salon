@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agenda · Manual de usuario · Ligia Manzano Salón</title>
+  <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<!-- Generado por manual/generar-html.js desde el manual de usuario 3.1. No se edita a mano. -->
+<body class="bg-fondo-sutil">
+  <header class="manual-barra">
+    <a href="index.html" class="flex items-center gap-2 font-semibold"><img src="../img/favicon.svg" alt="" class="size-7">Manual de usuario</a>
+    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.1 · 19 de diciembre de 2026</span>
+    <button type="button" id="imprimir" class="btn btn-secundario ml-auto h-9 px-3 text-sm print:hidden">Imprimir / PDF</button>
+  </header>
+  <main class="manual">
+    <div class="manual-portada"><p>Capítulo 5</p><h1>Agenda</h1></div>
+    <nav class="manual-indice" aria-label="Contenido del capítulo"><b>Contenido</b><ol><li><a href="#lo-que-ve">Lo que ve</a></li><li><a href="#ver-una-cita">Ver una cita</a></li><li><a href="#agendar-una-cita-nueva">Agendar una cita nueva</a></li></ol></nav>
+    <dl class="manual-ficha"><dt>Para qué sirve</dt><dd>Ver las citas del día por estilista, agendar nuevas, reprogramarlas y marcar si la clienta llegó, no vino o canceló.</dd><dt>Quién lo usa</dt><dd>Administrador y Recepcionista. El Auditor solo consulta.</dd><dt>Cuándo se usa</dt><dd>Todo el día: al reservar por teléfono o en persona, al llegar cada clienta y al terminar cada servicio.</dd><dt>Dónde está</dt><dd>Menú → <b>Agenda</b>.</dd></dl>
+    <figure><img src="../img/manual/10-agenda.webp" alt="La agenda del día: una columna por estilista." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 5.</b> La agenda del día: una columna por estilista.</figcaption></figure>
+    <h2 id="lo-que-ve">Lo que ve</h2>
+    <ul><li>Arriba, <b>Hoy</b>, las flechas para ir al día anterior o al siguiente y <b>Ir a la fecha</b>. Debajo, el resumen del día («7 citas · 1 en curso · 4 pendientes · 1 atendidas»).</li><li>La franja <b>Sin asignar</b> con las citas que todavía no tienen estilista.</li><li>Una columna por estilista que trabaja ese día, con las horas del salón. Las horas fuera de su horario salen sombreadas.</li><li>Cada cita es un bloque con la hora, la clienta y el servicio. El color indica el estado: <b>Agendada</b>, <b>En curso</b>, <b>Atendida</b> o <b>No se presentó</b>. Al final, las <b>Canceladas</b>.</li></ul>
+    <h3>Botones de la pantalla</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Hoy</td><td>Vuelve al día de hoy.</td><td>Después de revisar otro día.</td></tr>
+<tr><td class="font-semibold">‹ › (flechas)</td><td>Pasan al día anterior o al siguiente.</td><td>Para revisar o agendar en días cercanos.</td></tr>
+<tr><td class="font-semibold">Ir a la fecha</td><td>Abre el calendario para saltar a cualquier día.</td><td>Para agendar con semanas de anticipación.</td></tr>
+<tr><td class="font-semibold">Nueva cita</td><td>Abre el formulario de cita nueva en el día que está viendo.</td><td>Cuando una clienta reserva.</td></tr>
+<tr><td class="font-semibold">Un bloque de cita</td><td>Abre el detalle de la cita a la derecha.</td><td>Para ver alergias, notas y las acciones de la cita.</td></tr></tbody>
+  </table></div>
+    <h2 id="ver-una-cita">Ver una cita</h2>
+    <figure><img src="../img/manual/11-agenda-cita.webp" alt="El detalle de una cita agendada, con sus acciones." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 6.</b> El detalle de una cita agendada, con sus acciones.</figcaption></figure>
+    <p>Toque la cita. A la derecha aparecen la clienta, su teléfono, sus alergias (en rojo), las notas y cada servicio con su estilista y su horario. Debajo están las acciones. Solo aparecen las que se pueden usar según el estado de la cita:</p>
+    <h3>Acciones de una cita</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Llegó</td><td>Pasa la cita a <b>En curso</b>.</td><td>Cuando la clienta llega al salón.</td></tr>
+<tr><td class="font-semibold">Cobrar cita</td><td>Abre el Punto de venta con la clienta, los servicios y las estilistas ya cargados. Al cobrar, la cita queda <b>Atendida</b>.</td><td>Cuando terminan los servicios.</td></tr>
+<tr><td class="font-semibold">Reprogramar</td><td>Abre el formulario para cambiar la hora, la estilista o los servicios.</td><td>Cuando la clienta pide otra hora el mismo día, o hay que cambiar de estilista.</td></tr>
+<tr><td class="font-semibold">No se presentó</td><td>Marca que la clienta no vino. El horario sigue ocupado en la agenda.</td><td>Cuando pasó la hora y la clienta no llegó ni avisó.</td></tr>
+<tr><td class="font-semibold">Cancelar cita</td><td>Cancela la cita y libera el horario.</td><td>Cuando la clienta avisa que no vendrá.</td></tr></tbody>
+  </table></div>
+    <h2 id="agendar-una-cita-nueva">Agendar una cita nueva</h2>
+    <figure><img src="../img/manual/12-agenda-nueva.webp" alt="El formulario de cita nueva." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 7.</b> El formulario de cita nueva.</figcaption></figure>
+    <ol><li>Toque <b>Nueva cita</b> en la barra superior. También puede empezar desde la ficha de la clienta, con <b>Nueva cita</b>.</li><li>En <b>Clienta</b>, busque por nombre o teléfono y elíjala. Si se equivocó, toque <b>Cambiar</b>.</li><li>En <b>Servicio 1</b>, elija el <b>Servicio</b>, la <b>Estilista</b> (opcional: puede dejarla <b>Sin asignar</b>), la <b>Hora</b> y la <b>Duración (min)</b>. La duración se propone sola según el servicio.</li><li>Si la clienta se hace más de un servicio, toque <b>Agregar servicio</b>. Si no le pone hora, empieza cuando termina el anterior. Con la X de cada servicio lo quita.</li><li>Si hace falta, escriba <b>Notas</b> (por ejemplo, «Primera vez con gel»).</li><li>Toque <b>Agendar cita</b>. <b>Cancelar</b> cierra el formulario sin guardar.</li></ol>
+    <p>El sistema revisa que la hora esté dentro del horario del salón, que la estilista tenga esa especialidad y trabaje a esa hora, y que no tenga otra cita encima. Si algo no cuadra, lo explica junto al campo.</p>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>Una cita cobrada no se vuelve a cobrar.</li><li>Una cita cancelada, o en la que la clienta no se presentó, ya no se puede cobrar.</li><li>Solo se reprograma una cita <b>Agendada</b>, dentro del mismo día. Para pasarla a otro día, cancélela y agende una nueva.</li></ul></div>
+    <div class="manual-aviso manual-aviso-nota"><b>Consejo</b><p>Las alergias se muestran en cada cita. Revíselas antes de empezar un servicio de color o tratamiento.</p></div>
+    <nav class="manual-pasar print:hidden" aria-label="Otros capítulos"><a href="inicio.html">← 4. Inicio</a><a href="index.html">Todos los capítulos</a><a href="pos.html">6. Punto de venta →</a></nav>
+  </main>
+  <script src="../js/ayuda.js"></script>
+</body>
+</html>

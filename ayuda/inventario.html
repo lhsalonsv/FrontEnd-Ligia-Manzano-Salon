@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventario · Manual de usuario · Ligia Manzano Salón</title>
+  <link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<!-- Generado por manual/generar-html.js desde el manual de usuario 3.1. No se edita a mano. -->
+<body class="bg-fondo-sutil">
+  <header class="manual-barra">
+    <a href="index.html" class="flex items-center gap-2 font-semibold"><img src="../img/favicon.svg" alt="" class="size-7">Manual de usuario</a>
+    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.1 · 19 de diciembre de 2026</span>
+    <button type="button" id="imprimir" class="btn btn-secundario ml-auto h-9 px-3 text-sm print:hidden">Imprimir / PDF</button>
+  </header>
+  <main class="manual">
+    <div class="manual-portada"><p>Capítulo 9</p><h1>Inventario</h1></div>
+    <nav class="manual-indice" aria-label="Contenido del capítulo"><b>Contenido</b><ol><li><a href="#lo-que-ve">Lo que ve</a></li><li><a href="#crear-un-producto">Crear un producto</a></li><li><a href="#ajustar-la-existencia">Ajustar la existencia</a></li><li><a href="#marcas-y-categorias">Marcas y categorías</a></li></ol></nav>
+    <dl class="manual-ficha"><dt>Para qué sirve</dt><dd>Saber cuántos productos de venta hay, cuánto costaron y de qué lote salen. El sistema usa PEPS: sale primero el lote más antiguo.</dd><dt>Quién lo usa</dt><dd>Administrador y Recepcionista los crean y editan. El Contador consulta y hace ajustes. El Auditor solo consulta.</dd><dt>Cuándo se usa</dt><dd>Al crear un producto nuevo, al encontrar producto dañado o vencido, al usar producto en el salón y para revisar existencias.</dd><dt>Dónde está</dt><dd>Menú → <b>Inventario</b>.</dd></dl>
+    <figure><img src="../img/manual/50-inventario.webp" alt="Los productos de venta con su existencia, su costo PEPS y la ficha de un producto." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 17.</b> Los productos de venta con su existencia, su costo PEPS y la ficha de un producto.</figcaption></figure>
+    <h2 id="lo-que-ve">Lo que ve</h2>
+    <ul><li>La lista <b>Productos de venta</b> («N productos · $X al costo»), el buscador, la categoría y los filtros <b>Todos</b>, <b>Bajo el mínimo</b>, <b>Agotados</b> e <b>Inactivos</b>.</li><li>Las columnas: producto y código, existencia (con su mínimo y la etiqueta <b>Agotado</b> o <b>Bajo el mínimo</b>), costo PEPS y valor al costo.</li><li>La ficha: existencia, mínimo, precio con IVA, vendidos en 30 días, para cuántos días alcanza, los <b>Lotes</b> (cuál sale primero) y los <b>Últimos movimientos</b>.</li></ul>
+    <h3>Botones y acciones</h3>
+    <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
+    <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody><tr><td class="font-semibold">Nuevo producto</td><td>Abre el formulario de producto nuevo.</td><td>Cuando llega un producto que el salón nunca había vendido.</td></tr>
+<tr><td class="font-semibold">Marcas y categorías</td><td>Abre las listas de marcas y categorías para agregar, editar o borrar.</td><td>Cuando llega una marca nueva o se reorganizan las categorías.</td></tr>
+<tr><td class="font-semibold">Filtros</td><td>Muestran los productos bajo el mínimo, agotados o inactivos.</td><td><b>Bajo el mínimo</b> antes de hacer un pedido.</td></tr>
+<tr><td class="font-semibold">Registrar compra</td><td>Abre Compras con el producto ya puesto.</td><td>Cuando llega mercadería de ese producto.</td></tr>
+<tr><td class="font-semibold">Ajustar existencia</td><td>Abre el formulario de ajuste.</td><td>Producto dañado o vencido, usado en el salón, o un conteo que no cuadra.</td></tr>
+<tr><td class="font-semibold">Editar producto</td><td>Abre el formulario con sus datos.</td><td>Para cambiar el precio, el mínimo, la comisión o desactivarlo.</td></tr>
+<tr><td class="font-semibold">Ver kardex completo</td><td>Abre el Registro de inventarios de ese producto.</td><td>Para ver todos sus movimientos con costos.</td></tr></tbody>
+  </table></div>
+    <h2 id="crear-un-producto">Crear un producto</h2>
+    <figure><img src="../img/manual/52-producto-nuevo.webp" alt="El formulario de producto nuevo." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 18.</b> El formulario de producto nuevo.</figcaption></figure>
+    <ol><li>Toque <b>Nuevo producto</b>.</li><li>Escriba el <b>Nombre</b>, con el tamaño incluido (por ejemplo, «Shampoo hidratante 400 ml»).</li><li>Escanee o escriba el <b>Código de barras</b>.</li><li>Elija la <b>Marca</b>, la <b>Categoría</b> y la <b>Unidad de medida</b>. Si la marca o la categoría no están, use <b>+ Agregar una marca que no está</b> o <b>+ Agregar una categoría</b>.</li><li>Escriba el <b>Precio de venta</b> (con IVA), la <b>Comisión por venta</b> y la <b>Existencia mínima</b> (el sistema avisa cuando quede menos).</li><li>Deje marcado <b>Disponible para vender</b> si ya se puede vender.</li><li>Toque <b>Guardar producto</b>.</li></ol>
+    <p>El producto empieza con existencia 0. Cada compra que se registre crea un lote con su costo.</p>
+    <h2 id="ajustar-la-existencia">Ajustar la existencia</h2>
+    <figure><img src="../img/manual/51-inventario-ajuste.webp" alt="Ajustar la existencia de un producto." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 19.</b> Ajustar la existencia de un producto.</figcaption></figure>
+    <ol><li>Abra la ficha del producto y toque <b>Ajustar existencia</b>.</li><li>En <b>Qué pasó</b>, elija: <b>Producto dañado o vencido</b> (se resta), <b>Conteo físico</b> (escribe cuántos hay en el estante) o <b>Uso en el salón</b> (se usó en un servicio, no se vendió).</li><li>Escriba la <b>Cantidad</b>.</li><li>Escriba el <b>Detalle</b>. Es obligatorio y queda en el kardex.</li><li>Revise de qué lote sale y a qué costo, y toque <b>Guardar ajuste</b>.</li></ol>
+    <h2 id="marcas-y-categorias">Marcas y categorías</h2>
+    <figure><img src="../img/manual/53-marcas-categorias.webp" alt="Las marcas y categorías de los productos." width="1366" height="820" loading="lazy">
+    <figcaption><b>Figura 20.</b> Las marcas y categorías de los productos.</figcaption></figure>
+    <p><b>Marcas y categorías</b> muestra las dos listas. Desde ahí se agregan, se renombran o se borran las que no tienen productos.</p>
+    <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>Si un conteo da más de lo que dice el sistema, la diferencia entra como un lote nuevo al costo de la última compra.</li><li>Un producto que nunca se compró no tiene costo.</li><li>Los ajustes quedan en la bitácora con su nombre y la hora.</li><li>El conteo de fin de año se hace en Inventario físico (capítulo 18), no con ajustes sueltos.</li></ul></div>
+    <nav class="manual-pasar print:hidden" aria-label="Otros capítulos"><a href="servicios.html">← 8. Servicios</a><a href="index.html">Todos los capítulos</a><a href="compras.html">10. Compras y proveedores →</a></nav>
+  </main>
+  <script src="../js/ayuda.js"></script>
+</body>
+</html>
