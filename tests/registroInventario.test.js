@@ -63,4 +63,8 @@ test('repartir: filas por hoja y hoja extra si no caben los totales', () => {
   assert.deepEqual(repartir(filas(15), 2).map((h) => h.length), [15, 0]); // 15 > 16 - 2
   assert.deepEqual(repartir(filas(20), 1, 15).map((h) => h.length), [15, 5]);
   assert.deepEqual(repartir(filas(15), 1, 15).map((h) => h.length), [15, 0]);
+  // Un encabezado al pie pasa a la hoja siguiente (Diario Mayor: «saldo anterior» de la cuenta)
+  const conEnc = Array.from({ length: 20 }, (_, i) => ({ tipo: i === 14 || i === 13 ? 'enc' : 'normal' }));
+  assert.deepEqual(repartir(conEnc, 1, 15).map((h) => h.length), [13, 7]);
+  assert.deepEqual(repartir(Array.from({ length: 16 }, () => ({ tipo: 'enc' })), 1, 15).map((h) => h.length), [15, 1]);
 });

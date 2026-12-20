@@ -54,10 +54,20 @@ export function folioGuardado(clave, inicial = 1) {
 export const fechaDMY = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 export const montoHoja = (n) => (centavos(n) + 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); // +0: evita "-0.00"
 
-/** Reparte las filas en hojas. Si en la última no caben los totales y la firma (`reserva` filas), van en una hoja extra. */
+/**
+ * Reparte las filas en hojas. Si en la última no caben los totales y la firma (`reserva` filas), van en una hoja extra.
+ * Un encabezado (`tipo: 'enc'`) no se queda solo al pie de una hoja: pasa a la siguiente con sus filas.
+ */
 export function repartir(filas, reserva, porHoja = FILAS_POR_HOJA) {
   const hojas = [];
-  for (let i = 0; i < filas.length; i += porHoja) hojas.push(filas.slice(i, i + porHoja));
+  for (let i = 0; i < filas.length;) {
+    let fin = Math.min(i + porHoja, filas.length);
+    let corte = fin;
+    while (fin < filas.length && corte > i + 1 && filas[corte - 1]?.tipo === 'enc') corte--;
+    if (filas[corte - 1]?.tipo !== 'enc') fin = corte; // una hoja hecha solo de encabezados se deja como está
+    hojas.push(filas.slice(i, fin));
+    i = fin;
+  }
   if (!hojas.length || hojas.at(-1).length > porHoja - reserva) hojas.push([]);
   return hojas;
 }
