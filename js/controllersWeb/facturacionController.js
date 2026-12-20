@@ -134,12 +134,23 @@ function pintar() {
     ? '<span class="insignia insignia-ok">Hacienda en línea</span>'
     : '<span class="insignia insignia-aviso">Hacienda sin respuesta</span>';
 
-  const franjas = rechazados.map((r) => `<div class="aviso aviso-error flex-wrap items-center">${icono('alerta')}
-    <p class="min-w-0 flex-1"><b class="font-semibold">${RECHAZADA[r.tipoDte]} por Hacienda:</b> <span class="font-mono text-sm">${escapar(numeroCorto(r.numeroControl))}</span>, ${r.receptorNombre ? escapar(r.receptorNombre) : 'consumidor final'}, ${dinero(r.totalPagar)}.
+  const rechazo = (r) => `<p class="min-w-0 flex-1"><b class="font-semibold">${RECHAZADA[r.tipoDte]} por Hacienda:</b> <span class="font-mono text-sm">${escapar(numeroCorto(r.numeroControl))}</span>, ${r.receptorNombre ? escapar(r.receptorNombre) : 'consumidor final'}, ${dinero(r.totalPagar)}.
       ${escapar(sinPunto(r.descripcionMsg))}${r.observaciones?.length ? ` (${escapar(r.observaciones.map(sinPunto).join('; '))})` : ''}. ${rechazoVencido(r)
     ? `Venció el plazo para ${r.tipoDte === '03' ? 'corregirlo' : 'corregirla'} (era hasta ${escapar(plazo(r.corregirHasta))}). ${seEmiteDeNuevo(r.tipoDte) ? `Hay que emitir ${r.tipoDte === '03' ? 'uno nuevo' : 'una nueva'}.` : NC_VENCIDA}`
     : `Tiene hasta ${escapar(plazo(r.corregirHasta))} para ${r.tipoDte === '03' ? 'corregirlo' : 'corregirla'}.`}</p>
-    ${puedeOperar && (!rechazoVencido(r) || seEmiteDeNuevo(r.tipoDte)) ? `<button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="corregir" data-id="${r.idDte}">${rechazoVencido(r) ? 'Emitir nuevo' : 'Corregir y reenviar'}</button>` : ''}</div>`);
+    ${puedeOperar && (!rechazoVencido(r) || seEmiteDeNuevo(r.tipoDte)) ? `<button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="corregir" data-id="${r.idDte}">${rechazoVencido(r) ? 'Emitir nuevo' : 'Corregir y reenviar'}</button>` : ''}`;
+  // Los que aún se corrigen corren contra el reloj y van a la vista; los vencidos se juntan en uno plegado para no apilarse.
+  const vencidos = rechazados.filter((r) => rechazoVencido(r));
+  const franjas = rechazados.filter((r) => !rechazoVencido(r)).map((r) => `<div class="aviso aviso-error flex-wrap items-center">${icono('alerta')}${rechazo(r)}</div>`);
+  if (vencidos.length) {
+    franjas.push(`<details class="group aviso aviso-error block">
+      <summary class="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">${icono('alerta')}
+        <span class="flex-1"><b class="font-semibold">${vencidos.length === 1 ? '1 documento rechazado' : `${vencidos.length} documentos rechazados`} con el plazo vencido.</b> Ya no se corrigen: se emiten de nuevo.</span>
+        <span class="font-semibold underline group-open:hidden">Ver ${vencidos.length === 1 ? 'cuál' : 'cuáles'}</span><span class="hidden font-semibold underline group-open:inline">Ocultar</span>
+      </summary>
+      <ul class="mt-3 flex max-h-72 flex-col overflow-y-auto border-t border-current/20 pl-[30px]">${vencidos.map((r) => `<li class="flex flex-wrap items-center gap-3 border-b border-current/20 py-3 last:border-0">${rechazo(r)}</li>`).join('')}</ul>
+    </details>`);
+  }
   if (contingencia) {
     const h = new Date(contingencia.inicio);
     franjas.push(`<div class="aviso aviso-aviso flex-wrap items-center">${icono('advertencia')}
