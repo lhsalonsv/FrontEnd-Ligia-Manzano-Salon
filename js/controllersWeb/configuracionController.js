@@ -46,7 +46,7 @@ const ROLES = [
   { valor: 'ADMINISTRADOR', texto: 'Todo el sistema' },
   { valor: 'RECEPCIONISTA', texto: 'Agenda, cobros y clientes' },
   { valor: 'CONTADOR', texto: 'Reportes, facturas y planilla; no cobra ni anula' },
-  { valor: 'AUDITOR', texto: 'Ve todo, no modifica' },
+  { valor: 'AUDITOR', texto: 'Ve todo; en contabilidad trabaja como el contador' },
 ];
 
 /**
@@ -67,6 +67,7 @@ const MATRIZ = [
   ['Comisiones y planilla', '+Cierra la quincena', '-', '+Cierra la quincena', '+Cierra la quincena'],
   ['Facturación', '~Todo menos anular', '~Anula y reenvía', '~Consulta', '~Consulta'],
   ['Reportes y libros', '+Todos', '-', '+Todos', '+Todos'],
+  ['Inventario físico', '+Cuenta y cierra', '-', '+Cuenta y cierra', '+Cuenta y cierra'],
   ['Contabilidad', '+Completa', '-', '+Completa', '+Completa'],
   ['Bitácora', '+Sí', '-', '-', '+Sí'],
   ['Configuración', '+Sí', '-', '-', '-'],

@@ -339,7 +339,9 @@ Todas las columnas de `tb_empleados` en camelCase, más:
 
 ### `PATCH /api/empleados/{id}/baja`
 
-`{ "fechaBaja": "2026-12-20" }` → 200 con la ficha. Pone `fecha_baja` y `activo = false`, y borra su horario (deja de aparecer en la agenda). No se borra nada más: ventas y comisiones quedan. 400 si `fechaBaja` es antes de `fechaIngreso` o después de hoy (no se programan bajas a futuro).
+`{ "fechaBaja": "2026-12-20" }` → 200 con la ficha. Pone `fecha_baja` y `activo = false`, y borra su horario (deja de aparecer en la agenda). No se borra nada más: ventas y comisiones quedan. 400 si `fechaBaja` es antes de `fechaIngreso` o después de hoy (no se programan bajas a futuro), y 400 «Este empleado ya está de baja» si ya lo estaba.
+
+**Si el empleado tiene un usuario activo** (19 dic), la baja también lo desactiva y cierra todas sus sesiones (motivo `DESACTIVADO`): el token que tenía abierto deja de servir. 400 sin `campos`, y no cambia nada, si ese usuario es el de quien hace la baja («No puede dar de baja al empleado de su propio usuario.») o si es el último administrador activo («El sistema tiene que quedar con al menos un administrador activo.»). La pantalla muestra el mensaje en el formulario de la baja.
 
 ## Inventario (`tb_productos`, `tb_lotes`, `tb_movimientos_inventario`, `tb_marcas`, `tb_categorias`)
 
@@ -748,7 +750,7 @@ Los datos salen de la vista SQL `v_registro_inventario` (modelo v1.4): una fila 
 
 ## Inventario físico (`tb_inventarios_fisicos`, `tb_inventario_fisico_conteo`, vistas `v_acta_inventario_fisico` y `v_existencia_al_corte`, modelo v1.5)
 
-Conteo físico del inventario al inicio del negocio y al cierre de cada ejercicio (31 de diciembre) con su acta firmada (art. 142 del Código Tributario); el comparativo contra el registro de control es el del art. 81 del Reglamento. Roles: `ADMINISTRADOR` y `CONTADOR` crean, editan y cierran; `AUDITOR` solo lee (los `POST`/`PUT` le dan 403); los demás roles, 403 en todo.
+Conteo físico del inventario al inicio del negocio y al cierre de cada ejercicio (31 de diciembre) con su acta firmada (art. 142 del Código Tributario); el comparativo contra el registro de control es el del art. 81 del Reglamento. Roles: `ADMINISTRADOR`, `CONTADOR` y `AUDITOR` crean, guardan el conteo y cierran (Katherine, 19 dic); los demás roles, 403 en todo.
 
 ### `GET /api/inventario-fisico`
 
@@ -979,12 +981,12 @@ Todo se genera en **BORRADOR**; la contadora lo revisa en Partidas, lo completa 
 - Roles: Administrador, Contador y Auditor.
 
 ### `POST /api/contabilidad/contabilizar/{origen}`
-Cuerpo `{ "desde": "2026-11-01", "hasta": "2026-11-30" }` → `select fn_contabilizar(origen, desde, hasta, usuario)` → **200** `{ "ids": [41, 42, 43] }` (vacío si no había nada). 409 `REGLA_DE_LA_BASE` con el texto de la base si falta una cuenta o la fecha de inicio, o si el mes está cerrado. Bitácora: módulo `CONTABILIDAD`, acción `CONTABILIZAR` (origen, rango, ids). Roles: Administrador y Contador.
+Cuerpo `{ "desde": "2026-11-01", "hasta": "2026-11-30" }` → `select fn_contabilizar(origen, desde, hasta, usuario)` → **200** `{ "ids": [41, 42, 43] }` (vacío si no había nada). 409 `REGLA_DE_LA_BASE` con el texto de la base si falta una cuenta o la fecha de inicio, o si el mes está cerrado. Bitácora: módulo `CONTABILIDAD`, acción `CONTABILIZAR` (origen, rango, ids). Roles: Administrador, Contador y Auditor.
 
 **Descontabilizar** no tiene endpoint propio: es `DELETE /api/contabilidad/partidas/{id}` del borrador (el cascade de `tb_partida_documentos` libera sus documentos). Anular una partida aplicada también los libera.
 
 ### `POST /api/contabilidad/impuestos/{anio}/{mes}`
-`select fn_generar_impuestos_mes(anio, mes, usuario)` → **201** `{ "idPartida": 44 }`: el borrador al último día del mes con la liquidación de IVA (a pagar o remanente nuevo) y el pago a cuenta. 409 si el mes ya tiene una vigente o si faltan las cuentas del IVA. Bitácora: `CONTABILIDAD` · `GENERAR_IMPUESTOS`. Roles: Administrador y Contador.
+`select fn_generar_impuestos_mes(anio, mes, usuario)` → **201** `{ "idPartida": 44 }`: el borrador al último día del mes con la liquidación de IVA (a pagar o remanente nuevo) y el pago a cuenta. 409 si el mes ya tiene una vigente o si faltan las cuentas del IVA. Bitácora: `CONTABILIDAD` · `GENERAR_IMPUESTOS`. Roles: Administrador, Contador y Auditor.
 
 ### `GET /api/libros-iva/{periodo}/resumen-f07`
 `periodo` = `2026-11`. `select * from fn_resumen_iva(anio, mes)`:
@@ -1012,7 +1014,7 @@ Cuerpo: `fecha`, `idProveedor`, `numeroDocumento`, `codigoGeneracion` (uuid, **o
 - 201 / 200 con el objeto de la lista; DELETE → 204.
 - 400 con `campos` (mismas claves) si falta algo.
 - 409 `REGLA_DE_LA_BASE` si `montoDepositado ≠ montoLiquidado − anticipoIva − comisionTotal` (check de la tabla) o si ya está contabilizada (trigger: "La liquidación LIQ-… ya está contabilizada: borre el borrador o anule la partida primero").
-- Bitácora: módulo `COMPRAS`, acciones `CREAR`, `EDITAR`, `BORRAR`. Roles: Administrador y Contador.
+- Bitácora: módulo `COMPRAS`, acciones `CREAR`, `EDITAR`, `BORRAR`. Roles: Administrador, Contador y Auditor.
 
 ## Configuración (`tb_emisores`, `tb_parametros`, `tb_horarios`, `tb_formas_pago`, `tb_usuarios`)
 

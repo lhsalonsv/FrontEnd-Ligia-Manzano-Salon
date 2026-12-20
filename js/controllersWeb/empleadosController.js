@@ -201,6 +201,8 @@ function pedirBaja() {
         <div class="campo-caja w-48"><input id="f-fechaBaja" name="fechaBaja" type="date" value="${hoyISO()}" min="${e.fechaIngreso}" max="${hoyISO()}"></div>
         <p class="campo-error hidden" id="error-fechaBaja"></p>
       </div>
+      ${e.usuario ? `<p>Su usuario <b class="font-semibold">${escapar(e.usuario.nombreUsuario)}</b> también se desactiva y se cierran sus sesiones abiertas.</p>` : ''}
+      <div id="error-baja" class="aviso aviso-error hidden" role="alert"></div>
       <div class="grid grid-cols-2 gap-3">
         <button type="button" class="btn btn-secundario" data-accion="cancelar-baja">No, volver</button>
         <button type="submit" class="btn btn-peligro">Dar de baja</button>
@@ -210,6 +212,7 @@ function pedirBaja() {
   form.elements.fechaBaja.focus();
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
+    $('error-baja').classList.add('hidden');
     const fechaBaja = form.elements.fechaBaja.value;
     if (!fechaBaja) return mostrarErrores(form, { fechaBaja: 'Elija la fecha.' });
     if (fechaBaja < e.fechaIngreso) return mostrarErrores(form, { fechaBaja: 'Es antes de la fecha de ingreso.' });
@@ -219,9 +222,14 @@ function pedirBaja() {
     try {
       await darDeBaja(e.idEmpleado, fechaBaja);
       await cargar();
-      await mostrarFicha(e.idEmpleado, `${e.nombreEmpleado} quedó de baja. Su historial se conserva.`);
+      await mostrarFicha(e.idEmpleado, `${e.nombreEmpleado} quedó de baja${e.usuario ? ' y su usuario quedó desactivado' : ''}. Su historial se conserva.`);
     } catch (error) {
-      mostrarErrores(form, error.detalle?.campos ?? { fechaBaja: error.message });
+      // 400 sin campos: su propio usuario o el último administrador activo (contrato, baja de empleado)
+      if (error.detalle?.campos) mostrarErrores(form, error.detalle.campos);
+      else {
+        $('error-baja').innerHTML = `${icono('alerta')}<p>${escapar(error.message)}</p>`;
+        $('error-baja').classList.remove('hidden');
+      }
       form.querySelector('[type=submit]').disabled = false;
     }
   });

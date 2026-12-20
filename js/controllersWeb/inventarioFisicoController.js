@@ -3,7 +3,7 @@
  * Pantalla Inventario físico (art. 142 del Código Tributario: conteo al inicio del negocio y al cierre de cada ejercicio, 31 de diciembre,
  * con acta firmada; art. 81 del Reglamento: confrontar el registro con el conteo). Tres estados:
  *   lista de conteos · borrador (contar, guardar avance y cerrar) · cerrado (comparativo y acta, Excel e impresión).
- * Administrador y contador cuentan y cierran; el auditor solo lee.
+ * Administrador, contador y auditor cuentan y cierran (Katherine, 19 dic).
  *
  * URL: inventario-fisico.html[?id=2]
  */
@@ -21,7 +21,6 @@ const sesion = montarLayout();
 const $ = (id) => document.getElementById(id);
 
 const ROLES = ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'];
-const puedeEditar = sesion?.usuario.rol !== 'AUDITOR';
 
 /** conteo: la respuesta de GET /{id}; filas: lo que se está escribiendo (idProducto → { cantidadContada, nota }); invalidos: ids con cantidad mal escrita. */
 const estado = { conteo: null, filas: new Map(), invalidos: new Set(), cerrando: false };
@@ -56,7 +55,7 @@ function pintarLista(lista) {
     ${td(`<a class="font-semibold underline" href="inventario-fisico.html?id=${c.idInventarioFisico}">${escapar(fechaDMY(c.fechaCorte))}</a>`, 'whitespace-nowrap')}
     ${td(insignia(c.estado))}${td(numero(c.productosContados), 'text-right')}${td(c.cerradoEn ? escapar(fechaHora(c.cerradoEn)) : '—', 'whitespace-nowrap')}
   </tr>`).join('');
-  const nuevo = puedeEditar ? `<button type="button" id="nuevo" class="btn btn-primario h-9 px-3 text-sm">${icono('mas')}Nuevo conteo</button>` : '';
+  const nuevo = `<button type="button" id="nuevo" class="btn btn-primario h-9 px-3 text-sm">${icono('mas')}Nuevo conteo</button>`;
   $('vista').innerHTML = `
     <div class="flex flex-wrap items-center gap-3"><h2 class="text-xl">Conteos de inventario físico</h2><div class="ml-auto">${nuevo}</div></div>
     <form id="form-nuevo" class="tarjeta hidden flex-col gap-3 rounded-grande p-4" novalidate>
@@ -70,7 +69,6 @@ function pintarLista(lista) {
     : '<div class="px-4 py-10 text-center text-texto-secundario">Todavía no hay conteos. Cree el primero con «Nuevo conteo».</div>'}
     <p class="px-1 text-13 text-texto-secundario">Inventario físico al inicio del negocio y al cierre de cada ejercicio (art. 142 del Código Tributario). Al cerrarlo, las diferencias pasan al registro de inventarios como ajustes.</p>`;
 
-  if (!puedeEditar) return;
   const form = $('form-nuevo');
   $('nuevo').addEventListener('click', () => { form.classList.replace('hidden', 'flex'); $('fecha-corte').focus(); });
   $('cancelar-nuevo').addEventListener('click', () => form.classList.replace('flex', 'hidden'));
@@ -103,14 +101,13 @@ const encabezado = (c, botones = '') => `
 
 function filaConteo(p) {
   const f = estado.filas.get(p.idProducto);
-  const lectura = puedeEditar ? '' : 'disabled';
   return `<tr class="border-b border-neutro-100" data-id="${p.idProducto}" data-sistema="${p.existenciaSistema}" data-texto="${escapar(`${p.nombreProducto} ${p.codigo} ${p.marca}`.toLowerCase())}">
     ${td(productoCelda(p))}${td(escapar(p.unidadMedida))}${td(numero(p.existenciaSistema), 'text-right')}
     ${td(`<label class="campo-caja ml-auto h-9 min-h-0 w-24 text-sm"><span class="sr-only">Cantidad contada de ${escapar(p.nombreProducto)}</span>
-      <input data-contada type="number" min="0" step="1" inputmode="numeric" value="${f.cantidadContada ?? ''}" ${lectura} class="w-full text-right"></label>`, 'text-right')}
+      <input data-contada type="number" min="0" step="1" inputmode="numeric" value="${f.cantidadContada ?? ''}" class="w-full text-right"></label>`, 'text-right')}
     ${td('', 'text-right font-semibold whitespace-nowrap')}
     ${td(`<label class="campo-caja h-9 min-h-0 w-full min-w-40 text-sm"><span class="sr-only">Nota de ${escapar(p.nombreProducto)}</span>
-      <input data-nota type="text" maxlength="150" value="${escapar(f.nota ?? '')}" placeholder="¿Por qué hay diferencia?" ${lectura} class="w-full"></label>`)}
+      <input data-nota type="text" maxlength="150" value="${escapar(f.nota ?? '')}" placeholder="¿Por qué hay diferencia?" class="w-full"></label>`)}
   </tr>`;
 }
 
@@ -150,12 +147,9 @@ function aplicarBusqueda() {
 
 function pintarBorrador() {
   const c = estado.conteo;
-  const botones = puedeEditar
-    ? `<button type="button" id="guardar" class="btn btn-secundario h-9 px-3 text-sm">Guardar avance</button><button type="button" id="cerrar" class="btn btn-primario h-9 px-3 text-sm">Cerrar inventario</button>`
-    : '';
+  const botones = `<button type="button" id="guardar" class="btn btn-secundario h-9 px-3 text-sm">Guardar avance</button><button type="button" id="cerrar" class="btn btn-primario h-9 px-3 text-sm">Cerrar inventario</button>`;
   const cabecera = `${th('Producto')}${th('Unidad')}${th('En sistema', 'text-right')}${th('Contado', 'text-right')}${th('Diferencia', 'text-right')}${th('Nota')}`;
   $('vista').innerHTML = `${encabezado(c, botones)}
-    ${puedeEditar ? '' : aviso('aviso-info', 'candado', '<b class="block font-semibold">Está viendo el conteo en modo lectura.</b>Solo la administradora y la contadora lo llenan y lo cierran.')}
     <div class="flex flex-wrap items-center gap-3">
       <label class="campo-caja h-9 min-h-0 w-full max-w-sm text-sm">${icono('buscar')}<span class="sr-only">Buscar producto</span><input id="buscar" type="search" placeholder="Buscar por nombre, código o marca" autocomplete="off"></label>
       <p id="avance" class="text-sm text-texto-secundario tabular-nums"></p><p id="guardado" class="text-sm text-estado-exito" role="status"></p>
@@ -187,7 +181,6 @@ function pintarBorrador() {
     actualizarFila(tr);
     actualizarAvance();
   });
-  if (!puedeEditar) return;
   $('guardar').addEventListener('click', async () => { if (await guardar()) $('guardado').textContent = 'Avance guardado.'; });
   $('cerrar').addEventListener('click', pedirCierre);
 }
