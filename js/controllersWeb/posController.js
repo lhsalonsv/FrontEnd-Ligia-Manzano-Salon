@@ -119,9 +119,10 @@ function pintarAbrirCaja() {
         <div><h2 class="text-xl">Abrir caja</h2>
         <p class="text-sm text-texto-secundario">Cuente el efectivo que queda en la caja para empezar. Sin caja abierta no se puede cobrar.</p></div>
         <div id="error-caja" class="aviso aviso-error hidden" role="alert"></div>
+        ${estado.cerradoHoy ? aviso('aviso-aviso', 'advertencia', 'Hoy el salón está cerrado según su horario. Abra la caja solo si van a atender hoy.') : ''}
         ${campo({ nombre: 'fondoInicial', columna: 'fondo_inicial', etiqueta: 'Fondo inicial', obligatorio: true, ayuda: 'Puede ser $0.00. Dos decimales como máximo.',
           control: `<span class="text-texto-secundario" aria-hidden="true">$</span>${entrada('fondoInicial', '', 'type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" aria-describedby="ayuda-fondoInicial"')}` })}
-        <button type="submit" class="btn btn-primario btn-grande">Abrir caja</button>
+        <button type="submit" class="btn btn-primario btn-grande">${estado.cerradoHoy ? 'Abrir caja de todas formas' : 'Abrir caja'}</button>
       </form>
     </section>`;
   estado.mensaje = null;
@@ -674,6 +675,8 @@ async function cargar() {
   estado.especialidades = especialidades;
   estado.empleados = empleados.empleados.filter((e) => e.activo && !e.fechaBaja).map((e) => ({ id: e.idEmpleado, nombre: [e.nombreEmpleado, e.apellido].filter(Boolean).join(' ') }));
   estado.productos = productos;
+  // Domingo = 7 en el horario del salón. Solo avisa: un día cerrado se puede atender (bodas, temporada).
+  estado.cerradoHoy = empleados.horarioSalon?.find((h) => h.diaSemana === (new Date().getDay() || 7))?.abierto === false;
 }
 
 function nuevoPago(monto = '') {
