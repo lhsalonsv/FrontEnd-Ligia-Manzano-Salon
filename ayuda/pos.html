@@ -10,11 +10,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
 </head>
-<!-- Generado por manual/generar-html.js desde el manual de usuario 3.2. No se edita a mano. -->
+<!-- Generado por manual/generar-html.js desde el manual de usuario 3.3. No se edita a mano. -->
 <body class="bg-fondo-sutil">
   <header class="manual-barra">
     <a href="index.html" class="flex items-center gap-2 font-semibold"><img src="../img/favicon.svg" alt="" class="size-7">Manual de usuario</a>
-    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.2 · 25 de diciembre de 2026</span>
+    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.3 · 25 de diciembre de 2026</span>
     <button type="button" id="imprimir" class="btn btn-secundario ml-auto h-9 px-3 text-sm print:hidden">Imprimir / PDF</button>
   </header>
   <main class="manual">
@@ -38,14 +38,14 @@
 <tr><td class="font-semibold">− / +</td><td>Bajan o suben la cantidad de un producto. No deja pasar de la existencia.</td><td>Cuando la clienta lleva varias unidades.</td></tr>
 <tr><td class="font-semibold">X de la línea</td><td>Quita la línea de la venta.</td><td>Si se agregó algo por error.</td></tr>
 <tr><td class="font-semibold">Realizó / Vendió</td><td>Indica qué estilista hizo el servicio o vendió el producto. De eso sale su comisión.</td><td>En cada línea, antes de cobrar. Es obligatorio.</td></tr>
-<tr><td class="font-semibold">Agregar descuento</td><td>Abre el cuadro para escribir el monto y el motivo. <b>Aplicar</b> lo pone; <b>Quitar descuento</b> lo elimina.</td><td>Cuando la administradora autoriza un descuento.</td></tr>
+<tr><td class="font-semibold">Agregar descuento</td><td>Está en cada línea. Abre el cuadro para elegir <b>En dólares</b> o <b>En porcentaje</b> y escribir el descuento y el motivo. <b>Aplicar</b> lo pone; <b>Quitar descuento</b> lo elimina.</td><td>Cuando la administradora autoriza un descuento. Se puede aunque el artículo ya esté en promoción.</td></tr>
 <tr><td class="font-semibold">Efectivo / Débito / Crédito / Transferencia / Mixto</td><td>Eligen la forma de pago. Mixto permite combinar varias.</td><td>Según cómo paga la clienta.</td></tr>
 <tr><td class="font-semibold">Montos rápidos</td><td>Escriben en <b>Recibido</b> el monto exacto o un billete redondo.</td><td>Para cobrar en efectivo sin teclear.</td></tr>
 <tr><td class="font-semibold">+ Agregar forma de pago</td><td>Agrega otra forma de pago en Mixto.</td><td>Cuando paga una parte en efectivo y otra con tarjeta, por ejemplo.</td></tr>
 <tr><td class="font-semibold">Cobrar $… / Emitir crédito fiscal</td><td>Registra la venta, emite el documento y lo envía a Hacienda.</td><td>Cuando todo está revisado.</td></tr></tbody>
   </table></div>
     <h2 id="cobrar-una-venta">Cobrar una venta</h2>
-    <ol><li>Toque los servicios o productos para agregarlos.</li><li>En cada línea, elija quién lo <b>Realizó</b> (servicio) o quién lo vendió (producto).</li><li>Elija <b>Factura</b> o <b>Crédito fiscal</b>.</li><li>Busque a la clienta. Sin clienta, la factura se emite a consumidor final. Para crédito fiscal la clienta debe tener NIT, NRC y los datos fiscales completos.</li><li>Si hay descuento, toque <b>Agregar descuento</b>, escriba el monto y el motivo, y toque <b>Aplicar</b>.</li><li>Elija la forma de pago. En efectivo escriba lo <b>Recibido</b>: el sistema calcula el <b>Cambio</b>. Con tarjeta elija el <b>Banco del voucher</b> y escriba la <b>Referencia</b> (la autorización del voucher). Con transferencia escriba la referencia.</li><li>Toque <b>Cobrar</b> (o <b>Emitir crédito fiscal</b>).</li></ol>
+    <ol><li>Toque los servicios o productos para agregarlos.</li><li>En cada línea, elija quién lo <b>Realizó</b> (servicio) o quién lo vendió (producto).</li><li>Elija <b>Factura</b> o <b>Crédito fiscal</b>.</li><li>Busque a la clienta. Sin clienta, la factura se emite a consumidor final. Para crédito fiscal la clienta debe tener NIT, NRC y los datos fiscales completos.</li><li>Las promociones de hoy se aplican solas y se ven debajo del artículo. Si además hay un descuento, toque <b>Agregar descuento</b> en esa línea, elija dólares o porcentaje, escriba el motivo y toque <b>Aplicar</b>. Para rebajar toda la venta, use un porcentaje y marque <b>Aplicar este porcentaje a toda la venta</b>.</li><li>Elija la forma de pago. En efectivo escriba lo <b>Recibido</b>: el sistema calcula el <b>Cambio</b>. Con tarjeta elija el <b>Banco del voucher</b> y escriba la <b>Referencia</b> (la autorización del voucher). Con transferencia escriba la referencia.</li><li>Toque <b>Cobrar</b> (o <b>Emitir crédito fiscal</b>).</li></ol>
     <h2 id="despues-de-cobrar">Después de cobrar</h2>
     <figure><img src="../img/manual/22-pos-cobrada.webp" alt="La venta cobrada con su número de control y su estado en Hacienda." width="1366" height="820" loading="lazy">
     <figcaption><b>Figura 10.</b> La venta cobrada con su número de control y su estado en Hacienda.</figcaption></figure>

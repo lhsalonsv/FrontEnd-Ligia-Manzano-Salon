@@ -7,10 +7,11 @@
  *   POST /api/cajas/{id}/cerrar       { efectivoContado } → { idCaja, efectivoEsperado, efectivoContado, diferencia, cerradaEn }
  *   GET  /api/formas-pago             → [{ idFormaPago, nombre, codFormaPagoMh, pideReferencia }]
  *   GET  /api/cuentas-banco           → [{ codigoCuenta, nombre, numero }] (11 dic, falta en la API: sin ella el banco no se pide)
- *   POST /api/ventas                  { tipoDte, idCliente, descuento, motivoDescuento, detalle: [{ idServicio | idProducto, cantidad, precioUnitario, idEmpleado }],
+ *   POST /api/ventas                  { tipoDte, idCliente, detalle: [{ idServicio | idProducto, cantidad, precioUnitario, idEmpleado,
+ *                                                 idPromocion, descuentoTipo, descuentoValor, motivoDescuento }],
  *                                       pagos: [{ idFormaPago, monto, referencia, montoRecibido, codigoCuentaBanco }] }
  *         → 201 { idVenta, tipoDte, subtotalSinIva, iva, descuento, total, cambio, dte }
- *         (400 con campos, 409 CAJA_CERRADA, 409 STOCK_INSUFICIENTE)
+ *         (400 con campos, 409 CAJA_CERRADA, 409 STOCK_INSUFICIENTE, 409 PROMOCION_NO_VIGENTE)
  */
 import { DATOS_PRUEBA } from '../config.js';
 import { authFetch, ApiError } from '../utils/authFetch.js';
@@ -18,6 +19,7 @@ import { obtenerSesion } from '../utils/session.js';
 import { obtenerProducto } from './inventarioService.js';
 import { obtenerCliente } from './clientesService.js';
 import { obtenerServicio } from './serviciosService.js';
+import { listarPromociones } from './promocionesService.js';
 import { ErrorPrueba, FORMAS_PAGO_PRUEBA, CUENTAS_BANCO_PRUEBA, cajaActualPrueba, abrirCajaPrueba, cerrarCajaPrueba, cobrarPrueba } from '../mocks/ventas.js';
 
 const esperar = () => new Promise((r) => setTimeout(r, 250));
@@ -83,5 +85,6 @@ export async function cobrarVenta(venta) {
     for (const s of fichas) real.renglones[`S${s.idServicio}`] = { codigo: s.codigo ?? null, descripcion: s.nombreServicio };
   }
   if (!DATOS_PRUEBA.clientes && venta.idCliente) real.cliente = await obtenerCliente(venta.idCliente);
-  return prueba(() => cobrarPrueba(venta, real));
+  const promociones = await listarPromociones();
+  return prueba(() => cobrarPrueba(venta, real, promociones));
 }

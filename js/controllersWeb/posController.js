@@ -8,16 +8,18 @@
  *      pos.html?idCita=12   (carga la clienta, los servicios y las estilistas de la cita; lo usa Agenda → "Cobrar cita").
  *      Al cobrar con idCita la API deja la cita ATENDIDA y ligada a la venta.
  */
-import { DATOS_PRUEBA } from '../config.js';
+import { DATOS_PRUEBA, PROMOCIONES_LISTAS } from '../config.js';
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, fechaHora, iniciales, duracion } from '../utils/formato.js';
+import { escapar, dinero, fechaHora, fechaIso, iniciales, duracion } from '../utils/formato.js';
 import { centavos, sinIva } from '../utils/calculos.js';
 import { campo, entrada, aviso, mostrarErrores } from '../utils/formulario.js';
 import { calcularVenta, revisarPagos, revisarVenta } from '../utils/venta.js';
 import { obtenerCajaActual, abrirCaja, cerrarCaja, listarFormasPago, listarCuentasBanco, cobrarVenta } from '../services/ventasService.js';
 import { listarServicios, listarEspecialidades } from '../services/serviciosService.js';
-import { listarProductos } from '../services/inventarioService.js';
+import { aplicarPromociones, cubre, descuentosVenta, faltaParaLlevar, montoManual, promosDelDia, revisarManual, textoTipo } from '../utils/promociones.js';
+import { listarPromociones } from '../services/promocionesService.js';
+import { listarTodosProductos } from '../services/inventarioService.js';
 import { listarClientes, obtenerCliente } from '../services/clientesService.js';
 import { listarEmpleados } from '../services/empleadosService.js';
 import { obtenerCita } from '../services/agendaService.js';
@@ -34,7 +36,7 @@ const FONDO_MAXIMO = 2000;
 
 /** [clave, texto, código de Hacienda de la forma de pago]. Mixto no es una forma: es una lista de pagos. */
 const METODOS = [['efectivo', 'Efectivo', '01'], ['debito', 'Débito', '02'], ['credito', 'Crédito', '03'], ['transferencia', 'Transferencia', '05'], ['mixto', 'Mixto', null]];
-const VACIO = { lineas: [], subtotalSinIva: 0, iva: 0, descuento: 0, total: 0 };
+const VACIO = { lineas: [], descuentos: [], subtotalSinIva: 0, iva: 0, descuento: 0, total: 0 };
 
 const ENLACE = 'cursor-pointer text-sm font-semibold underline decoration-borde-fuerte underline-offset-2 disabled:cursor-not-allowed disabled:text-texto-deshabilitado';
 const SELECTOR = 'h-8 min-w-0 rounded-chico border border-borde-fuerte bg-fondo-superficie px-2 text-sm';
@@ -42,9 +44,9 @@ const BOTON_QUITAR = 'ml-auto grid size-8 cursor-pointer place-items-center roun
 
 const estado = {
   caja: null, mensaje: null, formas: [], bancos: [], ivaPct: 13,
-  servicios: [], productos: [], especialidades: [], empleados: [],
+  servicios: [], productos: [], especialidades: [], empleados: [], promos: [], // promos: las que rigen hoy
   pestana: 'servicios', buscar: '',
-  tipoDte: '01', cliente: null, lineas: [], descuento: 0, motivo: '', cita: null,
+  tipoDte: '01', cliente: null, lineas: [], cita: null,
   metodo: 'efectivo', recibido: '', referencia: '', banco: '', pagos: [], pagosVistos: false,
   cobrando: false, cobrada: null, uid: 0, peticionClientes: 0,
 };
@@ -60,23 +62,27 @@ const horaDe = (iso) => new Date(iso).toLocaleTimeString('es-SV', { hour: 'numer
 
 // --- Cálculos de la venta en pantalla ------------------------------------------
 
-/** Totales con calcularVenta. Si el descuento ya no cabe (se quitó una línea o cambió el documento), se quita. */
+/** Cada línea como la esperan descuentosVenta y calcularVenta. */
+const lineasDeCalculo = () => estado.lineas.map((l) => ({ ...l.articulo, precioUnitario: l.precio, base: l.base, cantidad: l.cantidad, manual: l.manual }));
+
+/** Totales con calcularVenta, más `descuentos`: la promoción y el descuento a mano de cada línea. */
 function calc() {
   if (!estado.lineas.length) return VACIO;
-  const venta = { tipoDte: estado.tipoDte, ivaPct: estado.ivaPct, lineas: estado.lineas.map((l) => ({ precioUnitario: l.precio, cantidad: l.cantidad })) };
-  try {
-    return calcularVenta({ ...venta, descuento: estado.descuento });
-  } catch {
-    estado.descuento = 0;
-    estado.motivo = '';
-    return calcularVenta({ ...venta, descuento: 0 });
-  }
+  const lineas = lineasDeCalculo();
+  let descuentos = descuentosVenta(lineas, estado.promos);
+  // Un descuento en dólares que ya no cabe (bajó la cantidad o entró una promoción) se quita y se avisa en su línea
+  estado.lineas.forEach((l, i) => {
+    if (!l.manual || !revisarManual(l.manual, descuentos[i].neto).valor) return;
+    l.manual = null;
+    lineas[i].manual = null;
+    l.aviso = 'Se quitó el descuento: era mayor que lo que vale la línea.';
+    descuentos = descuentosVenta(lineas, estado.promos);
+  });
+  return { ...calcularVenta({ tipoDte: estado.tipoDte, ivaPct: estado.ivaPct, lineas: lineas.map((l, i) => ({ ...l, descuento: descuentos[i].descuento })) }), descuentos };
 }
 
-const lineasParaRevisar = () => estado.lineas.map((l) => ({ [l.tipo === 'servicio' ? 'idServicio' : 'idProducto']: l.id, idEmpleado: l.idEmpleado }));
-const revisar = () => revisarVenta({
-  tipoDte: estado.tipoDte, cliente: estado.cliente, lineas: lineasParaRevisar(), descuento: estado.descuento, motivoDescuento: estado.motivo, ivaPct: estado.ivaPct,
-});
+const lineasParaRevisar = () => estado.lineas.map((l) => ({ ...l.articulo, idEmpleado: l.idEmpleado }));
+const revisar = () => revisarVenta({ tipoDte: estado.tipoDte, cliente: estado.cliente, lineas: lineasParaRevisar() });
 
 /** Con una sola cuenta bancaria no hay nada que elegir: va esa. */
 const bancoUnico = () => (estado.bancos.length === 1 ? estado.bancos[0].codigoCuenta : null);
@@ -189,6 +195,17 @@ function pintarPestanas() {
   $('pestanas').innerHTML = tab('servicios', 'Servicios', estado.servicios.length) + tab('productos', 'Productos', estado.productos.length);
 }
 
+/** Lo que identifica al artículo ante una promoción. */
+const articuloDe = (x) => (x.idServicio ? { idServicio: x.idServicio, idEspecialidad: x.idEspecialidad } : { idProducto: x.idProducto, idMarca: x.idMarca });
+
+/** Precio de la ficha: el de hoy con la promoción que más baja, y el 2x1 si tiene. */
+function htmlPrecioFicha(x, precio) {
+  const articulo = articuloDe(x);
+  const [{ descuento }] = aplicarPromociones([{ ...articulo, precioUnitario: precio, cantidad: 1 }], estado.promos);
+  const lleva = estado.promos.find((p) => p.tipo === 'LLEVA_PAGA' && cubre(p, articulo));
+  return `<span class="font-semibold tabular-nums">${x.precioDesde ? 'Desde ' : ''}${descuento ? `<s class="font-normal text-texto-secundario"><span class="sr-only">Antes </span>${dinero(precio)}</s> ` : ''}${dinero(precio - descuento)}${lleva ? ` <span class="ml-1 rounded-chico bg-neutro-200 px-1.5 py-0.5 text-13 text-neutro-900">${textoTipo(lleva)}</span>` : ''}</span>`;
+}
+
 const enTicket = (tipo, id) => estado.lineas.filter((l) => l.tipo === tipo && l.id === id).reduce((s, l) => s + l.cantidad, 0);
 
 function pintarGrilla() {
@@ -210,7 +227,7 @@ function pintarGrilla() {
       class="relative flex min-h-24 cursor-pointer flex-col gap-1 rounded-medio border bg-fondo-superficie p-4 text-left hover:bg-fondo-sutil disabled:cursor-not-allowed disabled:bg-fondo-sutil disabled:text-texto-deshabilitado ${n ? 'border-neutro-900 ring-1 ring-neutro-900' : 'border-borde-default'}">
       <b class="pr-8 text-15 leading-snug font-semibold">${escapar(servicios ? x.nombreServicio : x.nombreProducto)}</b>
       ${n ? `<span class="absolute top-3 right-3 grid h-6 min-w-6 place-items-center rounded-full bg-neutro-900 px-1.5 text-xs font-semibold text-texto-sobre-oscuro" aria-label="${n} en la venta">${n}</span>` : ''}
-      <span class="mt-auto flex items-baseline justify-between gap-2"><span class="font-semibold tabular-nums">${servicios && x.precioDesde ? 'Desde ' : ''}${dinero(precio)}</span>${pie}</span>
+      <span class="mt-auto flex flex-wrap items-baseline justify-between gap-x-2">${htmlPrecioFicha(x, precio)}${pie}</span>
     </button>`;
   }).join('') || `<p class="col-span-full py-8 text-center text-texto-secundario">${texto ? 'Nada coincide con su búsqueda.' : `No hay ${servicios ? 'servicios' : 'productos'} para vender.`}</p>`;
 }
@@ -240,7 +257,7 @@ function nuevaLinea(origen, servicio, sugerida) {
   const opciones = opcionesEmpleado(servicio ? origen : null);
   const precio = servicio ? origen.precio : origen.precioVenta;
   return {
-    uid: ++estado.uid, tipo: servicio ? 'servicio' : 'producto', id: servicio ? origen.idServicio : origen.idProducto, cantidad: 1, precio, base: precio, aviso: '',
+    uid: ++estado.uid, tipo: servicio ? 'servicio' : 'producto', id: servicio ? origen.idServicio : origen.idProducto, cantidad: 1, precio, base: precio, aviso: '', articulo: articuloDe(origen), manual: null,
     nombre: servicio ? origen.nombreServicio : origen.nombreProducto, desde: servicio && origen.precioDesde, duracionMin: origen.duracionMin,
     existencia: servicio ? null : origen.existencia, opciones,
     idEmpleado: opciones.length === 1 ? opciones[0].id : (opciones.some((o) => o.id === sugerida) ? sugerida : ''),
@@ -297,11 +314,24 @@ function pintarCliente() {
   }
 }
 
+/** Debajo del nombre: qué promoción se aplicó sola, qué descuento se escribió y si falta una unidad para el 2x1. */
+function htmlDescuentos(l, d, unidades) {
+  const falta = faltaParaLlevar(l.articulo, unidades, estado.promos);
+  const textos = [
+    d.promo && `<b class="font-semibold text-estado-exito">${textoTipo(d.promo)}</b> · ${escapar(d.promo.nombre)}`,
+    l.manual && `<b class="font-semibold text-estado-exito">Descuento ${l.manual.tipo === 'PORCENTAJE' ? `${l.manual.valor} %` : dinero(l.manual.valor)}</b> · ${escapar(l.manual.motivo)}`,
+    falta && `Tiene ${textoTipo(falta.promo)}: agregue ${falta.faltan} más para aplicarlo.`,
+  ].filter(Boolean);
+  return textos.length ? `<span class="col-span-full -mt-1 text-13 text-texto-secundario">${textos.map((t) => `<span class="block">${t}</span>`).join('')}</span>` : '';
+}
+
 function pintarLineas() {
   const c = calc();
   const ccf = estado.tipoDte === '03';
   $('t-nota').textContent = estado.cita ? `Cita de las ${horaDe(estado.cita.inicio)}` : (estado.lineas.length ? '' : 'Toque un servicio o producto para agregarlo');
+  const unidades = (l) => enTicket(l.tipo, l.id);
   $('t-lineas').innerHTML = estado.lineas.map((l, i) => {
+    const f = c.lineas[i];
     const unidad = ccf ? `${dinero(sinIva(l.precio, estado.ivaPct))} c/u sin IVA` : `${dinero(l.precio)} c/u`;
     const tipo = l.tipo === 'servicio'
       ? `Servicio · ${ccf ? unidad : (l.desde ? 'precio desde' : duracion(l.duracionMin))}`
@@ -316,8 +346,9 @@ function pintarLineas() {
       <label class="flex items-center gap-1 text-sm"><span class="text-texto-secundario">Precio con IVA</span>
         <input type="number" inputmode="decimal" min="${l.base}" step="0.01" value="${l.precio}" data-campo-linea="precio" data-uid="${l.uid}" class="${SELECTOR} w-20 text-right tabular-nums" aria-label="Precio de ${escapar(l.nombre)} con IVA, desde ${dinero(l.base)}"></label>` : '';
     return `<li class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 border-b border-borde-default py-3">
-      <span class="text-15 leading-snug font-semibold">${escapar(l.nombre)}<span class="block text-xs font-medium text-texto-secundario">${tipo}</span></span>
-      <span class="text-15 font-semibold tabular-nums">${dinero(c.lineas[i]?.bruto ?? 0)}</span>
+      <span class="text-15 leading-snug font-semibold">${escapar(l.nombre)}<span class="block text-xs font-medium text-texto-secundario">${tipo} · <button type="button" class="${ENLACE} py-1" data-accion="descuento" data-uid="${l.uid}" aria-label="${l.manual ? 'Cambiar' : 'Agregar'} descuento de ${escapar(l.nombre)}">${l.manual ? 'Cambiar' : 'Agregar'} descuento</button></span></span>
+      <span class="text-right text-15 font-semibold tabular-nums">${f.descuento ? `<s class="block text-13 font-normal text-texto-secundario"><span class="sr-only">Antes </span>${dinero(f.bruto)}</s>` : ''}${dinero(f.bruto - f.descuento)}</span>
+      ${htmlDescuentos(l, c.descuentos[i], unidades(l))}
       <span class="col-span-full flex flex-wrap items-center gap-2">
         ${cantidad}${precio}
         <label class="flex min-w-0 items-center gap-1 text-sm"><span class="text-texto-secundario">${l.tipo === 'servicio' ? 'Realizó' : 'Vendió'}:</span>
@@ -338,9 +369,8 @@ function pintarTotales() {
   const ccf = estado.tipoDte === '03';
   $('t-totales').innerHTML = `
     <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-15">
-      <dt class="text-texto-secundario">Subtotal sin IVA · <button type="button" class="${ENLACE}" data-accion="descuento" ${estado.lineas.length ? '' : 'disabled'}>${estado.descuento ? 'Cambiar descuento' : 'Agregar descuento'}</button></dt>
-      <dd class="text-right tabular-nums">${dinero(c.subtotalSinIva)}</dd>
-      ${estado.descuento ? `<dt class="text-texto-secundario">Descuento aplicado${ccf ? ' (sin IVA)' : ''}: ${escapar(estado.motivo)}</dt><dd class="text-right tabular-nums">−${dinero(c.descuento)}</dd>` : ''}
+      ${c.descuento ? `<dt class="text-texto-secundario">Promociones y descuentos${ccf ? ' (sin IVA)' : ''}</dt><dd class="text-right tabular-nums">−${dinero(c.descuento)}</dd>` : ''}
+      <dt class="text-texto-secundario">Subtotal sin IVA</dt><dd class="text-right tabular-nums">${dinero(c.subtotalSinIva)}</dd>
       <dt class="text-texto-secundario">IVA ${estado.ivaPct} %</dt><dd class="text-right tabular-nums">${dinero(c.iva)}</dd>
       <dt class="pt-1 text-2xl leading-tight font-semibold">Total</dt><dd class="pt-1 text-right text-2xl leading-tight font-semibold tabular-nums">${dinero(c.total)}</dd>
     </dl>`;
@@ -471,8 +501,15 @@ async function cobrar() {
   if (!listo) return;
   const venta = {
     tipoDte: estado.tipoDte, idCliente: estado.cliente?.idCliente ?? null, idCita: estado.cita?.idCita ?? null,
-    descuento: c.descuento, motivoDescuento: c.descuento ? estado.motivo.trim() : null,
-    detalle: estado.lineas.map((l) => ({ [l.tipo === 'servicio' ? 'idServicio' : 'idProducto']: l.id, cantidad: l.cantidad, precioUnitario: l.precio, idEmpleado: l.idEmpleado })),
+    // Sin Promociones en la API, el descuento va como antes: sumado y con un solo motivo
+    ...(!PROMOCIONES_LISTAS && { descuento: c.descuento, motivoDescuento: [...new Set(estado.lineas.map((l) => l.manual?.motivo).filter(Boolean))].join(' · ').slice(0, 100) || null }),
+    detalle: estado.lineas.map((l, i) => ({
+      [l.tipo === 'servicio' ? 'idServicio' : 'idProducto']: l.id, cantidad: l.cantidad, precioUnitario: l.precio, idEmpleado: l.idEmpleado,
+      ...(PROMOCIONES_LISTAS && {
+        idPromocion: c.descuentos[i].promo?.idPromocion ?? null,
+        descuentoTipo: l.manual?.tipo ?? null, descuentoValor: l.manual?.valor ?? null, motivoDescuento: l.manual?.motivo ?? null,
+      }),
+    })),
     pagos: pagos.map((p) => ({
       idFormaPago: p.idFormaPago, monto: p.monto, referencia: String(p.referencia ?? '').trim() || null,
       codigoCuentaBanco: formaPorId(p.idFormaPago)?.pideReferencia ? p.codigoCuentaBanco : null,
@@ -501,8 +538,12 @@ async function errorDeCobro(error) {
     pintar();
     return;
   }
-  if (codigo === 'STOCK_INSUFICIENTE') {
-    try { estado.productos = await todosProductos(); } catch { /* el mensaje de la API basta */ }
+  if (codigo === 'PROMOCION_NO_VIGENTE') {
+    // Cambió mientras se armaba la venta (o pasó la medianoche): se vuelven a pedir y la recepcionista ve el total nuevo antes de cobrar
+    try { estado.promos = await promosDeHoy(); } catch { /* el mensaje de la API basta */ }
+    refrescar();
+  } else if (codigo === 'STOCK_INSUFICIENTE') {
+    try { estado.productos = await listarTodosProductos(); } catch { /* el mensaje de la API basta */ }
     for (const l of estado.lineas) {
       const actual = l.tipo === 'producto' && estado.productos.find((p) => p.idProducto === l.id);
       if (actual && actual.existencia < l.cantidad) {
@@ -546,8 +587,8 @@ function pintarCobrada() {
 
 async function nuevaVenta() {
   if (estado.cita) history.replaceState(null, '', 'pos.html'); // que recargar no vuelva a cargar la cita cobrada
-  Object.assign(estado, { tipoDte: '01', cliente: null, cita: null, lineas: [], descuento: 0, motivo: '', metodo: 'efectivo', recibido: '', referencia: '', banco: '', pagos: [], pagosVistos: false, cobrada: null, buscar: '' });
-  try { estado.productos = await todosProductos(); } catch { /* sigue con las existencias de antes */ }
+  Object.assign(estado, { tipoDte: '01', cliente: null, cita: null, lineas: [], metodo: 'efectivo', recibido: '', referencia: '', banco: '', pagos: [], pagosVistos: false, cobrada: null, buscar: '' });
+  try { [estado.productos, estado.promos] = await Promise.all([listarTodosProductos(), promosDeHoy()]); } catch { /* sigue con lo de antes */ }
   pintarVenta(); // conserva la caja
 }
 
@@ -624,48 +665,67 @@ async function dialogoCerrarCaja() {
   form.elements.efectivoContado.focus();
 }
 
-function dialogoDescuento() {
-  const ccf = estado.tipoDte === '03';
+/** Descuento a mano de una línea, en dólares o en porcentaje. Va encima de la promoción, si tiene. */
+function dialogoDescuento(boton) {
+  const l = lineaDe(boton.dataset.uid);
+  const d = calc().descuentos[estado.lineas.indexOf(l)];
+  const m = l.manual ?? { tipo: 'MONTO', valor: '', motivo: '' };
   const form = abrirDialogo({
-    id: 'form-descuento', titulo: 'Agregar descuento', subtitulo: ccf ? 'En crédito fiscal el monto es sin IVA.' : 'En factura el monto incluye el IVA.',
+    id: 'form-descuento', titulo: `Descuento en ${escapar(l.nombre)}`,
+    subtitulo: `${l.cantidad > 1 ? `${l.cantidad} × ` : ''}${dinero(l.precio)}${d.promo ? ` · ${textoTipo(d.promo)} por promoción: queda en ${dinero(d.neto)}` : ''}`,
     cuerpo: `
-      ${campo({ nombre: 'descuento', columna: 'descuento', etiqueta: 'Monto del descuento', obligatorio: true,
-        control: `<span class="text-texto-secundario" aria-hidden="true">$</span>${entrada('descuento', estado.descuento || '', 'type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"')}` })}
-      ${campo({ nombre: 'motivoDescuento', columna: 'motivo_descuento', etiqueta: 'Motivo', obligatorio: true, control: entrada('motivoDescuento', estado.motivo, 'maxlength="200" autocomplete="off"') })}`,
-    pie: `<button type="submit" class="btn btn-primario">Aplicar</button>${estado.descuento ? '<button type="button" class="btn btn-secundario col-span-2" data-accion="quitar-descuento">Quitar descuento</button>' : ''}`,
+      <fieldset><legend class="campo-etiqueta">Tipo</legend><div class="flex gap-2">
+        <label class="chip"><input type="radio" name="tipo" value="MONTO" ${m.tipo === 'MONTO' ? 'checked' : ''}>En dólares</label>
+        <label class="chip"><input type="radio" name="tipo" value="PORCENTAJE" ${m.tipo === 'PORCENTAJE' ? 'checked' : ''}>En porcentaje</label></div></fieldset>
+      ${campo({ nombre: 'valor', columna: 'descuento', etiqueta: 'Descuento', obligatorio: true, ayuda: 'Sobre el precio con IVA, también en crédito fiscal.',
+    control: `<span id="signo-dolar" class="text-texto-secundario" aria-hidden="true">$</span>${entrada('valor', m.valor, 'type="number" inputmode="decimal" min="0" step="0.01" class="tabular-nums" aria-describedby="ayuda-valor"')}<span id="signo-pct" class="text-texto-secundario" aria-hidden="true">%</span>` })}
+      ${campo({ nombre: 'motivo', columna: 'motivo_descuento', etiqueta: 'Motivo', obligatorio: true, control: entrada('motivo', m.motivo, 'maxlength="100" autocomplete="off" placeholder="Ej.: clienta frecuente"') })}
+      ${estado.lineas.length > 1 ? '<label id="caja-todas" class="flex items-start gap-2 text-sm"><input type="checkbox" name="todas" class="mt-0.5 size-4 accent-neutro-900"><span>Aplicar este porcentaje a toda la venta</span></label>' : ''}
+      <p class="flex items-baseline justify-between text-15"><span class="text-texto-secundario">La línea queda en</span><b id="queda" class="text-lg font-semibold tabular-nums" aria-live="polite"></b></p>`,
+    pie: `<button type="submit" class="btn btn-primario">Aplicar</button>${l.manual ? `<button type="button" class="btn btn-secundario col-span-2" data-accion="quitar-descuento" data-uid="${l.uid}">Quitar descuento</button>` : ''}`,
   });
+  const leer = () => ({ tipo: form.elements.tipo.value, valor: numero(form.elements.valor.value), motivo: form.elements.motivo.value.trim() });
+  const refrescarDialogo = () => {
+    const manual = leer();
+    const pct = manual.tipo === 'PORCENTAJE';
+    $('signo-dolar').classList.toggle('hidden', pct);
+    $('signo-pct').classList.toggle('hidden', !pct);
+    $('caja-todas')?.classList.toggle('hidden', !pct);
+    $('queda').textContent = dinero(revisarManual(manual, d.neto).valor ? d.neto : d.neto - montoManual(manual, d.neto));
+  };
+  form.addEventListener('input', () => { mostrarErrores(form, {}); refrescarDialogo(); });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const monto = numero(form.elements.descuento.value);
-    const motivo = form.elements.motivoDescuento.value.trim();
-    const errores = {};
-    if (!(monto > 0) || centavos(monto) !== monto) errores.descuento = 'Escriba un monto mayor que cero, con dos decimales como máximo.';
-    const { campos } = revisarVenta({ tipoDte: estado.tipoDte, cliente: estado.cliente, lineas: lineasParaRevisar(), descuento: monto || 0, motivoDescuento: motivo, ivaPct: estado.ivaPct });
-    if (campos.descuento && !errores.descuento) errores.descuento = campos.descuento;
-    if (campos.motivoDescuento) errores.motivoDescuento = campos.motivoDescuento;
-    if (Object.keys(errores).length) return mostrarErrores(form, errores);
-    estado.descuento = monto;
-    estado.motivo = motivo;
+    const manual = leer();
+    const errores = revisarManual(manual, d.neto);
+    mostrarErrores(form, errores);
+    if (Object.keys(errores).length) return;
+    const todas = manual.tipo === 'PORCENTAJE' && form.elements.todas?.checked;
+    for (const x of todas ? estado.lineas : [l]) { x.manual = { ...manual }; x.aviso = ''; }
     cerrarDialogo();
     refrescar();
+    enfocar(`[data-accion="descuento"][data-uid="${l.uid}"]`);
   });
-  form.elements.descuento.focus();
+  refrescarDialogo();
+  form.elements.valor.focus();
 }
 
 // --- Datos -----------------------------------------------------------------------
 
-async function todosProductos() {
-  const todos = [];
-  for (let pagina = 0; ; pagina++) {
-    const r = await listarProductos({ pagina });
-    todos.push(...r.contenido);
-    if (todos.length >= r.totalElementos || !r.contenido.length) return todos.filter((p) => p.activo);
+/** Las promociones que rigen hoy. Sin ellas se puede cobrar: si la API no las da (403, 404, 405), se vende a precio normal. */
+async function promosDeHoy() {
+  if (!PROMOCIONES_LISTAS) return [];
+  try {
+    return promosDelDia(await listarPromociones(), fechaIso());
+  } catch (error) {
+    if ([403, 404, 405].includes(error.estado)) return [];
+    throw error;
   }
 }
 
 async function cargar() {
-  const [caja, formas, bancos, catalogo, especialidades, empleados, productos] = await Promise.all([
-    obtenerCajaActual(), listarFormasPago(), listarCuentasBanco(), listarServicios(), listarEspecialidades(), listarEmpleados(), todosProductos(),
+  const [caja, formas, bancos, catalogo, especialidades, empleados, productos, promos] = await Promise.all([
+    obtenerCajaActual(), listarFormasPago(), listarCuentasBanco(), listarServicios(), listarEspecialidades(), listarEmpleados(), listarTodosProductos(), promosDeHoy(),
   ]);
   estado.caja = caja.caja;
   estado.formas = formas;
@@ -675,6 +735,7 @@ async function cargar() {
   estado.especialidades = especialidades;
   estado.empleados = empleados.empleados.filter((e) => e.activo && !e.fechaBaja).map((e) => ({ id: e.idEmpleado, nombre: [e.nombreEmpleado, e.apellido].filter(Boolean).join(' ') }));
   estado.productos = productos;
+  estado.promos = promos;
   // Domingo = 7 en el horario del salón. Solo avisa: un día cerrado se puede atender (bodas, temporada).
   estado.cerradoHoy = empleados.horarioSalon?.find((h) => h.diaSemana === (new Date().getDay() || 7))?.abierto === false;
 }
@@ -699,7 +760,6 @@ const ACCIONES = {
   menos: (b) => { const l = lineaDe(b.dataset.uid); if (l.cantidad > 1) l.cantidad -= 1; l.aviso = ''; refrescar(); enfocar(`[data-accion="menos"][data-uid="${l.uid}"]`); },
   quitar: (b) => {
     estado.lineas = estado.lineas.filter((l) => l.uid !== Number(b.dataset.uid));
-    if (!estado.lineas.length) { estado.descuento = 0; estado.motivo = ''; }
     refrescar();
   },
   tipo: (b) => {
@@ -794,11 +854,11 @@ principal.addEventListener('change', (e) => {
 });
 
 dialogo.addEventListener('click', (e) => {
-  const accion = e.target.closest('[data-accion]')?.dataset.accion;
+  const boton = e.target.closest('[data-accion]');
+  const accion = boton?.dataset.accion;
   if (accion === 'cerrar-dialogo') cerrarDialogo();
   if (accion === 'quitar-descuento') {
-    estado.descuento = 0;
-    estado.motivo = '';
+    lineaDe(boton.dataset.uid).manual = null;
     cerrarDialogo();
     refrescar();
   }

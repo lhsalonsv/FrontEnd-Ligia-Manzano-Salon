@@ -360,7 +360,7 @@ Existencia y costo no se guardan en `tb_productos`: salen de los lotes (PEPS). L
 ```json
 {
   "contenido": [
-    { "idProducto": 1, "codigo": "7410000000123", "nombreProducto": "Shampoo hidratante 400 ml", "nombreCategoria": "Cabello",
+    { "idProducto": 1, "codigo": "7410000000123", "nombreProducto": "Shampoo hidratante 400 ml", "idMarca": 1, "nombreCategoria": "Cabello",
       "existencia": 2, "stockMinimo": 6, "costoPeps": 6.50, "precioVenta": 13.00, "valorCosto": 13.30, "activo": true }
   ],
   "totalElementos": 14,
@@ -1160,6 +1160,7 @@ Quién la ve: **solo el Administrador** (25 dic, respuesta del salón; antes tam
 | `VENTAS` · `ANULACIONES` · `HACIENDA` · `CAJA` | `COBRAR` · `ANULAR`, `NOTA_CREDITO` · `ACEPTADO`, `RECHAZADO`, `CONTINGENCIA`, `REENVIAR`, `EMITIR_NUEVO` · `ABRIR`, `CERRAR` |
 | `AGENDA` · `CLIENTES` · `SERVICIOS` · `EMPLEADOS` | `CREAR`, `EDITAR`, `MOVER`, `CANCELAR`, `DAR_DE_BAJA` |
 | `INVENTARIO` · `COMPRAS` | `CREAR`, `EDITAR`, `AJUSTAR`, `REGISTRAR` |
+| `PROMOCIONES` | `CREAR`, `EDITAR`, `ACTIVAR`, `DESACTIVAR`, `PROGRAMAR`, `QUITAR_FECHAS` (migración 1.17) |
 | `CONTABILIDAD` | `CREAR`, `EDITAR`, `BORRAR`, `APLICAR`, `ANULAR` (partidas) · `CERRAR_MES`, `REABRIR_MES` · `GENERAR_CIERRE`, `CERRAR_EJERCICIO` · `CONTABILIZAR`, `GENERAR_IMPUESTOS` (migración 1.10) |
 | `PLANILLA` · `CONFIGURACION` · `USUARIOS` | `AJUSTAR`, `CERRAR_QUINCENA`, `REABRIR_QUINCENA`, `PAGAR_PRESTACION` · `EDITAR`, `CREAR`, `RESTABLECER_CONTRASENA`, `DESACTIVAR` |
 
@@ -1179,6 +1180,54 @@ El registro completo: lo de la lista más `datosAntes`, `datosDespues` (JSON de 
 - `GET /api/catalogos/actividades` → `[{ "codActividad": "96020", "descripcion": "Peluquería y otros tratamientos de belleza" }]` (CAT-019 completo).
 - `GET /api/catalogos/distritos` → `[{ "idDistrito": 1, "distrito": "San Salvador", "municipio": "San Salvador Centro", "departamento": "San Salvador" }]` (CAT-008 unido a municipios y departamentos).
 - `GET /api/catalogos/unidades-medida` → `[{ "codUnidadMedida": 59, "nombre": "Unidad" }]` (CAT-014). Para productos; los servicios usan siempre 99.
+
+## Promociones (`tb_promociones`, `tb_promocion_articulos`, `tb_promocion_fechas`, migración 1.17)
+
+Pantalla `promociones.html` (calendario y plantillas) y el Punto de venta. Roles: **Administradora y Recepción**; los demás, 403. Interruptor del frontend: `DATOS_PRUEBA.promociones`; mientras esté en `true` en Vercel, la pantalla no sale en el menú y el Punto de venta manda la venta como antes.
+
+Una **plantilla** dice qué se descuenta y a qué; sus **fechas** dicen cuándo rige. Una plantilla puede tener varias fechas (la misma en diciembre y en mayo) o ninguna (no se aplica).
+
+### `GET /api/promociones`
+Todas, activas e inactivas (son pocas: el frontend filtra, arma el calendario y saca las de hoy).
+```json
+[ { "idPromocion": 1, "nombre": "Martes de tratamientos", "tipo": "PORCENTAJE", "valor": 20, "lleva": null, "paga": null,
+    "alcance": "ESPECIALIDAD", "ids": [3], "activo": true,
+    "fechas": [ { "idFecha": 1, "desde": "2026-12-01", "hasta": null, "dias": [2] } ] },
+  { "idPromocion": 3, "nombre": "2x1 en ampollas", "tipo": "LLEVA_PAGA", "valor": null, "lleva": 2, "paga": 1,
+    "alcance": "PRODUCTO", "ids": [7], "activo": true,
+    "fechas": [ { "idFecha": 3, "desde": "2026-12-21", "hasta": "2026-12-27", "dias": [] } ] } ]
+```
+| Campo | Regla |
+|---|---|
+| `nombre` | obligatorio, hasta 80 |
+| `tipo` | `PORCENTAJE` (`valor` > 0 y < 100) · `MONTO` (`valor` = dólares menos **por unidad**) · `PRECIO_ESPECIAL` (`valor` = precio de la unidad) · `LLEVA_PAGA` (`lleva` de 2 a 12, `paga` de 1 a `lleva` − 1; `valor` en `null`). Montos **con IVA**, 2 decimales, hasta 9999.99. En los otros tres tipos, `lleva` y `paga` en `null` |
+| `alcance` · `ids` | `PRODUCTO`, `MARCA`, `SERVICIO` o `ESPECIALIDAD`, y al menos un id de ese catálogo, sin repetir. Por marca o especialidad entran también los artículos que se agreguen después |
+| `fechas[].hasta` | `null` = sin fecha de fin; si viene, igual o después de `desde` (los dos días incluidos) |
+| `fechas[].dias` | 1 = lunes … 7 = domingo, en orden; `[]` = todos los días. En la base, `tb_promocion_fechas.dias` es un texto con los números seguidos (`[2,4]` ↔ `'24'`, `[]` ↔ `''`) |
+
+### Los demás
+| Endpoint | Cuerpo → respuesta | Errores |
+|---|---|---|
+| `POST /api/promociones` | `{ nombre, tipo, valor, lleva, paga, alcance, ids }` → **201** con la promoción (`activo: true`, `fechas: []`) | 400 con `campos` (`nombre`, `valor`, `lleva`, `paga`, `ids`) |
+| `PUT /api/promociones/{id}` | lo mismo → 200 con la promoción. No toca sus fechas ni las ventas ya hechas | 400; 404 |
+| `PATCH /api/promociones/{id}/activo` | `{ "activo": false }` → 200 con la promoción. No hay `DELETE`: las ventas la usan | 404 |
+| `POST /api/promociones/{id}/fechas` | `{ "desde": "2026-12-01", "hasta": null, "dias": [2] }` → **201** con **la promoción completa** | 400 `campos.desde`, `campos.hasta`, `campos.dias`; 404 |
+| `PUT /api/promociones/{id}/fechas/{idFecha}` | lo mismo → 200 con la promoción completa | 400; 404 |
+| `DELETE /api/promociones/{id}/fechas/{idFecha}` | → 200 con la promoción completa | 404 |
+
+- **En el `PUT`, primero borrar los artículos y después cambiar el `alcance`:** la llave foránea `(id_promocion, alcance)` no deja mezclar productos con servicios. Hibernate ordena los borrados al final, así que hace falta un `flush()` después de quitarlos.
+- `GET /api/productos` agrega **`idMarca`** a cada producto del listado (el Punto de venta lo necesita para las promociones por marca). `GET /api/servicios` ya manda `idEspecialidad`.
+- Bitácora: `PROMOCIONES` · `CREAR`, `EDITAR`, `ACTIVAR`, `DESACTIVAR`, `PROGRAMAR` (fechas nuevas o cambiadas), `QUITAR_FECHAS`.
+
+### Cómo se calcula (`js/utils/promociones.js`; el backend lo repite y es el que vale)
+Todo **con IVA**, también en crédito fiscal. Redondeo a 2 decimales en cada línea.
+1. **Rige hoy** si está activa y alguna de sus fechas cumple `desde` ≤ hoy ≤ `hasta` y hoy es uno de sus `dias`. "Hoy" es el día en que **se cobra**, hora de El Salvador (también al cobrar una cita).
+2. **Descuento de la línea:**
+   - `PORCENTAJE`: precio × cantidad × valor ÷ 100.
+   - `MONTO`: valor × cantidad, solo si el precio es mayor que el valor; si no, 0.
+   - `PRECIO_ESPECIAL`: (precio **del catálogo** − valor) × cantidad, solo si es mayor que 0. En un servicio con precio "desde" se rebaja lo mismo aunque se haya cobrado más: catálogo $45, especial $30, cobrado $60 → $15 menos, queda en $45.
+   - `LLEVA_PAGA`: cuentan las unidades del **mismo** producto o servicio, sumando todas sus líneas. Gratis = ⌊unidades ÷ lleva⌋ × (lleva − paga), las de menor precio. Lo gratis se reparte entre esas líneas en proporción a precio × cantidad (la última recibe el resto de centavos): así ninguna línea va a Hacienda en $0.
+3. **Una sola promoción por artículo:** la que más le baja (si empatan, la de menor `idPromocion`). No se suman.
 
 ## Punto de venta (`tb_cajas`, `tb_ventas`, `tb_detalle_ventas`, `tb_pagos`, `tb_comisiones`, `tb_movimientos_inventario`, `tb_dtes`)
 
@@ -1220,13 +1269,15 @@ Así responde con los datos de development (11 dic).
 ### `POST /api/ventas`
 ```json
 {
-  "tipoDte": "01", "idCliente": null, "idCita": null, "descuento": 5.00, "motivoDescuento": "Clienta frecuente",
+  "tipoDte": "01", "idCliente": null, "idCita": null,
   "detalle": [
-    { "idServicio": 3, "cantidad": 1, "precioUnitario": 35.00, "idEmpleado": 2 },
-    { "idProducto": 7, "cantidad": 2, "precioUnitario": 12.50, "idEmpleado": 4 }
+    { "idServicio": 1, "cantidad": 1, "precioUnitario": 12.00, "idEmpleado": 2,
+      "idPromocion": null, "descuentoTipo": "PORCENTAJE", "descuentoValor": 10, "motivoDescuento": "Clienta frecuente" },
+    { "idProducto": 7, "cantidad": 2, "precioUnitario": 5.00, "idEmpleado": 4,
+      "idPromocion": 3, "descuentoTipo": null, "descuentoValor": null, "motivoDescuento": null }
   ],
   "pagos": [
-    { "idFormaPago": 2, "monto": 50.00, "referencia": "004512", "montoRecibido": null, "codigoCuentaBanco": "1101030101" },
+    { "idFormaPago": 2, "monto": 10.80, "referencia": "004512", "montoRecibido": null, "codigoCuentaBanco": "1101030101" },
     { "idFormaPago": 1, "monto": 5.00, "referencia": null, "montoRecibido": 10.00, "codigoCuentaBanco": null }
   ]
 }
@@ -1237,14 +1288,18 @@ Así responde con los datos de development (11 dic).
 | `idCliente` | opcional en factura (consumidor final) |
 | `idCita` | opcional: la cita que se cobra (Agenda → "Cobrar cita", `pos.html?idCita=`). Tiene que estar `AGENDADA` o `EN_CURSO` y sin venta; si no, 409 `ESTADO_INVALIDO`, y 409 `CITA_COBRADA` si ya tiene una (`tb_ventas.id_cita` es UNIQUE). Las líneas no tienen que ser iguales a los servicios de la cita: en el salón se agregan o se quitan cosas |
 | `detalle` | al menos una línea; cada una con `idServicio` **o** `idProducto` activos. `precioUnitario` **con IVA**: el del catálogo o, en un servicio con precio "desde", uno mayor (nunca menor). `idEmpleado` obligatorio: quien realizó el servicio o vendió el producto (de ahí sale su comisión) |
-| `descuento` · `motivoDescuento` | uno por venta, en dólares (en crédito fiscal, sin IVA); con descuento, el motivo es obligatorio (hasta 100) |
+| `detalle[].idPromocion` | **nuevo (1.17):** la promoción que el Punto de venta le aplicó a la línea, o `null`. La API revisa que rija hoy y cubra ese artículo (si no, 409 `PROMOCION_NO_VIGENTE`) y **calcula ella** cuánto baja ("Promociones" → "Cómo se calcula"); no confía en montos del navegador. Las líneas del mismo artículo con la misma promoción se cuentan juntas (2x1) |
+| `detalle[].descuentoTipo` · `descuentoValor` · `motivoDescuento` | **nuevo (1.17):** el descuento a mano de **esa línea**, tenga o no promoción. `MONTO` (dólares de toda la línea, con IVA) o `PORCENTAJE` (> 0 y < 100), 2 decimales. Se aplica sobre lo que queda **después** de la promoción y tiene que ser menor que eso (la línea nunca queda en $0). Con descuento, el motivo es obligatorio (hasta 100). Los tres en `null` si no hay |
+| ~~`descuento` · `motivoDescuento`~~ | uno por venta (**así era antes de la 1.17**; en crédito fiscal, sin IVA). El Punto de venta los sigue mandando mientras `DATOS_PRUEBA.promociones` esté en `true`: `descuento` = la suma de las líneas. Mantener los dos cuerpos hasta que el frontend cambie el interruptor |
 | `pagos` | suman exactamente el total (trigger `tg_pagos_cuadran`). `referencia` obligatoria si la forma la pide, texto libre de hasta 40 caracteres (el número de autorización del POS puede traer letras; Hacienda no lo valida); `montoRecibido` solo en efectivo y ≥ `monto` (`tg_pago_valido`); `cambio` = recibido − monto |
 | `pagos[].codigoCuentaBanco` | **nuevo (11 dic):** obligatorio si la forma pide referencia (débito, crédito, transferencia): la cuenta de `GET /api/cuentas-banco` donde cae el voucher o la transferencia; `null` en efectivo. Si falta o no es una de esas: 400 `campos.pago-<i>` "Elija el banco del voucher o de la transferencia." (la API revisa antes la referencia). En efectivo se guarda `null` aunque venga un valor. Migración 1.13 (corrida en development el 11 dic; falta production). Se guarda en `tb_pagos` (columna nueva `codigo_cuenta_banco`, FK a `tb_cuentas_contables`; las ventas anteriores quedan con `null`). Pendiente de confirmar con la contadora si la partida de ventas (`TARJETAS`/`VENTAS`) usa esta cuenta o sigue igual; por ahora sirve para cuadrar cada liquidación con los vouchers de su banco |
 
 **Cálculo** (igual que `calcularVenta` en `js/utils/venta.js`; el backend lo repite y es el que vale):
-- **Factura:** bruto de cada línea = precio × cantidad (con IVA). El descuento se reparte en proporción al bruto (la última línea recibe el resto de centavos). `subtotal_sin_iva` de la línea = neto ÷ 1.13 a 2 decimales; `iva` = neto − subtotal. Total = suma de los netos.
-- **Crédito fiscal:** precio sin IVA = precio ÷ 1.13 a 2 decimales; bruto = eso × cantidad; descuento repartido igual; IVA = 13 % del total gravado a 2 decimales (como el DTE), repartido por línea con el resto en la última. Total = gravado + IVA.
-- `tb_ventas.descuento` guarda el descuento y cada `tb_detalle_ventas.descuento` su parte.
+- **Descuento de cada línea (1.17):** promoción + descuento a mano, con IVA. Ejemplo: tratamiento de $25.00 con 20 % de promoción (−$5.00) y 10 % a mano (sobre $20.00, −$2.00) → descuento $7.00, queda en $18.00.
+- **Factura:** bruto de cada línea = precio × cantidad (con IVA); neto = bruto − descuento. `subtotal_sin_iva` de la línea = neto ÷ 1.13 a 2 decimales; `iva` = neto − subtotal. Total = suma de los netos.
+- **Crédito fiscal:** precio sin IVA = precio ÷ 1.13 a 2 decimales; bruto = eso × cantidad; descuento de la línea = su descuento con IVA ÷ 1.13 a 2 decimales (sin pasar del bruto); IVA = 13 % del total gravado a 2 decimales (como el DTE), repartido por línea con el resto en la última. Total = gravado + IVA.
+- **Qué se guarda (1.17):** en `tb_detalle_ventas`, `descuento` = todo lo rebajado en la línea (en crédito fiscal, sin IVA), `id_promocion`, `descuento_promocion` = la parte de la promoción (misma base que `descuento`), `descuento_pct` = `descuentoValor` si fue en porcentaje (`null` en dólares) y `motivo_descuento`. `tb_ventas.descuento` = la suma, y `tb_ventas.motivo_descuento` = los motivos distintos unidos con " · " (hasta 100) o `null`. En el DTE, `montoDescu` de cada ítem = `tb_detalle_ventas.descuento`.
+- **Un 2x1 y el inventario:** salen **las dos** unidades por PEPS, cada una con el costo de su lote; `costo_peps` es el de las dos y lo cobrado, el de una. La comisión del producto es fija × cantidad, así que también son dos (por confirmar con el salón).
 
 **Lo que hace el backend, en una transacción:**
 1. Revisa que haya caja abierta (409 `CAJA_CERRADA` si no) y guarda la venta con `id_caja`, sus líneas y sus pagos.
@@ -1260,7 +1315,7 @@ Así responde con los datos de development (11 dic).
   "dte": { "idDte": 158, "tipoDte": "01", "numeroControl": "DTE-01-M001P001-000000000000158", "codigoGeneracion": "8F2C…", "estado": "PROCESADO",
            "selloRecibido": "2026B5C8…", "fecEmi": "2026-11-29", "horEmi": "10:42:15" } }
 ```
-Errores: 400 con `campos` (`lineas` = el arreglo `detalle` del cuerpo, `empleado-<i>`, `cliente` (también si la clienta tiene guardado un DUI que no pasa el verificador, 8 dic), `descuento`, `motivoDescuento`, `pago-<i>` por cada pago con error, `pagos` si no suman el total; `<i>` = posición en el arreglo, desde 0); 409 `CAJA_CERRADA`; 409 `STOCK_INSUFICIENTE`; 409 `CITA_COBRADA` · `ESTADO_INVALIDO` (con `idCita`).
+Errores: 400 con `campos` (`lineas` = el arreglo `detalle` del cuerpo, `empleado-<i>`, `cliente` (también si la clienta tiene guardado un DUI que no pasa el verificador, 8 dic), `descuento`, `motivoDescuento`, `pago-<i>` por cada pago con error, `pagos` si no suman el total; `<i>` = posición en el arreglo, desde 0); 409 `CAJA_CERRADA`; 409 `STOCK_INSUFICIENTE`; 409 `CITA_COBRADA` · `ESTADO_INVALIDO` (con `idCita`). Desde la 1.17: 400 `campos.descuento-<i>` si el descuento de la línea no cumple la regla, y 409 `PROMOCION_NO_VIGENTE` (el Punto de venta vuelve a pedir las promociones y muestra el total nuevo antes de cobrar).
 
 ## Agenda (`tb_citas`, `tb_cita_servicios`, vista `v_citas`, `tb_horarios`, `tb_horarios_empleado`)
 

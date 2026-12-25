@@ -67,9 +67,9 @@ function receptorDe(tipoDte, c) {
   return { ...documentoHacienda(c.tipoDocumento ?? (c.nit ? '36' : null), c.numDocumento ?? c.nit), ...comun };
 }
 
-/** Líneas del documento a partir de las del cobro: [{ idServicio|idProducto, cantidad, precioUnitario (con IVA), idEmpleado }]. */
-function armarTotales(tipoDte, entradas, descuento) {
-  const calculo = calcularVenta({ tipoDte, lineas: entradas, descuento, ivaPct: IVA_PCT });
+/** Líneas del documento a partir de las del cobro: [{ idServicio|idProducto, cantidad, precioUnitario y descuento (con IVA), idEmpleado }]. */
+function armarTotales(tipoDte, entradas) {
+  const calculo = calcularVenta({ tipoDte, lineas: entradas, ivaPct: IVA_PCT });
   const lineas = entradas.map((e, i) => {
     const f = calculo.lineas[i];
     const servicio = e.idServicio ? SERVICIOS_PRUEBA.find((s) => s.idServicio === e.idServicio) : null;
@@ -90,7 +90,7 @@ const formaDe = (idFormaPago) => FORMAS_PAGO_PRUEBA.find((f) => f.idFormaPago ==
 /** Documento nuevo (todo lo que se guarda; el resto se calcula al responder). */
 function nuevoDoc(e, d) {
   const tipoDte = d.tipoDte;
-  const { lineas, totales } = armarTotales(tipoDte, d.entradas, d.descuento ?? 0);
+  const { lineas, totales } = armarTotales(tipoDte, d.entradas);
   const idDte = ++e.ultimoDte;
   const estadoDte = d.estado ?? 'PROCESADO';
   const procesado = estadoDte === 'PROCESADO' || estadoDte === 'INVALIDADO';
@@ -481,10 +481,10 @@ export function reintentarPrueba() {
 }
 
 /** Lo cobrado en el POS (cobrarPrueba): queda como documento del día, PENDIENTE hasta que se transmita. Devuelve el idDte para la respuesta. */
-export function registrarVentaPrueba({ idVenta, dte, cliente: receptor, lineas, descuento, pagos, cobradoPor }) {
+export function registrarVentaPrueba({ idVenta, dte, cliente: receptor, lineas, pagos, cobradoPor }) {
   const e = leer();
   const doc = nuevoDoc(e, {
-    tipoDte: dte.tipoDte, fecha: dte.fecEmi, hora: dte.horEmi, cliente: receptor, entradas: lineas, descuento, pagos, idVenta, cobradoPor,
+    tipoDte: dte.tipoDte, fecha: dte.fecEmi, hora: dte.horEmi, cliente: receptor, entradas: lineas, pagos, idVenta, cobradoPor,
     numeroControl: dte.numeroControl, codigoGeneracion: dte.codigoGeneracion, sello: dte.selloRecibido, estado: dte.estado,
   });
   guardar(e);

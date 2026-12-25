@@ -10,19 +10,19 @@
   <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
 </head>
-<!-- Generado por manual/generar-html.js desde el manual de usuario 3.2. No se edita a mano. -->
+<!-- Generado por manual/generar-html.js desde el manual de usuario 3.3. No se edita a mano. -->
 <body class="bg-fondo-sutil">
   <header class="manual-barra">
     <a href="index.html" class="flex items-center gap-2 font-semibold"><img src="../img/favicon.svg" alt="" class="size-7">Manual de usuario</a>
-    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.2 · 25 de diciembre de 2026</span>
+    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.3 · 25 de diciembre de 2026</span>
     <button type="button" id="imprimir" class="btn btn-secundario ml-auto h-9 px-3 text-sm print:hidden">Imprimir / PDF</button>
   </header>
   <main class="manual">
-    <div class="manual-portada"><p>Capítulo 10</p><h1>Compras y proveedores</h1></div>
+    <div class="manual-portada"><p>Capítulo 11</p><h1>Compras y proveedores</h1></div>
     <nav class="manual-indice" aria-label="Contenido del capítulo"><b>Contenido</b><ol><li><a href="#lo-que-ve">Lo que ve</a></li><li><a href="#registrar-una-compra">Registrar una compra</a></li><li><a href="#registrar-una-nota-de-credito-o-de-debito-del-proveedor">Registrar una nota de crédito o de débito del proveedor</a></li><li><a href="#proveedores">Proveedores</a></li></ol></nav>
     <dl class="manual-ficha"><dt>Para qué sirve</dt><dd>Registrar lo que compra el salón (productos para vender y gastos del local) con los datos que piden el libro de compras de IVA y la contabilidad. También se llevan aquí los proveedores.</dd><dt>Quién lo usa</dt><dd>Administrador y Contador registran compras. El Auditor consulta y corrige las cuentas contables. Recepción no entra.</dd><dt>Cuándo se usa</dt><dd>Cada vez que llega mercadería o un documento de un proveedor (crédito fiscal, factura, nota de crédito o de débito), de preferencia el mismo día.</dd><dt>Dónde está</dt><dd>Menú → <b>Compras</b>. Pestañas <b>Compras</b> y <b>Proveedores</b>.</dd></dl>
     <figure><img src="../img/manual/60-compras.webp" alt="La lista de compras del mes y el detalle de una nota de crédito." width="1366" height="820" loading="lazy">
-    <figcaption><b>Figura 21.</b> La lista de compras del mes y el detalle de una nota de crédito.</figcaption></figure>
+    <figcaption><b>Figura 24.</b> La lista de compras del mes y el detalle de una nota de crédito.</figcaption></figure>
     <h2 id="lo-que-ve">Lo que ve</h2>
     <ul><li>El resumen del mes («Diciembre: 3 compras · $136.05»), el buscador y, si hay productos bajo el mínimo, el aviso con <b>Armar una compra con ellos</b>.</li><li>Los filtros <b>Todas</b>, <b>Este mes</b> y <b>Proveedor</b>.</li><li>Cada fila: número interno (C-0160), fecha, proveedor, documento, lo que trajo (productos, gasto o concepto) y el total con IVA. Una nota de crédito resta y sale en negativo.</li><li>El detalle a la derecha: documento, número de control y código de generación, la compra que corrige (en notas), el mes en que se declara, la clasificación para renta, el vencimiento del pago, quién la registró, los productos o conceptos, los totales y las <b>Cuentas contables</b>.</li></ul>
     <h3>Botones y acciones</h3>
@@ -37,7 +37,7 @@
   </table></div>
     <h2 id="registrar-una-compra">Registrar una compra</h2>
     <figure><img src="../img/manual/61-registrar-compra.webp" alt="El formulario para registrar una compra." width="1366" height="820" loading="lazy">
-    <figcaption><b>Figura 22.</b> El formulario para registrar una compra.</figcaption></figure>
+    <figcaption><b>Figura 25.</b> El formulario para registrar una compra.</figcaption></figure>
     <h3>Con el JSON del proveedor (recomendado)</h3>
     <p>Los proveedores envían su factura electrónica en dos archivos: un PDF y un JSON. El JSON trae todos los datos y evita errores de digitación.</p>
     <ol><li>Toque <b>Registrar compra</b> y después <b>Cargar JSON</b>.</li><li>Elija el archivo .json que envió el proveedor.</li><li>El sistema llena el proveedor, el tipo de documento, el número de control, el código de generación, la fecha, los productos y los montos. Arriba aparece «Se cargó el CCF … de …. Revise y guarde.».</li><li>Si el proveedor no está registrado, toque <b>Crear proveedor con estos datos</b>: se crea con el nombre, NIT y NRC del JSON. Lo demás se completa después en Proveedores.</li><li>Si alguna línea no coincide con un producto del inventario, el sistema la muestra aparte. Para cada una elija <b>Es el producto…</b> (el producto correcto), <b>Es un gasto</b> (pasa a Gastos del local) o <b>Quitar</b>.</li><li>Si ya había escrito datos, el sistema pregunta: <b>Reemplazar</b> los cambia por los del JSON; <b>Cancelar</b> los deja como estaban.</li><li>Revise el resto del formulario (ver abajo) y toque <b>Guardar compra</b>.</li></ol>
@@ -60,7 +60,7 @@
     <p>Una nota de débito solo lleva conceptos, sin productos.</p>
     <h2 id="proveedores">Proveedores</h2>
     <figure><img src="../img/manual/62-proveedores.webp" alt="La pestaña Proveedores con la ficha de un proveedor." width="1366" height="820" loading="lazy">
-    <figcaption><b>Figura 23.</b> La pestaña Proveedores con la ficha de un proveedor.</figcaption></figure>
+    <figcaption><b>Figura 26.</b> La pestaña Proveedores con la ficha de un proveedor.</figcaption></figure>
     <h3>Botones y acciones</h3>
     <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
     <thead><tr><th>Botón</th><th>Qué hace</th><th>Cuándo usarlo</th></tr></thead>
@@ -73,7 +73,7 @@
   </table></div>
     <ol><li>En <b>Proveedores</b>, toque <b>Nuevo proveedor</b>.</li><li>Llene <b>Nombre comercial</b>, <b>Razón social</b>, <b>NIT</b> y <b>NRC</b>. Deje <b>Nacionalidad</b> en El Salvador o cámbiela.</li><li>Si quiere, agregue contacto, teléfono, correo, dirección, días de crédito y notas.</li><li>Toque <b>Guardar proveedor</b>.</li></ol>
     <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>Las compras no se editan ni se anulan. Si algo llegó mal o dañado, corríjalo con la nota de crédito del proveedor o con un ajuste en Inventario.</li><li>Sin el NRC del proveedor no se puede tomar el IVA como crédito fiscal.</li><li>En una devolución no se puede devolver más de lo que trajo la compra ni más de lo que queda en su lote.</li><li>Las cuentas contables se pueden cambiar mientras la compra no esté contabilizada.</li></ul></div>
-    <nav class="manual-pasar print:hidden" aria-label="Otros capítulos"><a href="inventario.html">← 9. Inventario</a><a href="index.html">Todos los capítulos</a><a href="liquidaciones.html">11. Liquidaciones de tarjeta →</a></nav>
+    <nav class="manual-pasar print:hidden" aria-label="Otros capítulos"><a href="promociones.html">← 10. Promociones</a><a href="index.html">Todos los capítulos</a><a href="liquidaciones.html">12. Liquidaciones de tarjeta →</a></nav>
   </main>
   <script src="../js/ayuda.js"></script>
 </body>

@@ -54,6 +54,8 @@ export const DATOS_PRUEBA = {
   contabilizacion: true,
   // Comisiones, planilla quincenal, aguinaldo y Quincena 25 (migración 1.16; GET /api/planillas/quincena, /api/prestaciones).
   planilla: true,
+  // Plantillas de promociones, sus fechas y el descuento por línea del Punto de venta (migración 1.17; GET /api/promociones).
+  promociones: true,
 };
 
 /**
@@ -71,6 +73,12 @@ try {
 
 /** Comisiones y planilla se ve en Vercel hasta que la API la tenga ('planilla' en EN_API): nunca con sueldos de prueba. */
 export const PLANILLA_LISTA = esLocal || !DATOS_PRUEBA.planilla;
+
+/**
+ * Lo mismo para Promociones: sin la API no salen el menú ni los precios rebajados (serían de prueba, en facturas de verdad), y el
+ * descuento de cada línea se manda sumado en el `descuento` de la venta, que es lo que la API de antes entiende.
+ */
+export const PROMOCIONES_LISTAS = esLocal || !DATOS_PRUEBA.promociones;
 
 /** Minutos sin uso antes de cerrar la sesión (lo dice la pantalla de login). */
 export const MINUTOS_INACTIVIDAD = 30;

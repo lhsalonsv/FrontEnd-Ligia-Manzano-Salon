@@ -163,6 +163,21 @@
   /* Lista de servicios: en celular nombre y precio; las demás columnas desde md */
   .fila-s { @apply grid grid-cols-[minmax(0,1fr)_88px] items-center gap-3 px-4 @2xl:grid-cols-[minmax(0,1fr)_72px_96px_80px_112px]; }
 
+  /* Plantillas de promociones: nombre y a qué aplica | cuánto | cuándo | estado */
+  .fila-promo { @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 @2xl:grid-cols-[minmax(0,1fr)_104px_minmax(0,1fr)_112px]; }
+
+  /* Calendario de promociones: cada semana es una grilla de 7 días; las barras van encima del botón del día, que ocupa todo el alto */
+  .semana { @apply grid grid-cols-7 border-b border-borde-default last:border-b-0; grid-template-rows: 2.25rem repeat(3, auto) minmax(0.75rem, 1fr); min-height: 5rem; }
+  @container (min-width: 42rem) { .semana { min-height: 7.25rem; } }
+  .semana-dia { @apply row-[1/-1] flex cursor-pointer items-start justify-between border-r border-borde-default p-1.5 text-sm tabular-nums last-of-type:border-r-0 hover:bg-fondo-sutil aria-pressed:bg-neutro-100 aria-pressed:shadow-[inset_0_0_0_2px_var(--color-neutro-900)]; }
+  .semana-dia.es-de-otro-mes { @apply text-texto-secundario; }
+  .semana-numero { @apply grid size-6 place-items-center rounded-full font-semibold; }
+  .semana-dia[aria-current="date"] .semana-numero { @apply bg-accion-acento text-texto-sobre-oscuro; }
+  /* Mismos colores que las gráficas: servicios en rojo claro, productos en gris */
+  .promo-barra { @apply pointer-events-none mx-1 mb-1 h-2 min-w-0 truncate rounded-chico px-1.5 text-13 leading-5 font-semibold @max-2xl:text-[0px] @2xl:h-5; }
+  .promo-servicio { @apply bg-rojo-100 text-rojo-800; }
+  .promo-producto { @apply bg-neutro-200 text-neutro-900; }
+
   /* Lista de empleados: en celular persona y estado; salario desde sm; acceso y comisiones desde md */
   .fila-e { @apply grid grid-cols-[minmax(0,1fr)_72px] items-center gap-3 px-4 @md:grid-cols-[minmax(0,1fr)_112px_72px] @2xl:grid-cols-[minmax(0,1fr)_120px_112px_112px_72px]; }
 

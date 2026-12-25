@@ -60,6 +60,7 @@ const MATRIZ = [
   ['Punto de venta', '+Cobrar', '+Cobrar', '-', '-'],
   ['Clientes', '+Completo', '+Completo', '~Solo ver', '~Solo ver'],
   ['Servicios', '+Editar', '+Editar', '~Solo ver', '~Solo ver'],
+  ['Promociones', '+Completo', '+Completo', '-', '-'],
   ['Inventario', '+Con costos', '+Completo', '~Ver y ajustar', '~Solo ver'],
   ['Compras', '+Registrar', '-', '+Registrar', '~Ver y cuentas'],
   ['Liquidaciones de tarjeta', '+Sí', '-', '+Sí', '+Sí'],

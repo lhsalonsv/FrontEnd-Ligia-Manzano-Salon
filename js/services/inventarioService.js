@@ -29,6 +29,16 @@ export async function listarProductos({ buscar = '', filtro = 'todos', idCategor
   return authFetch(`/productos?${params}`);
 }
 
+/** Todos los productos activos, página por página (Punto de venta y Promociones los necesitan completos). */
+export async function listarTodosProductos() {
+  const todos = [];
+  for (let pagina = 0; ; pagina++) {
+    const r = await listarProductos({ pagina });
+    todos.push(...r.contenido);
+    if (todos.length >= r.totalElementos || !r.contenido.length) return todos.filter((p) => p.activo);
+  }
+}
+
 export async function obtenerProducto(idProducto) {
   if (DATOS_PRUEBA.inventario) return fichaPrueba(idProducto);
   return authFetch(`/productos/${idProducto}`);
@@ -106,7 +116,7 @@ const costoPeps = (lotes) => ordenPeps(lotes)[0]?.costoUnitario ?? ultimoCosto(l
 
 function aResumen(p) {
   return {
-    idProducto: p.idProducto, codigo: p.codigo, nombreProducto: p.nombreProducto, nombreCategoria: categoria(p.idCategoria),
+    idProducto: p.idProducto, codigo: p.codigo, nombreProducto: p.nombreProducto, idMarca: p.idMarca, nombreCategoria: categoria(p.idCategoria),
     existencia: existencia(p.lotes), stockMinimo: p.stockMinimo, costoPeps: costoPeps(p.lotes),
     precioVenta: p.precioVenta, valorCosto: valorAlCosto(p.lotes), activo: p.activo,
   };

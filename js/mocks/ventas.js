@@ -6,8 +6,11 @@
  */
 import { CLIENTES_PRUEBA } from './clientes.js';
 import { PRODUCTOS_PRUEBA } from './inventario.js';
+import { SERVICIOS_PRUEBA } from './servicios.js';
 import { calcularVenta, revisarPagos, revisarVenta } from '../utils/venta.js';
 import { centavos } from '../utils/calculos.js';
+import { cubre, descuentosVenta, promosDelDia, revisarManual } from '../utils/promociones.js';
+import { fechaIso } from '../utils/formato.js';
 import { atenderCitaPrueba } from './agenda.js';
 import { registrarVentaPrueba } from './facturacion.js';
 
@@ -101,6 +104,15 @@ const existencia = (idProducto) => {
   return p ? { nombre: p.nombreProducto, cantidad: p.lotes.reduce((s, l) => s + l.cantidadDisponible, 0) } : { nombre: 'ese producto', cantidad: 0 };
 };
 
+/** Lo que necesita `cubre`: la marca del producto y la especialidad del servicio, más el precio base (en un "desde", el del catálogo). */
+function articuloDe(l) {
+  if (l.idServicio) {
+    const s = SERVICIOS_PRUEBA.find((x) => x.idServicio === l.idServicio);
+    return { idEspecialidad: s?.idEspecialidad, base: s?.precio };
+  }
+  return { idMarca: PRODUCTOS_PRUEBA.find((x) => x.idProducto === l.idProducto)?.idMarca };
+}
+
 /** Falso DTE: mismo formato que el real. Como no se habla con Hacienda, queda PENDIENTE y sin sello (igual que la API mientras no transmita). */
 function dtePrueba(tipoDte, correlativo) {
   const ahora = new Date();
@@ -124,17 +136,30 @@ export function tomarCorrelativoPrueba() {
 /**
  * `real`, cuando productos, servicios o clientes vienen de la API (Vercel):
  * { existencias: { [idProducto]: { nombre, cantidad } }, cliente, renglones: { P3 | S2: { codigo, descripcion } } }
+ * `promociones`: las de GET /api/promociones. La línea dice cuál se le aplicó y aquí se vuelve a calcular cuánto baja.
  */
-export function cobrarPrueba(venta, real = {}) {
+export function cobrarPrueba(venta, real = {}, promociones = []) {
   const estado = leer();
   if (!estado.caja) throw new ErrorPrueba(409, 'Abra la caja para poder cobrar.', { codigo: 'CAJA_CERRADA' });
   const { tipoDte, idCliente, detalle, pagos } = venta;
-  const descuento = Number(venta.descuento) || 0;
   const cliente = real.cliente ?? (idCliente ? CLIENTES_PRUEBA.find((c) => c.idCliente === Number(idCliente)) : null);
-  const lineas = detalle.map((l) => ({ ...l, cantidad: Number(l.cantidad), precioUnitario: Number(l.precioUnitario) }));
-  const { campos } = revisarVenta({ tipoDte, cliente, lineas, descuento, motivoDescuento: venta.motivoDescuento, ivaPct: IVA_PCT });
+  const lineas = detalle.map((l) => ({
+    ...l, ...articuloDe(l), cantidad: Number(l.cantidad), precioUnitario: Number(l.precioUnitario),
+    manual: l.descuentoTipo ? { tipo: l.descuentoTipo, valor: Number(l.descuentoValor), motivo: l.motivoDescuento } : null,
+  }));
+  const { campos } = revisarVenta({ tipoDte, cliente, lineas });
+  const usadas = new Set(lineas.map((l) => l.idPromocion).filter(Boolean));
+  const vigentes = promosDelDia(promociones, fechaIso()).filter((p) => usadas.has(p.idPromocion));
+  if (lineas.some((l) => l.idPromocion && !vigentes.some((p) => p.idPromocion === l.idPromocion && cubre(p, l)))) {
+    throw new ErrorPrueba(409, 'Una promoción de esta venta ya no está vigente. Revise los precios.', { codigo: 'PROMOCION_NO_VIGENTE' });
+  }
+  descuentosVenta(lineas, vigentes).forEach((d, i) => {
+    lineas[i].descuento = d.descuento;
+    const error = lineas[i].manual && Object.values(revisarManual(lineas[i].manual, d.neto))[0];
+    if (error) campos[`descuento-${i}`] = error;
+  });
   if (Object.keys(campos).length) throw new ErrorPrueba(400, 'Revise los datos de la venta.', { campos });
-  const calculo = calcularVenta({ tipoDte, lineas, descuento, ivaPct: IVA_PCT });
+  const calculo = calcularVenta({ tipoDte, lineas, ivaPct: IVA_PCT });
   const { errores, falta, cambio } = revisarPagos(calculo.total, pagos, FORMAS_PAGO_PRUEBA, CUENTAS_BANCO_PRUEBA);
   if (Object.keys(errores).length || falta > 0) {
     const porPago = Object.fromEntries(Object.entries(errores).map(([i, t]) => [`pago-${i}`, t]));
@@ -151,7 +176,7 @@ export function cobrarPrueba(venta, real = {}) {
   const idVenta = ++estado.ultimaVenta;
   // Aparece en Facturación
   const entradas = lineas.map((l) => ({ ...l, ...real.renglones?.[l.idServicio ? `S${l.idServicio}` : `P${l.idProducto}`] }));
-  Object.assign(dte, registrarVentaPrueba({ idVenta, dte, cliente, lineas: entradas, descuento, pagos, cobradoPor: estado.caja.usuarioApertura }));
+  Object.assign(dte, registrarVentaPrueba({ idVenta, dte, cliente, lineas: entradas, pagos, cobradoPor: estado.caja.usuarioApertura }));
   estado.ventas.push({
     idVenta, idCaja: estado.caja.idCaja, total: calculo.total,
     pagos: pagos.map((p) => ({ idFormaPago: Number(p.idFormaPago), monto: Number(p.monto), codigoCuentaBanco: p.codigoCuentaBanco ?? null })),

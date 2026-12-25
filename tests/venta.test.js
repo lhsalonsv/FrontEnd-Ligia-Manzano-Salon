@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { calcularVenta, revisarPagos, revisarVenta } from '../js/utils/venta.js';
 import { FORMAS_PAGO_PRUEBA, abrirCajaPrueba, cobrarPrueba, cajaActualPrueba, cerrarCajaPrueba } from '../js/mocks/ventas.js';
 
-test('factura con 2 líneas y descuento: reparte con resto y cuadra', () => {
-  const v = calcularVenta({ tipoDte: '01', descuento: 1, lineas: [{ precioUnitario: 10, cantidad: 1 }, { precioUnitario: 20, cantidad: 1 }] });
+test('factura con 2 líneas, cada una con su descuento: cuadra', () => {
+  const v = calcularVenta({ tipoDte: '01', lineas: [{ precioUnitario: 10, cantidad: 1, descuento: 0.33 }, { precioUnitario: 20, cantidad: 1, descuento: 0.67 }] });
   assert.deepEqual(v.lineas.map((l) => l.descuento), [0.33, 0.67]);
   assert.equal(v.total, 29);
   assert.equal(v.descuento, 1);
@@ -19,8 +19,15 @@ test('crédito fiscal: IVA sobre el total gravado', () => {
   assert.deepEqual([v.subtotalSinIva, v.iva, v.total], [200, 26, 226]);
 });
 
-test('descuento mayor que la venta lanza error', () => {
-  assert.throws(() => calcularVenta({ tipoDte: '01', descuento: 50, lineas: [{ precioUnitario: 10, cantidad: 1 }] }));
+test('crédito fiscal con descuento: el monto con IVA se rebaja sin IVA', () => {
+  const v = calcularVenta({ tipoDte: '03', lineas: [{ precioUnitario: 25, cantidad: 1, descuento: 5 }] });
+  assert.deepEqual([v.lineas[0].bruto, v.descuento, v.subtotalSinIva, v.iva, v.total], [22.12, 4.42, 17.7, 2.3, 20]);
+  // 12 × $7.00 con $83.95 menos: sin IVA el descuento (74.29) pasa del bruto (74.28) por el redondeo del precio
+  assert.equal(calcularVenta({ tipoDte: '03', lineas: [{ precioUnitario: 7, cantidad: 12, descuento: 83.95 }] }).descuento, 74.28);
+});
+
+test('descuento mayor que la línea lanza error', () => {
+  assert.throws(() => calcularVenta({ tipoDte: '01', lineas: [{ precioUnitario: 10, cantidad: 1, descuento: 50 }] }));
 });
 
 test('pagos mixtos: débito con referencia + efectivo con cambio', () => {
@@ -52,15 +59,14 @@ test('pago con tarjeta o transferencia: con la lista de bancos exige uno de ello
   assert.deepEqual(revisarPagos(50, [{ idFormaPago: 2, monto: 50, referencia: '1' }], FORMAS_PAGO_PRUEBA).errores, {});
 });
 
-test('revisarVenta: CCF sin NRC, línea sin empleado, descuento sin motivo', () => {
+test('revisarVenta: CCF sin NRC, línea sin empleado', () => {
   const { campos } = revisarVenta({
-    tipoDte: '03', cliente: { nit: '1', nrc: null }, descuento: 5,
+    tipoDte: '03', cliente: { nit: '1', nrc: null },
     lineas: [{ idServicio: 1, precioUnitario: 10, cantidad: 1 }, { idProducto: 1, idEmpleado: 2, precioUnitario: 10, cantidad: 1 }],
   });
   assert.equal(campos.cliente, 'Para emitir crédito fiscal le falta: razón social, NRC, actividad económica, distrito, dirección. Complételo en su ficha de Clientes.');
   assert.equal(campos['empleado-0'], 'Elija quién lo realizó');
   assert.equal(campos['empleado-1'], undefined);
-  assert.ok(campos.motivoDescuento);
 });
 
 test('revisarVenta: CCF sin cliente, y con la ficha completa no pide nada del cliente', () => {

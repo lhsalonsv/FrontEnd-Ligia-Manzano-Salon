@@ -8,7 +8,7 @@
  *     <div id="app" class="...">  <aside id="lateral"></aside>  <div> <header id="barra"></header> <main>…</main> </div> </div>
  * y su controlador llama a montarLayout().
  */
-import { PLANILLA_LISTA } from '../config.js';
+import { PLANILLA_LISTA, PROMOCIONES_LISTAS } from '../config.js';
 import { icono } from './icons.js';
 import { escapar, iniciales } from './formato.js';
 import { exigirSesion, vigilarInactividad } from './session.js';
@@ -30,6 +30,7 @@ const MENU = [
   [
     { id: 'servicios', texto: 'Servicios', href: 'servicios.html', listo: true },
     { id: 'inventario', texto: 'Inventario', href: 'inventario.html', listo: true },
+    ...(PROMOCIONES_LISTAS ? [{ id: 'promociones', texto: 'Promociones', href: 'promociones.html', listo: true, roles: ['ADMINISTRADOR', 'RECEPCIONISTA'] }] : []),
     { id: 'compras', texto: 'Compras', href: 'compras.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
     { id: 'liquidaciones', icono: 'tarjeta', texto: 'Liquidaciones de tarjeta', href: 'liquidaciones-tarjeta.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
   ],

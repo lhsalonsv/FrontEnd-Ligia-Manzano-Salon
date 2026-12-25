@@ -10,19 +10,19 @@
   <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
 </head>
-<!-- Generado por manual/generar-html.js desde el manual de usuario 3.2. No se edita a mano. -->
+<!-- Generado por manual/generar-html.js desde el manual de usuario 3.3. No se edita a mano. -->
 <body class="bg-fondo-sutil">
   <header class="manual-barra">
     <a href="index.html" class="flex items-center gap-2 font-semibold"><img src="../img/favicon.svg" alt="" class="size-7">Manual de usuario</a>
-    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.2 · 25 de diciembre de 2026</span>
+    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.3 · 25 de diciembre de 2026</span>
     <button type="button" id="imprimir" class="btn btn-secundario ml-auto h-9 px-3 text-sm print:hidden">Imprimir / PDF</button>
   </header>
   <main class="manual">
-    <div class="manual-portada"><p>Capítulo 14</p><h1>Facturación electrónica</h1></div>
+    <div class="manual-portada"><p>Capítulo 15</p><h1>Facturación electrónica</h1></div>
     <nav class="manual-indice" aria-label="Contenido del capítulo"><b>Contenido</b><ol><li><a href="#lo-que-ve">Lo que ve</a></li><li><a href="#ver-un-documento">Ver un documento</a></li><li><a href="#la-factura-impresa">La factura impresa</a></li><li><a href="#corregir-un-documento-rechazado">Corregir un documento rechazado</a></li><li><a href="#anular-un-documento">Anular un documento</a></li><li><a href="#emitir-una-nota-de-credito">Emitir una nota de crédito</a></li><li><a href="#cuando-hacienda-no-responde-contingencia">Cuando Hacienda no responde (contingencia)</a></li></ol></nav>
     <dl class="manual-ficha"><dt>Para qué sirve</dt><dd>Ver las facturas, créditos fiscales y notas de crédito que emite el salón, saber si Hacienda los aceptó, imprimirlos, reenviarlos, corregir los rechazados, anularlos y emitir notas de crédito.</dd><dt>Quién lo usa</dt><dd>Todos consultan. Administrador, Contador y Recepcionista reenvían, corrigen y reintentan. Administrador y Contador emiten notas de crédito. Solo Recepción anula.</dd><dt>Cuándo se usa</dt><dd>Todos los días para revisar rechazos y contingencias, y cuando una clienta pide su factura otra vez o hay que corregir una venta.</dd><dt>Dónde está</dt><dd>Menú → <b>Facturación</b>.</dd></dl>
     <figure><img src="../img/manual/A0-facturacion.webp" alt="Los documentos del día con los avisos de rechazo y de contingencia." width="1366" height="820" loading="lazy">
-    <figcaption><b>Figura 34.</b> Los documentos del día con los avisos de rechazo y de contingencia.</figcaption></figure>
+    <figcaption><b>Figura 37.</b> Los documentos del día con los avisos de rechazo y de contingencia.</figcaption></figure>
     <h2 id="lo-que-ve">Lo que ve</h2>
     <ul><li>La fecha (<b>Hoy</b>, flechas e <b>Ir a la fecha</b>) y el buscador «Cliente, número o código», que busca en todos los días.</li><li>El estado de la conexión: <b>Hacienda en línea</b> o <b>Hacienda sin respuesta</b>.</li><li>Los avisos: una franja roja por cada documento rechazado y una franja amarilla si hay documentos en contingencia.</li><li>Los filtros con su conteo: <b>Todas</b>, <b>Aceptadas</b>, <b>Rechazadas</b>, <b>En contingencia</b> y <b>Anuladas</b>, y por tipo: Factura, Crédito fiscal y Nota de crédito.</li><li>Cada fila: hora, clienta («Consumidor final» si no tiene datos), tipo y número de control corto, total y estado. Un total tachado es un documento anulado.</li></ul>
     <div class="manual-tabla"><table><colgroup><col class="w-[26%]"><col class="w-[74%]"></colgroup>
@@ -35,7 +35,7 @@
   </table></div>
     <h2 id="ver-un-documento">Ver un documento</h2>
     <figure><img src="../img/manual/A1-facturacion-detalle.webp" alt="El detalle de un crédito fiscal." width="1366" height="820" loading="lazy">
-    <figcaption><b>Figura 35.</b> El detalle de un crédito fiscal.</figcaption></figure>
+    <figcaption><b>Figura 38.</b> El detalle de un crédito fiscal.</figcaption></figure>
     <p>Toque el documento. A la derecha aparecen el <b>N.º de control</b>, el <b>Código de generación</b> y el <b>Sello de Hacienda</b> (cada uno con <b>Copiar</b>), quién cobró, la forma de pago, las líneas con quién realizó o vendió cada una, los totales y si el PDF y el JSON se enviaron al correo de la clienta.</p>
     <h3>Botones y acciones</h3>
     <div class="manual-tabla"><table><colgroup><col class="w-[22%]"><col class="w-[42%]"><col class="w-[36%]"></colgroup>
@@ -50,17 +50,17 @@
   </table></div>
     <h2 id="la-factura-impresa">La factura impresa</h2>
     <figure><img src="../img/manual/A6-dte-impreso.webp" alt="La representación gráfica del documento, con el código QR." width="1366" height="820" loading="lazy">
-    <figcaption><b>Figura 36.</b> La representación gráfica del documento, con el código QR.</figcaption></figure>
+    <figcaption><b>Figura 39.</b> La representación gráfica del documento, con el código QR.</figcaption></figure>
     <ol><li>En el detalle, toque <b>Imprimir</b>.</li><li>Revise la hoja: datos del salón y de la clienta, código de generación, número de control, sello, las líneas y el total en letras.</li><li>Toque <b>Imprimir</b>. Sale en carta vertical. Para mandarla por correo, elija «Guardar como PDF». <b>Volver</b> regresa a Facturación.</li></ol>
     <p>El código QR lleva a la consulta pública de Hacienda. Mientras el sistema esté en el ambiente de pruebas, la hoja dice que es un documento de prueba sin valor legal. En contingencia, el sello dice que está pendiente.</p>
     <h2 id="corregir-un-documento-rechazado">Corregir un documento rechazado</h2>
     <figure><img src="../img/manual/A5-facturacion-corregir.webp" alt="Corregir una factura rechazada por Hacienda." width="1366" height="820" loading="lazy">
-    <figcaption><b>Figura 37.</b> Corregir una factura rechazada por Hacienda.</figcaption></figure>
+    <figcaption><b>Figura 40.</b> Corregir una factura rechazada por Hacienda.</figcaption></figure>
     <ol><li>En la franja roja (o en el detalle), toque <b>Corregir y reenviar</b>.</li><li>Lea el motivo de Hacienda.</li><li>Corrija los datos de la clienta: elija otra clienta con <b>Cambiar</b>, use <b>Consumidor final sin datos</b> (solo en factura) o corrija la ficha con <b>Abrir la ficha en Clientes</b>.</li><li>Toque <b>Reenviar a Hacienda</b>. Se manda con el mismo código de generación.</li></ol>
     <div class="manual-aviso manual-aviso-importante"><b>Importante</b><p>Si pasaron las 24 horas, el botón cambia a <b>Emitir nuevo</b>: la factura o el crédito fiscal se emite otra vez con un número nuevo. Una nota de crédito vencida no se emite de nuevo: avise a quien da soporte al sistema.</p></div>
     <h2 id="anular-un-documento">Anular un documento</h2>
     <figure><img src="../img/manual/A3-facturacion-anular.webp" alt="Anular una factura porque se deshizo la venta." width="1366" height="820" loading="lazy">
-    <figcaption><b>Figura 38.</b> Anular una factura porque se deshizo la venta.</figcaption></figure>
+    <figcaption><b>Figura 41.</b> Anular una factura porque se deshizo la venta.</figcaption></figure>
     <div class="manual-tabla"><table><colgroup><col class="w-[32%]"><col class="w-[68%]"></colgroup>
     <thead><tr><th>Motivo</th><th>Qué pasa</th></tr></thead>
     <tbody><tr><td>Error en los datos de la clienta</td><td>Elige a la clienta correcta (o consumidor final, solo en factura). El sistema emite primero el documento nuevo y después anula el equivocado. La venta sigue igual.</td></tr>
@@ -70,18 +70,18 @@
     <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>Una anulación no se puede deshacer.</li><li>Plazos de Hacienda, contados desde la fecha del sello: factura, 3 meses; crédito fiscal, hasta el 10.º día hábil del mes siguiente. Pasado el plazo, el botón ya no aparece.</li><li>Un crédito fiscal con una nota de crédito vigente no se anula: primero hay que anular la nota.</li><li>Solo se anulan documentos con sello de Hacienda.</li><li>Anula la recepcionista responsable, cuyo usuario está ligado a su ficha de empleada.</li></ul></div>
     <h2 id="emitir-una-nota-de-credito">Emitir una nota de crédito</h2>
     <figure><img src="../img/manual/A2-facturacion-nc.webp" alt="Una nota de crédito por un peinado que no se hizo." width="1366" height="820" loading="lazy">
-    <figcaption><b>Figura 39.</b> Una nota de crédito por un peinado que no se hizo.</figcaption></figure>
+    <figcaption><b>Figura 42.</b> Una nota de crédito por un peinado que no se hizo.</figcaption></figure>
     <p>La nota de crédito resta de un crédito fiscal, no lo anula. Úsela cuando se cobró de más o no se hizo una parte del servicio. Una factura de consumidor final no lleva nota de crédito: se corrige anulándola.</p>
     <ol><li>Abra el crédito fiscal y toque <b>Emitir nota de crédito</b>.</li><li>En <b>Qué se acredita</b>, escriba cuántas unidades de cada línea se acreditan («de N» dice cuántas quedan).</li><li>Escriba el <b>Motivo</b>. Va en las observaciones del documento.</li><li>Elija la <b>Forma de devolución</b> y escriba la <b>Referencia</b> si la pide.</li><li>Revise el subtotal, el IVA 13 %, el total a acreditar y en cuánto queda el crédito fiscal.</li><li>Toque <b>Emitir nota de crédito</b>.</li></ol>
     <div class="manual-aviso manual-aviso-importante"><b>Importante</b><ul><li>Se puede emitir hasta 3 meses después de la fecha del crédito fiscal.</li><li>Necesita la caja abierta, porque se devuelve dinero.</li></ul></div>
     <h2 id="cuando-hacienda-no-responde-contingencia">Cuando Hacienda no responde (contingencia)</h2>
     <figure><img src="../img/manual/A4-facturacion-contingencia.webp" alt="El panel de contingencia." width="1366" height="820" loading="lazy">
-    <figcaption><b>Figura 40.</b> El panel de contingencia.</figcaption></figure>
+    <figcaption><b>Figura 43.</b> El panel de contingencia.</figcaption></figure>
     <p>Si se cae la conexión con Hacienda, se sigue cobrando. Los documentos se guardan firmados, la clienta recibe su factura sin sello y el sistema reintenta solo.</p>
     <ol><li>Toque <b>Ver detalle</b> en la franja amarilla, o el indicador <b>Hacienda sin respuesta</b>.</li><li>Revise desde cuándo falla, el último y el próximo intento, y cuántos documentos faltan.</li><li>Si quiere probar ya, toque <b>Reintentar ahora</b>.</li></ol>
     <p>El proceso tiene tres pasos que el sistema hace solo: seguir emitiendo, avisar a Hacienda a más tardar 24 horas después de que vuelve la conexión, y transmitir los documentos a más tardar 72 horas después del aviso.</p>
     <div class="manual-aviso manual-aviso-importante"><b>Importante</b><p>Antes de declarar el IVA del mes, revise que no quede ningún documento en contingencia.</p></div>
-    <nav class="manual-pasar print:hidden" aria-label="Otros capítulos"><a href="comisiones.html">← 13. Comisiones y planilla</a><a href="index.html">Todos los capítulos</a><a href="reportes.html">15. Reportes →</a></nav>
+    <nav class="manual-pasar print:hidden" aria-label="Otros capítulos"><a href="comisiones.html">← 14. Comisiones y planilla</a><a href="index.html">Todos los capítulos</a><a href="reportes.html">16. Reportes →</a></nav>
   </main>
   <script src="../js/ayuda.js"></script>
 </body>

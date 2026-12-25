@@ -40,7 +40,7 @@ const MODULOS = {
   VENTAS: ['Venta', 'Ventas'], ANULACIONES: ['Anulación', 'Anulaciones'], HACIENDA: ['Hacienda', 'Hacienda'],
   CAJA: ['Caja', 'Caja'], AGENDA: ['Agenda', 'Agenda'], CLIENTES: ['Clientes', 'Clientes'],
   SERVICIOS: ['Servicios', 'Servicios'], EMPLEADOS: ['Empleados', 'Empleados'], PLANILLA: ['Planilla', 'Planilla'],
-  INVENTARIO: ['Inventario', 'Inventario'], COMPRAS: ['Compras', 'Compras'],
+  PROMOCIONES: ['Promociones', 'Promociones'], INVENTARIO: ['Inventario', 'Inventario'], COMPRAS: ['Compras', 'Compras'],
   CONTABILIDAD: ['Contabilidad', 'Contabilidad'], CONFIGURACION: ['Configuración', 'Configuración'],
   USUARIOS: ['Usuarios', 'Usuarios'], SESION: ['Sesión', 'Sesiones'], SEGURIDAD: ['Seguridad', 'Seguridad'],
 };

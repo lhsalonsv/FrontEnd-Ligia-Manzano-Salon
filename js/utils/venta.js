@@ -24,14 +24,19 @@ function brutos(tipoDte, lineas, ivaPct) {
 const suma = (xs) => centavos(xs.reduce((a, b) => a + b, 0));
 
 /**
- * Totales de una venta. El descuento va en dólares: con IVA en factura, sin IVA en crédito fiscal.
- * @param {{tipoDte: '01'|'03', lineas: {precioUnitario:number, cantidad:number}[], descuento?: number, ivaPct?: number}} venta precioUnitario es CON IVA
- * @throws {Error} si el descuento pasa de la venta
+ * Totales de una venta. Cada línea trae su descuento (promoción + el de a mano, de descuentosVenta en promociones.js).
+ * `precioUnitario` y `descuento` son CON IVA; en crédito fiscal los dos se pasan a sin IVA, como salen en el documento.
+ * @param {{tipoDte: '01'|'03', lineas: {precioUnitario:number, cantidad:number, descuento?:number}[], ivaPct?: number}} venta
+ * @throws {Error} si el descuento de una línea pasa de lo que vale
  */
-export function calcularVenta({ tipoDte, lineas, descuento = 0, ivaPct = 13 }) {
+export function calcularVenta({ tipoDte, lineas, ivaPct = 13 }) {
   const bruto = brutos(tipoDte, lineas, ivaPct);
-  if (centavos(descuento) > suma(bruto)) throw new Error('El descuento no puede ser mayor que la venta.');
-  const d = repartir(centavos(descuento), bruto);
+  const d = lineas.map((l, i) => {
+    const conIva = centavos(l.descuento ?? 0);
+    if (conIva > centavos(l.precioUnitario * l.cantidad)) throw new Error('El descuento no puede ser mayor que lo que vale la línea.');
+    // El bruto sin IVA sale del precio redondeado × cantidad: un descuento casi total podría pasarlo por un centavo
+    return tipoDte === '03' ? Math.min(sinIva(conIva, ivaPct), bruto[i]) : conIva;
+  });
   let filas;
   if (tipoDte === '03') {
     const subs = bruto.map((b, i) => centavos(b - d[i]));
@@ -85,10 +90,10 @@ const DATOS_CCF = [['razonSocial', 'razón social'], ['nit', 'NIT'], ['nrc', 'NR
 
 /**
  * Revisa la venta antes de cobrar.
- * @param {{tipoDte: string, cliente?: {razonSocial?: string, nit?: string, nrc?: string, codActividad?: string, idDistrito?: number, complemento?: string}|null, lineas: object[], descuento?: number, motivoDescuento?: string, ivaPct?: number}} venta
+ * @param {{tipoDte: string, cliente?: {razonSocial?: string, nit?: string, nrc?: string, codActividad?: string, idDistrito?: number, complemento?: string}|null, lineas: object[]}} venta
  * @returns {{campos: Object<string,string>}} clave → texto; vacío si todo está bien
  */
-export function revisarVenta({ tipoDte, cliente, lineas, descuento = 0, motivoDescuento = '', ivaPct = 13 }) {
+export function revisarVenta({ tipoDte, cliente, lineas }) {
   const campos = {};
   if (!lineas.length) campos.lineas = 'Agregue al menos un servicio o producto.';
   lineas.forEach((l, i) => {
@@ -99,10 +104,6 @@ export function revisarVenta({ tipoDte, cliente, lineas, descuento = 0, motivoDe
     const faltan = DATOS_CCF.filter(([k]) => !cliente?.[k]).map(([, nombre]) => nombre);
     if (!cliente) campos.cliente = 'El crédito fiscal necesita un cliente con NIT y NRC.';
     else if (faltan.length) campos.cliente = `Para emitir crédito fiscal le falta: ${faltan.join(', ')}. Complételo en su ficha de Clientes.`;
-  }
-  if (descuento > 0) {
-    if (!String(motivoDescuento ?? '').trim()) campos.motivoDescuento = 'Escriba el motivo del descuento.';
-    if (centavos(descuento) > suma(brutos(tipoDte, lineas, ivaPct))) campos.descuento = 'El descuento no puede ser mayor que la venta.';
   }
   return { campos };
 }
