@@ -85,7 +85,7 @@ function htmlLateral(paginaActual, rol) {
 
 function htmlBarra(titulo, usuario, accion) {
   const boton = accion
-    ? `<button type="button" id="${accion.id}" class="btn btn-primario h-9 px-3 sm:h-10 sm:px-4">${icono(accion.icono)}<span class="hidden sm:inline">${escapar(accion.texto)}</span></button>`
+    ? `<button type="button" id="${accion.id}" class="btn btn-primario h-9 px-3 sm:h-10 sm:px-4">${icono(accion.icono)}<span class="max-md:sr-only">${escapar(accion.texto)}</span></button>`
     : '';
   return `
     <button type="button" id="btn-abrir-menu" class="-ml-2 rounded-chico p-2 hover:bg-fondo-sutil lg:hidden" aria-label="Abrir menú" aria-controls="lateral" aria-expanded="false">${icono('menu')}</button>

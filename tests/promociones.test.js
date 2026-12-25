@@ -97,13 +97,14 @@ test('formularios: plantilla y fechas', () => {
   assert.deepEqual(revisarPromocion(base), {});
   assert.ok(revisarPromocion({ ...base, valor: 100 }).valor);
   assert.ok(revisarPromocion({ ...base, ids: [] }).ids);
-  assert.ok(revisarPromocion({ ...base, tipo: 'LLEVA_PAGA', lleva: 2, paga: 2 }).paga);
+  for (const paga of [2, 3]) assert.ok(revisarPromocion({ ...base, tipo: 'LLEVA_PAGA', lleva: 2, paga }).paga);
   assert.ok(revisarFechas({ desde: '2026-12-01', hasta: null, dias: [] }, 'SEMANAL').dias);
   assert.ok(revisarFechas({ desde: '2026-12-22', hasta: '2026-12-23', dias: [5] }, 'TEMPORADA').dias); // martes y miércoles: no cae viernes
   assert.ok(revisarFechas({ desde: '2026-12-22', hasta: '2026-12-21', dias: [] }, 'TEMPORADA').hasta);
   assert.deepEqual(revisarFechas({ desde: '2026-12-22', hasta: '2026-12-31', dias: [] }, 'TEMPORADA'), {});
   assert.deepEqual(semanaDe('2026-12-27'), { desde: '2026-12-21', hasta: '2026-12-27' });
   assert.equal(textoTipo(dosPorUno), '2x1');
+  assert.match(textoFechas({ desde: fechaIso(), hasta: '2099-12-29', dias: [] }), /^De hoy al 29 dic/);
   assert.match(textoFechas({ desde: '2025-01-07', hasta: null, dias: [6, 2] }), /^Todos los martes y sábados, desde el 7 ene/);
 });
 

@@ -6,6 +6,7 @@
  *
  * URL: promociones.html?vista=calendario|plantillas
  */
+import '../utils/estilos.js'; // lugar de los días y las barras (la CSP bloquea style="…")
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
 import { escapar, dinero, fechaIso, fechaCorta, fechaLarga, mesAnio, plural } from '../utils/formato.js';
@@ -162,10 +163,10 @@ function htmlSemana(fechas) {
     ${fechas.map((f, i) => {
     const suyas = promosDelDia(estado.promos, f);
     const ocultas = barras.filter((b) => b.carril >= CARRILES && b.columna <= i + 1 && i + 1 < b.columna + b.largo).length;
-    return `<button type="button" class="semana-dia ${f.startsWith(estado.mes) ? '' : 'es-de-otro-mes'}" style="grid-column:${i + 1}" data-accion="dia" data-dia="${f}" aria-pressed="${f === estado.dia}" ${f === HOY ? 'aria-current="date"' : ''}
+    return `<button type="button" class="semana-dia ${f.startsWith(estado.mes) ? '' : 'es-de-otro-mes'}" data-estilo="grid-column:${i + 1}" data-accion="dia" data-dia="${f}" aria-pressed="${f === estado.dia}" ${f === HOY ? 'aria-current="date"' : ''}
       aria-label="${DIAS[i]} ${fechaLarga(f)}: ${suyas.length ? escapar(suyas.map((p) => p.nombre).join(', ')) : 'sin promociones'}"><span class="semana-numero">${Number(f.slice(8))}</span>${ocultas ? `<span class="pt-0.5 text-13 font-semibold text-texto-secundario">+${ocultas}</span>` : ''}</button>`;
   }).join('')}
-    ${barras.filter((b) => b.carril < CARRILES).map((b) => `<span class="promo-barra ${deServicios(b.promo.alcance) ? 'promo-servicio' : 'promo-producto'}" style="grid-column:${b.columna}/span ${b.largo};grid-row:${b.carril + 2}" aria-hidden="true">${escapar(b.promo.nombre)}</span>`).join('')}
+    ${barras.filter((b) => b.carril < CARRILES).map((b) => `<span class="promo-barra ${deServicios(b.promo.alcance) ? 'promo-servicio' : 'promo-producto'}" data-estilo="grid-column:${b.columna}/span ${b.largo};grid-row:${b.carril + 2}" aria-hidden="true">${escapar(b.promo.nombre)}</span>`).join('')}
   </div>`;
 }
 
@@ -371,6 +372,13 @@ function mostrarFormulario(promo = null, origen = null) {
     $('antes-valor').classList.toggle('hidden', tipo === 'PORCENTAJE');
     $('despues-valor').classList.toggle('hidden', tipo !== 'PORCENTAJE');
   };
+  /** Lleva y Paga se avisan al salir del campo, sin esperar a guardar (y sin mover el foco, que mostrarErrores cambia). */
+  const avisarLleva = () => {
+    const { lleva, paga } = revisarPromocion(leer());
+    const foco = document.activeElement;
+    mostrarErrores(form, { ...(lleva && { lleva }), ...(paga && { paga }) });
+    foco?.focus({ preventScroll: true });
+  };
   /** Cada artículo elegido muestra cómo queda su precio, para ver el efecto antes de guardar. */
   const pintarOpciones = () => {
     const d = leer();
@@ -378,19 +386,25 @@ function mostrarFormulario(promo = null, origen = null) {
     const texto = sinAcentos($('buscar-articulo').value.trim());
     const todas = opcionesDe(d.alcance);
     const visibles = todas.filter((o) => sinAcentos(o.nombre).includes(texto)).sort((a, b) => elegidos.has(b.id) - elegidos.has(a.id));
-    $('opciones').innerHTML = visibles.map((o) => `<li class="border-b border-neutro-100 last:border-0"><label class="flex min-h-10 cursor-pointer items-center gap-3 px-3 py-1.5 text-15 hover:bg-fondo-sutil">
+    // Solo en productos y servicios, y sin búsqueda: «Todos» son los que hay hoy, no los que coinciden
+    const conTodos = !texto && todas.length > 1 && ['PRODUCTO', 'SERVICIO'].includes(d.alcance);
+    const marcados = todas.filter((o) => elegidos.has(o.id)).length;
+    $('opciones').innerHTML = (conTodos ? `<li class="sticky top-0 border-b border-borde-default bg-fondo-sutil"><label class="flex min-h-10 cursor-pointer items-center gap-3 px-3 py-1.5 text-15 font-semibold">
+      <input type="checkbox" value="todos" class="size-4 shrink-0 accent-neutro-900" ${marcados === todas.length ? 'checked' : ''}><span class="min-w-0 flex-1">Todos los ${d.alcance === 'PRODUCTO' ? 'productos' : 'servicios'}</span>
+      <span class="shrink-0 text-sm font-normal text-texto-secundario tabular-nums">${todas.length}</span></label></li>` : '') + visibles.map((o) => `<li class="border-b border-neutro-100 last:border-0"><label class="flex min-h-10 cursor-pointer items-center gap-3 px-3 py-1.5 text-15 hover:bg-fondo-sutil">
       <input type="checkbox" value="${o.id}" class="size-4 shrink-0 accent-neutro-900" ${elegidos.has(o.id) ? 'checked' : ''}><span class="min-w-0 flex-1">${escapar(o.nombre)}</span>
       <span class="shrink-0 text-sm tabular-nums">${o.precio === undefined ? `<span class="text-texto-secundario">${plural(articulosDe({ alcance: d.alcance, ids: [o.id] }).length, 'artículo', 'artículos')}</span>` : elegidos.has(o.id) && listo ? htmlPrecio(d, o) : dinero(o.precio)}</span></label></li>`).join('')
       || '<li class="px-3 py-4 text-center text-sm text-texto-secundario">Nada coincide con su búsqueda.</li>';
-    $('elegidos').textContent = elegidos.size ? plural(elegidos.size, 'elegido', 'elegidos') : d.alcance === 'MARCA' ? 'Lo que se agregue después a la marca también entra.' : d.alcance === 'ESPECIALIDAD' ? 'Los servicios que se agreguen después también entran.' : '';
+    if (conTodos) $('opciones').querySelector('[value="todos"]').indeterminate = marcados > 0 && marcados < todas.length;
+    $('elegidos').textContent = conTodos && marcados === todas.length ? `${plural(elegidos.size, 'elegido', 'elegidos')}. Lo que se agregue después al catálogo no entra solo.` : elegidos.size ? plural(elegidos.size, 'elegido', 'elegidos') : d.alcance === 'MARCA' ? 'Lo que se agregue después a la marca también entra.' : d.alcance === 'ESPECIALIDAD' ? 'Los servicios que se agreguen después también entran.' : '';
   };
   form.addEventListener('input', (e) => {
     if (e.target.id === 'buscar-articulo') return pintarOpciones();
     estado.sucio = true;
-    mostrarErrores(form, {}); // al corregir, se quitan los avisos de antes
+    if (['lleva', 'paga'].includes(e.target.name)) mostrarErrores(form, {}); else avisarLleva(); // al corregir, se quitan los avisos de antes
     if (e.target.type === 'checkbox') {
-      const id = Number(e.target.value);
-      if (e.target.checked) elegidos.add(id); else elegidos.delete(id);
+      const id = e.target.value;
+      for (const x of id === 'todos' ? opcionesDe(v('alcance')).map((o) => o.id) : [Number(id)]) if (e.target.checked) elegidos.add(x); else elegidos.delete(x);
       const arriba = $('opciones').scrollTop;
       pintarOpciones();
       $('opciones').scrollTop = arriba;
@@ -402,6 +416,7 @@ function mostrarFormulario(promo = null, origen = null) {
     if (e.target.name !== 'nombre') pintarOpciones();
     return undefined;
   });
+  form.addEventListener('change', (e) => { if (['lleva', 'paga'].includes(e.target.name)) avisarLleva(); });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const datos = leer();

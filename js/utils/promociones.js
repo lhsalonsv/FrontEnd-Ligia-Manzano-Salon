@@ -77,7 +77,7 @@ const enLista = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join('
 /** 'Todos los martes, desde el 1 dic' · 'Del 22 dic al 28 dic' · 'Jueves y viernes, del 1 dic al 31 dic' */
 export function textoFechas(f) {
   const rango = f.hasta ? (f.desde === f.hasta ? `el ${fechaCorta(f.desde)}` : `del ${fechaCorta(f.desde)} al ${fechaCorta(f.hasta)}`) : `desde el ${fechaCorta(f.desde)}`;
-  const limpio = rango.replace('el Hoy', 'hoy').replace('al Hoy', 'a hoy');
+  const limpio = rango.replace('del Hoy', 'de hoy').replace('el Hoy', 'hoy').replace('al Hoy', 'a hoy');
   if (!f.dias.length) return limpio[0].toUpperCase() + limpio.slice(1);
   // lunes a viernes no cambian en plural; sábado y domingo sí
   const dias = enLista([...f.dias].sort().map((d) => (d > 5 ? `${DIAS[d - 1]}s` : DIAS[d - 1])));
@@ -197,7 +197,7 @@ export function revisarPromocion(d) {
   if (d.tipo === 'LLEVA_PAGA') {
     if (!Number.isInteger(d.lleva) || d.lleva < 2 || d.lleva > 12) e.lleva = 'De 2 a 12 unidades.';
     if (!Number.isInteger(d.paga) || d.paga < 1) e.paga = 'Al menos 1.';
-    else if (!e.lleva && d.paga >= d.lleva) e.paga = 'Tiene que pagar menos de las que lleva.';
+    else if (!e.lleva && d.paga >= d.lleva) e.paga = `Tiene que ser menor que lo que lleva (${d.lleva}).`;
   } else if (!(d.valor > 0) || !dosDecimales(d.valor)) e.valor = 'Escriba un número mayor que cero, con dos decimales como máximo.';
   else if (d.tipo === 'PORCENTAJE' && d.valor >= 100) e.valor = 'El porcentaje tiene que ser menor que 100.';
   else if (d.valor > 9999.99) e.valor = 'Revise el monto: es demasiado alto.';
