@@ -97,7 +97,7 @@ const ACTUA = ROL === 'ADMINISTRADOR' || ROL === 'RECEPCIONISTA';
 const VE_SALON = ACTUA || ROL === 'AUDITOR'; // agenda
 // /api/cajas es solo de administradora y recepción: al auditor le responde 403 (Katherine, 10 dic)
 const VE_CAJA = ACTUA;
-const VE_REPORTES = ROL !== 'RECEPCIONISTA'; // reportes, contabilidad, libros de IVA, inventario físico
+const VE_REPORTES = ROL !== 'RECEPCIONISTA'; // reportes, contabilidad, libros de IVA
 
 function pintarEncabezado(r) {
   let caja = '';
@@ -291,7 +291,7 @@ const PANELES = {
   ahora: { id: 'ahora', titulo: 'Ahora en el salón', fuentes: ['agenda'], requeridas: ['agenda'], alto: 'h-72', pintar: pintarAhora },
   atencion: {
     id: 'atencion', titulo: 'Requiere atención', requeridas: [], alto: 'h-48', pintar: pintarAtencion,
-    fuentes: ['dtes', 'productos', ...(VE_CAJA ? ['caja'] : []), ...(VE_SALON ? ['agenda'] : []), ...(VE_REPORTES ? ['ejercicios', 'partidas', 'fisicos'] : [])],
+    fuentes: ['dtes', 'productos', 'fisicos', ...(VE_CAJA ? ['caja'] : []), ...(VE_SALON ? ['agenda'] : []), ...(VE_REPORTES ? ['ejercicios', 'partidas'] : [])],
   },
   ventas: { id: 'ventas', titulo: 'Ventas de los últimos 30 días', fuentes: ['rep30'], requeridas: ['rep30'], alto: 'h-72', pintar: pintarVentas },
   mes: { id: 'mes', titulo: 'El mes hasta hoy', fuentes: ['repMes', 'compras', 'f07'], requeridas: ['repMes'], alto: 'h-72', pintar: pintarMes },

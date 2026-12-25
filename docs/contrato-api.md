@@ -522,7 +522,7 @@ Todas las columnas en camelCase, más:
 
 Una línea es un **producto** (crea un lote PEPS y una entrada en el kardex `ENTRADA_COMPRA`) o un **gasto** del local sin producto (alquiler, luz, agua: no toca el inventario). Las compras no se editan **ni se anulan** (decisión del 29 nov): si algo llegó mal o dañado, se corrige con la nota de crédito del proveedor (con devolución si regresan productos) o con un ajuste en Inventario. Lo único que se cambia después son las cuentas contables (`PATCH /api/compras/{id}/cuentas`). Por eso `tb_compras.anulada_en` queda nulo y la reversión `ANULACION_COMPRA` de la migración 1.10 no se usa por ahora.
 
-**Roles (11 dic):** registran compras (`POST /api/compras`) la **administradora, el contador y Recepción** (Recepción desde el 11 dic, junto con proveedores y `GET /api/proveedores/{id}/ultima-cuenta`); el auditor solo las consulta (`GET`). Las cuentas contables de una compra registrada (`PATCH /cuentas`) las corrigen **administradora, contador y auditor**; Recepción recibe 403. Una **nota de crédito (`NC`)** puede llevar líneas de producto: son las unidades que se devuelven al proveedor (migración 1.5, ver abajo). Desde la migración 1.3 llevan los datos del libro de compras de IVA (ver "Libros de IVA").
+**Roles (25 dic, respuesta del salón; reemplaza lo del 11 dic):** registran compras (`POST /api/compras`) y proveedores la **administradora y el contador**; el auditor solo las consulta (`GET`). Las cuentas contables de una compra registrada (`PATCH /cuentas`) las corrigen **administradora, contador y auditor**. **Recepción recibe 403 en todo**: `/api/compras/*` y `/api/proveedores/*`, también en los `GET`. Una **nota de crédito (`NC`)** puede llevar líneas de producto: son las unidades que se devuelven al proveedor (migración 1.5, ver abajo). Desde la migración 1.3 llevan los datos del libro de compras de IVA (ver "Libros de IVA").
 
 ### `GET /api/compras?buscar=&filtro=todas&idProveedor=&pagina=0&tamano=50` · `?codigoGeneracion=`
 
@@ -750,7 +750,7 @@ Los datos salen de la vista SQL `v_registro_inventario` (modelo v1.4): una fila 
 
 ## Inventario físico (`tb_inventarios_fisicos`, `tb_inventario_fisico_conteo`, vistas `v_acta_inventario_fisico` y `v_existencia_al_corte`, modelo v1.5)
 
-Conteo físico del inventario al inicio del negocio y al cierre de cada ejercicio (31 de diciembre) con su acta firmada (art. 142 del Código Tributario); el comparativo contra el registro de control es el del art. 81 del Reglamento. Roles: `ADMINISTRADOR`, `CONTADOR` y `AUDITOR` crean, guardan el conteo y cierran (Katherine, 19 dic); los demás roles, 403 en todo.
+Conteo físico del inventario al inicio del negocio y al cierre de cada ejercicio (31 de diciembre) con su acta firmada (art. 142 del Código Tributario); el comparativo contra el registro de control es el del art. 81 del Reglamento. Roles (25 dic, respuesta del salón): **los cuatro** consultan, crean, guardan el conteo y cierran (`RECEPCIONISTA` recibía 403 hasta el 25 dic).
 
 ### `GET /api/inventario-fisico`
 
@@ -1127,7 +1127,7 @@ Sin cuerpo → 200 `{ "contrasenaTemporal": "…" }`. Pone `debe_cambiar_contras
 
 Solo lectura: no hay endpoints para crear, editar ni borrar. Cada registro lo escribe el backend en la misma transacción de la acción (venta, ajuste, cambio de configuración…), con el usuario del token, o `id_usuario` nulo si lo hizo el sistema (respuesta de Hacienda, contingencia…). `salon_app` no tiene `update` ni `delete` sobre la tabla.
 
-Quién la ve: por ahora **Administrador y Auditor** (borrador de la matriz de roles); 403 para los demás.
+Quién la ve: **solo el Administrador** (25 dic, respuesta del salón; antes también el Auditor); 403 para los demás.
 
 ### `GET /api/bitacora?fecha=2026-12-12&modulo=&idUsuario=&buscar=&pagina=0&tamano=100` · `GET /api/bitacora?desde=2026-12-01&hasta=2026-12-12&…`
 
@@ -1372,7 +1372,7 @@ Errores: 400 con `campos.desde` / `campos.hasta` (fecha inválida, `desde` despu
 
 Pantallas `facturacion.html` (`?fecha=2026-12-12`, `?id=412` abre el detalle, `?buscar=`) y `dte-imprimir.html?id=412` (la hoja impresa con el QR). Interruptor del frontend: `DATOS_PRUEBA.facturacion`. Cálculos y validaciones del frontend: `js/utils/dte.js` (el backend repite las reglas y es el que vale). Reglas de Hacienda y columnas: `MODELO_DTE.md`.
 
-**Roles:** los cuatro hacen `GET`. **Administradora:** todo, menos anular. **Recepción:** anula, reenvía el correo, corrige y reenvía un rechazado y reintenta la contingencia. **Contador y Auditor:** solo consultan, imprimen y descargan el JSON. **Anular: solo Recepción** (respuesta del salón, 2 dic: la recepcionista es quien dio su nombre y DUI y la única que anula; 403 a los demás, también a la Administradora). **Emitir notas de crédito: solo la Administradora** (el salón no lo respondió; 403 a los demás).
+**Roles:** los cuatro hacen `GET`. **Administradora:** todo, menos anular. **Recepción:** anula, reenvía el correo, corrige y reenvía un rechazado y reintenta la contingencia. **Contador (25 dic, respuesta del salón):** todo, menos anular: nota de crédito, correo, reenviar, emitir de nuevo y reintentar la contingencia. **Auditor:** solo consulta, imprime y descarga el JSON. **Anular: solo Recepción** (respuesta del salón, 2 dic: la recepcionista es quien dio su nombre y DUI y la única que anula; 403 a los demás, también a la Administradora). **Emitir notas de crédito: la Administradora y el Contador** (403 a los demás).
 
 **Lo que hace el backend solo, sin pantalla:** transmitir, reintentar cuando Hacienda no responde, mandar el evento de contingencia y el lote, y mandar el correo con el PDF y el JSON al emitir. El PDF del correo lleva los mismos campos que la hoja impresa del frontend (`js/controllersWeb/dteImprimirController.js`).
 
@@ -1463,7 +1463,7 @@ Un documento con todo lo que pide el panel y la hoja impresa: lo de la lista má
 **200:** el `Detalle` del documento anulado (con `invalidacion` y, en tipo 1, `invalidacion.reemplazo`).
 Errores: 400 con `campos` (`motivo`, `solicitante-nombre`, `solicitante-tipo`, `solicitante-numero`, `cliente`, `reembolso-<i>`); 403 si no es Recepción o no tiene `responsable`; 409 `FUERA_DE_PLAZO`, `TIENE_NC` (primero se anula la NC), `ESTADO_INVALIDO` (sin sello, ya anulado o es una NC), `CAJA_CERRADA`, `EMISOR_FALTANTE` (falta `codEstableMH` o `codPuntoVentaMH` en Configuración → Negocio), `RECHAZADO_MH` (Hacienda rechazó el evento: `mensaje` y `observaciones`; el documento sigue vigente); 503 `HACIENDA_SIN_RESPUESTA` (no se anuló nada; se reintenta).
 
-### `POST /api/dtes/{id}/nota-credito` (Administradora; `{id}` = el CCF)
+### `POST /api/dtes/{id}/nota-credito` (Administradora y Contador; `{id}` = el CCF)
 ```json
 { "motivo": "Una invitada canceló su peinado.",
   "lineas": [ { "idDetalleVenta": 822, "cantidad": 1 } ],
@@ -1477,20 +1477,20 @@ Errores: 400 con `campos` (`motivo`, `solicitante-nombre`, `solicitante-tipo`, `
 
 **201:** el `Detalle` de la NC. Errores: 400 con `campos` (`motivo` de 5 a 3000, `lineas` si no hay ninguna, `linea-<i>`, `reembolso`); 409 `FUERA_DE_PLAZO`, `ESTADO_INVALIDO`, `CAJA_CERRADA`. Si Hacienda no responde, la NC queda en `CONTINGENCIA`, como una factura.
 
-### `POST /api/dtes/{id}/correo` (Administradora y Recepción)
+### `POST /api/dtes/{id}/correo` (Administradora, Recepción y Contador)
 `{ "correo": null }` manda el PDF y el JSON al `receptorCorreo`; con un correo, a ese (consumidor final que lo pide en el momento; no cambia el DTE). Adjuntos: `<numeroControl>.pdf` (hoja carta, mismos campos y orden que `dte-imprimir.html?formato=carta`, con el QR a la consulta pública y el aviso de documento de prueba en ambiente 00; el DUI, tanto el de tipo 13 como el que va como NIT de 9 dígitos, sale como "DUI" con guion; API commit 7eae72d) y `<codigoGeneracion>.json`. Texto corto, sin publicidad (Normativa), con el enlace de consulta de Hacienda. **200:** `{ "correoEnviadoEn": "2026-12-12T15:02:00-06:00", "correo": "c…@gmail.com" }` y guarda `tb_dtes.correo_enviado_en`. Errores: 400 `campos.correo` (formato o falta); 409 `ESTADO_INVALIDO` (solo se mandan `PROCESADO` y `CONTINGENCIA`: `RECHAZADO`, `PENDIENTE` e `INVALIDADO` no); 503 `CORREO_NO_DISPONIBLE` (el servidor de correo no está configurado o no aceptó el envío; la pantalla muestra el `mensaje`). API: commit 642f784 (Katherine, 8 dic).
 
 **Envío automático (8 dic):** al cobrar, al emitir una NC y al reenviar, si Hacienda acepta el documento y la clienta tiene correo, la API lo manda sola en segundo plano; la respuesta no espera al correo y, si falla, queda el botón. Los que salen de contingencia por lote todavía no se mandan solos (van con el botón).
 
 **Render:** el salón está en el plan Starter (11 dic): la API no se duerme y puede mandar correos. Variables: `MAIL_HOST=smtp.gmail.com`, `MAIL_PUERTO=587`, `MAIL_USUARIO=lhsalonsv@gmail.com` y `MAIL_CLAVE` (contraseña de aplicación de Gmail). Con Gmail no se usa `MAIL_REMITENTE`: el remitente tiene que ser la misma cuenta. El 503 `CORREO_NO_DISPONIBLE` queda solo para cuando Gmail rechaza un envío.
 
-### `POST /api/dtes/{id}/reenviar` (Administradora y Recepción; solo `RECHAZADO`)
+### `POST /api/dtes/{id}/reenviar` (Administradora, Recepción y Contador; solo `RECHAZADO`)
 ```json
 { "receptor": { "nombre": "Ana Ramírez", "tipoDocumento": "13", "numDocumento": "00000005-0", "correo": "ana.prueba@ejemplo.com" } }
 ```
 El DUI se manda como en Clientes (`13` y con guion): la API lo manda con `13` y 9 dígitos sin guion (ver "DUI del receptor en la factura" en Punto de venta). Corrige los datos del receptor (o `"receptor": null` si el error era de otra cosa, por ejemplo del emisor, y ya se arregló en Configuración), vuelve a firmar. **Crédito fiscal y NC (QA 8 dic, hallazgo #14):** se corrige la ficha del cliente en Clientes (NIT, NRC, actividad, dirección) y se manda `{ "receptor": null }`: la API vuelve a leer la ficha y arma el receptor de nuevo; si a la ficha le falta algo, 400 `campos.cliente` ("Empresa no tiene razón social: complételos en Clientes."). La pantalla muestra un enlace a la ficha y el botón "Reenviar a Hacienda" (falta confirmar que la NC hace lo mismo). Luego firma y transmite **con el mismo código de generación** (Normativa V2.0, regla 10: dentro de 24 h) y el mismo número de control (la Normativa no lo dice; confirmarlo en las pruebas con Hacienda). **200:** el `Detalle`; puede volver a salir `RECHAZADO` con `rechazo` nuevo. En factura, nombre y documento del receptor son opcionales (consumidor final de menos de $25,000), pero tipo y número van juntos; en CCF y NC son obligatorios. Errores: 400 `receptor-nombre`, `receptor-tipo`, `receptor-numero`, `receptor-correo`; 409 `ESTADO_INVALIDO`; **409 `FUERA_DE_PLAZO`** si ya pasó `corregirHasta`: "Venció el plazo para corregir este documento (24 h)." (10 dic; antes salía `ESTADO_INVALIDO` con "anúlelo y emita uno nuevo", pero un rechazado no tiene sello y no se anula). Bitácora: `HACIENDA` · `REENVIAR`.
 
-### `POST /api/dtes/{id}/emitir-nuevo` (Administradora y Recepción; solo `RECHAZADO` vencido) — 10 dic
+### `POST /api/dtes/{id}/emitir-nuevo` (Administradora, Recepción y Contador; solo `RECHAZADO` vencido) — 10 dic
 Para un rechazado al que se le pasaron las 24 h: **emite un documento nuevo para la misma venta**, del mismo tipo y con las mismas líneas, con **otro código de generación y otro número de control**. El rechazado nunca tuvo validez fiscal, así que no se anula ni se toca la venta (la clienta pagó: la caja, el inventario y la comisión se quedan como están). `tb_dtes` no tiene un único por `id_venta`, así que no hace falta migración.
 
 Solo **factura o CCF** (11 dic): una NC vencida responde 409, porque su devolución de inventario, la reversión de comisión y el reembolso ya quedaron ligados a ella y se repetirían; si pasa, se ve aparte.
@@ -1499,7 +1499,7 @@ Cuerpo: el mismo que `reenviar`. Con `{ "receptor": null }`, en CCF vuelve a lee
 
 Errores: los 400 de `reenviar`; **409 `EN_PLAZO`** si todavía no pasa `corregirHasta` ("Todavía está a tiempo de corregirlo: use «Corregir y reenviar»."); 409 `ESTADO_INVALIDO` si no está `RECHAZADO`, si es una NC o si ya se emitió el nuevo ("Ya se emitió de nuevo como DTE-…"); 404 si no existe. `reenviar` sobre un vencido: 409 `FUERA_DE_PLAZO` ("Venció el plazo para corregir este documento (24 h)."). Publicado en Render el 11 dic. Bitácora: `HACIENDA` · `EMITIR_NUEVO` (rechazado → nuevo). Pendiente de confirmar con Hacienda: que el número de control del rechazado pueda quedar sin usar.
 
-### `POST /api/contingencia/reintentar` (Administradora y Recepción)
+### `POST /api/contingencia/reintentar` (Administradora, Recepción y Contador)
 Fuerza el reintento que el backend hace solo. **200:** `{ "hacienda": …, "contingencia": … }` como en el `GET /api/dtes`. Si Hacienda respondió: manda el evento de contingencia (`/fesv/contingencia`, esquema v4, máximo 1000 DTE por evento, CAT-005) y después el lote; con cada sello, el DTE pasa a `PROCESADO`.
 
 **Bitácora:** `ANULACIONES` · `ANULAR` (con tipo, motivo y reemplazo), `NOTA_CREDITO`; `HACIENDA` · `ACEPTADO`, `RECHAZADO`, `CONTINGENCIA`, `REENVIAR`, `EMITIR_NUEVO`.

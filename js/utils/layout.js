@@ -18,8 +18,7 @@ import './selectores.js'; // calendario y selector de hora de todas las pantalla
 
 /**
  * Menú. `listo: false` = la pantalla todavía no está programada (se ve deshabilitada).
- * `roles` = quién la ve. Todos la ven mientras el equipo no defina los permisos por rol
- * (pendiente: Administrador, Recepcionista, Contador, Auditor).
+ * `roles` = quién la ve; sin `roles`, los cuatro (respuesta del salón, 25 dic).
  */
 const MENU = [
   [
@@ -31,7 +30,7 @@ const MENU = [
   [
     { id: 'servicios', texto: 'Servicios', href: 'servicios.html', listo: true },
     { id: 'inventario', texto: 'Inventario', href: 'inventario.html', listo: true },
-    { id: 'compras', texto: 'Compras', href: 'compras.html', listo: true },
+    { id: 'compras', texto: 'Compras', href: 'compras.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
     { id: 'liquidaciones', icono: 'tarjeta', texto: 'Liquidaciones de tarjeta', href: 'liquidaciones-tarjeta.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
   ],
   [
@@ -44,10 +43,9 @@ const MENU = [
     { id: 'reportes', texto: 'Reportes', href: 'reportes.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
     { id: 'libros-iva', texto: 'Libros de IVA', href: 'libros-iva.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
     { id: 'registro-inventario', texto: 'Registro de inventarios', href: 'registro-inventario.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
-    { id: 'inventario-fisico', texto: 'Inventario físico', href: 'inventario-fisico.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
+    { id: 'inventario-fisico', texto: 'Inventario físico', href: 'inventario-fisico.html', listo: true },
     { id: 'contabilidad', texto: 'Contabilidad', href: 'partidas.html', listo: true, roles: ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'] },
-    { id: 'bitacora', texto: 'Bitácora', href: 'bitacora.html', listo: true, roles: ['ADMINISTRADOR', 'AUDITOR'] },
-    // Lo único ya decidido de los permisos: Configuración es solo de la administradora (mockup)
+    { id: 'bitacora', texto: 'Bitácora', href: 'bitacora.html', listo: true, roles: ['ADMINISTRADOR'] },
     { id: 'configuracion', texto: 'Configuración', href: 'configuracion.html', listo: true, roles: ['ADMINISTRADOR'] },
   ],
 ];

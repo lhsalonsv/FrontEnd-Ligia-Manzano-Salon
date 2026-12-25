@@ -32,8 +32,8 @@ const UNIDADES_SALON = [59, 26, 23, 39, 34, 38, 24, 58, 99];
 const puedeEditar = ['ADMINISTRADOR', 'RECEPCIONISTA'].includes(sesion?.usuario.rol);
 /** Ajustan existencia todos menos el auditor, que solo ve. */
 const puedeAjustar = sesion?.usuario.rol !== 'AUDITOR';
-/** Registran compras: administración y contador (29 nov). */
-const registraCompras = ['ADMINISTRADOR', 'CONTADOR', 'RECEPCIONISTA'].includes(sesion?.usuario.rol);
+/** Registran compras: administración y contador (el salón, 25 dic). */
+const registraCompras = ['ADMINISTRADOR', 'CONTADOR'].includes(sesion?.usuario.rol);
 if (sesion && !puedeEditar) document.getElementById('btn-nuevo')?.remove();
 
 const estado = {

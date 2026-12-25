@@ -10,11 +10,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/styles.css">
 </head>
-<!-- Generado por manual/generar-html.js desde el manual de usuario 3.1. No se edita a mano. -->
+<!-- Generado por manual/generar-html.js desde el manual de usuario 3.2. No se edita a mano. -->
 <body class="bg-fondo-sutil">
   <header class="manual-barra">
     <a href="index.html" class="flex items-center gap-2 font-semibold"><img src="../img/favicon.svg" alt="" class="size-7">Manual de usuario</a>
-    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.1 · 19 de diciembre de 2026</span>
+    <span class="text-13 text-texto-secundario max-sm:hidden">Versión 3.2 · 25 de diciembre de 2026</span>
     <button type="button" id="imprimir" class="btn btn-secundario ml-auto h-9 px-3 text-sm print:hidden">Imprimir / PDF</button>
   </header>
   <main class="manual">
@@ -30,8 +30,8 @@
     <thead><tr><th>Rol</th><th>En pantalla dice</th><th>Trabajo principal</th></tr></thead>
     <tbody><tr><td class="font-semibold">Administrador</td><td>Todo el sistema</td><td>La dueña. Usa todos los módulos, incluida Configuración, y crea los usuarios.</td></tr>
 <tr><td class="font-semibold">Recepcionista</td><td>Agenda, cobros y clientes</td><td>Atiende a las clientas: agenda, cobra, abre y cierra la caja, y es quien anula facturas.</td></tr>
-<tr><td class="font-semibold">Contador</td><td>Reportes, facturas y planilla; no cobra ni anula</td><td>Compras, libros de IVA, inventarios, contabilidad y planilla.</td></tr>
-<tr><td class="font-semibold">Auditor</td><td>Ve todo; en contabilidad trabaja como el contador</td><td>Revisa la información. En la contabilidad, la planilla y el inventario físico también registra (decisión del salón).</td></tr></tbody>
+<tr><td class="font-semibold">Contador</td><td>Contabilidad, facturas y planilla; no cobra ni anula</td><td>Compras, libros de IVA, inventarios, contabilidad y planilla. En Facturación hace todo menos anular.</td></tr>
+<tr><td class="font-semibold">Auditor</td><td>Consulta; en contabilidad trabaja como el contador</td><td>Revisa la información. En la contabilidad, la planilla y el inventario físico también registra (decisión del salón).</td></tr></tbody>
   </table></div>
     <div class="manual-tabla"><table><colgroup><col class="w-[34%]"><col class="w-[17%]"><col class="w-[17%]"><col class="w-[17%]"><col class="w-[17%]"></colgroup>
     <thead><tr><th>Módulo</th><th>Admin.</th><th>Recepción</th><th>Contador</th><th>Auditor</th></tr></thead>
@@ -40,14 +40,15 @@
 <tr><td>Punto de venta</td><td>Sí</td><td>Sí</td><td>No</td><td>No</td></tr>
 <tr><td>Clientes, Servicios</td><td>Sí</td><td>Sí</td><td>Consulta</td><td>Consulta</td></tr>
 <tr><td>Inventario</td><td>Sí</td><td>Sí</td><td>Consulta y ajusta</td><td>Consulta</td></tr>
-<tr><td>Compras y proveedores</td><td>Sí</td><td>Registra, sin cuentas contables</td><td>Sí</td><td>Consulta y cuentas</td></tr>
+<tr><td>Compras y proveedores</td><td>Sí</td><td>No</td><td>Sí</td><td>Consulta y cuentas</td></tr>
 <tr><td>Liquidaciones de tarjeta</td><td>Sí</td><td>No</td><td>Sí</td><td>Sí</td></tr>
 <tr><td>Empleados</td><td>Sí</td><td>No</td><td>Consulta</td><td>Consulta</td></tr>
 <tr><td>Comisiones y planilla</td><td>Sí</td><td>No</td><td>Sí</td><td>Sí</td></tr>
-<tr><td>Facturación</td><td>Consulta, reenvía y emite notas de crédito</td><td>Consulta, reenvía, corrige y anula</td><td>Consulta</td><td>Consulta</td></tr>
-<tr><td>Reportes, Libros de IVA, Registro de inventarios, Inventario físico</td><td>Sí</td><td>No</td><td>Sí</td><td>Sí</td></tr>
+<tr><td>Facturación</td><td>Todo menos anular</td><td>Consulta, reenvía, corrige y anula</td><td>Todo menos anular</td><td>Consulta</td></tr>
+<tr><td>Reportes, Libros de IVA, Registro de inventarios</td><td>Sí</td><td>No</td><td>Sí</td><td>Sí</td></tr>
+<tr><td>Inventario físico</td><td>Sí</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
 <tr><td>Contabilidad</td><td>Sí</td><td>No</td><td>Sí</td><td>Sí</td></tr>
-<tr><td>Bitácora</td><td>Sí</td><td>No</td><td>No</td><td>Sí</td></tr>
+<tr><td>Bitácora</td><td>Sí</td><td>No</td><td>No</td><td>No</td></tr>
 <tr><td>Configuración</td><td>Sí</td><td>No</td><td>No</td><td>No</td></tr></tbody>
   </table></div>
     <h2 id="entrar-al-sistema">Entrar al sistema</h2>

@@ -15,7 +15,6 @@ import { obtenerInventarioFisico, agruparActa } from '../services/inventarioFisi
 const sesion = exigirSesion();
 const $ = (id) => document.getElementById(id);
 
-const ROLES = ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'];
 /** En la última hoja caben, además de las filas, el total general (1), las observaciones y las dos firmas (3). */
 const RESERVA = 4;
 const CLAVE_FOLIO = 'lms.libro-folio.inventario-fisico';
@@ -92,9 +91,6 @@ async function iniciar() {
   }
 }
 
-if (sesion && !ROLES.includes(sesion.usuario.rol)) {
-  $('barra').remove();
-  aviso('candado', 'aviso-info', '<b class="block font-semibold">El inventario físico es de la administradora, la contadora y el auditor.</b>Si necesita un dato, pídaselo a la administradora.');
-} else if (sesion) {
+if (sesion) {
   iniciar();
 }

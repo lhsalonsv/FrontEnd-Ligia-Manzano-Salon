@@ -15,7 +15,9 @@ import { crearXlsx, descargar } from '../utils/xlsx.js';
 import { fechaDMY } from '../utils/hojas.js';
 import { listarBitacora, obtenerRegistro, todoElRango, TAMANO_PAGINA } from '../services/bitacoraService.js';
 
-const sesion = montarLayout();
+const usuario = montarLayout();
+/** Solo la administradora (el salón, 25 dic). Con `sesion` en null no se carga nada; el aviso se pinta al final del archivo. */
+const sesion = usuario?.usuario.rol === 'ADMINISTRADOR' ? usuario : null;
 const $ = (id) => document.getElementById(id);
 const lista = $('lista');
 const panelEl = $('panel');
@@ -307,4 +309,6 @@ if (sesion) {
 
   estado.rango = rangoDeUrl(new URLSearchParams(location.search), { maximo: MAXIMO_DIAS, tope: fechaIso() });
   cargar();
+} else if (usuario) {
+  document.querySelector('main').innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">La bitácora es solo de la administradora.</b>Si necesita un dato, pídaselo a la administradora.</p></div></div>`;
 }

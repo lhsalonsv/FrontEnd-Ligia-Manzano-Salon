@@ -20,7 +20,6 @@ import {
 const sesion = montarLayout();
 const $ = (id) => document.getElementById(id);
 
-const ROLES = ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'];
 
 /** conteo: la respuesta de GET /{id}; filas: lo que se está escribiendo (idProducto → { cantidadContada, nota }); invalidos: ids con cantidad mal escrita. */
 const estado = { conteo: null, filas: new Map(), invalidos: new Set(), cerrando: false };
@@ -329,8 +328,6 @@ async function iniciar() {
   }
 }
 
-if (sesion && !ROLES.includes(sesion.usuario.rol)) {
-  $('principal').innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">El inventario físico es de la administradora, la contadora y el auditor.</b>Si necesita un dato, pídaselo a la administradora.</p></div></div>`;
-} else if (sesion) {
+if (sesion) {
   iniciar();
 }

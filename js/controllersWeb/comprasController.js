@@ -22,11 +22,12 @@ import {
 import { listarCuentas } from '../services/contabilidadService.js';
 import { revisarCuentas } from '../mocks/compras.js';
 
-const sesion = montarLayout({ accion: { id: 'btn-registrar', texto: 'Registrar compra', icono: 'mas' } });
-/** Registran compras: administración y contador (decisión del 29 nov). Recepción y auditor solo consultan. */
-// Recepción registra compras desde el 11 dic; las cuentas contables de una compra siguen siendo de PUEDEN_CUENTAS
-const REGISTRA = ['ADMINISTRADOR', 'CONTADOR', 'RECEPCIONISTA'].includes(sesion?.usuario.rol);
-if (sesion && !REGISTRA) document.getElementById('btn-registrar')?.remove();
+const usuario = montarLayout({ accion: { id: 'btn-registrar', texto: 'Registrar compra', icono: 'mas' } });
+/** Recepción no entra (el salón, 25 dic). Con `sesion` en null no se carga nada; el aviso se pinta al final del archivo. */
+const sesion = ['ADMINISTRADOR', 'CONTADOR', 'AUDITOR'].includes(usuario?.usuario.rol) ? usuario : null;
+/** Registran compras: administración y contador. El auditor consulta y corrige las cuentas (PUEDEN_CUENTAS). */
+const REGISTRA = ['ADMINISTRADOR', 'CONTADOR'].includes(sesion?.usuario.rol);
+if (usuario && !REGISTRA) document.getElementById('btn-registrar')?.remove();
 
 const $ = (id) => document.getElementById(id);
 const panelEl = $('panel');
@@ -1665,4 +1666,6 @@ if (sesion) {
   } else {
     cambiarVista('compras');
   }
+} else if (usuario) {
+  document.querySelector('main').innerHTML = `<div class="p-4 sm:px-8 sm:py-6"><div class="aviso aviso-info max-w-xl">${icono('candado')}<p><b class="block font-semibold">Compras es de la administradora, la contadora y el auditor.</b>Si necesita un dato, pídaselo a la administradora.</p></div></div>`;
 }

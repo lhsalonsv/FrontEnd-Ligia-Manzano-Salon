@@ -45,12 +45,12 @@ function sePuedeSalir() {
 const ROLES = [
   { valor: 'ADMINISTRADOR', texto: 'Todo el sistema' },
   { valor: 'RECEPCIONISTA', texto: 'Agenda, cobros y clientes' },
-  { valor: 'CONTADOR', texto: 'Reportes, facturas y planilla; no cobra ni anula' },
-  { valor: 'AUDITOR', texto: 'Ve todo; en contabilidad trabaja como el contador' },
+  { valor: 'CONTADOR', texto: 'Contabilidad, facturas y planilla; no cobra ni anula' },
+  { valor: 'AUDITOR', texto: 'Consulta; en contabilidad trabaja como el contador' },
 ];
 
 /**
- * BORRADOR del mockup: qué ve cada rol. Falta que el salón lo confirme (decisión D1).
+ * Qué ve cada rol, confirmado por el salón el 25 dic.
  * '+' acceso completo, '~' parcial, '-' sin acceso. Columnas: Administrador, Recepcionista, Contador, Auditor.
  */
 // Qué ve cada rol: refleja los roles del menú (utils/layout.js) y los permisos de cada pantalla.
@@ -61,15 +61,15 @@ const MATRIZ = [
   ['Clientes', '+Completo', '+Completo', '~Solo ver', '~Solo ver'],
   ['Servicios', '+Editar', '+Editar', '~Solo ver', '~Solo ver'],
   ['Inventario', '+Con costos', '+Completo', '~Ver y ajustar', '~Solo ver'],
-  ['Compras', '+Registrar', '~Registrar, sin cuentas', '+Registrar', '~Ver y cuentas'],
+  ['Compras', '+Registrar', '-', '+Registrar', '~Ver y cuentas'],
   ['Liquidaciones de tarjeta', '+Sí', '-', '+Sí', '+Sí'],
   ['Empleados', '+Editar', '-', '~Ver salarios', '~Solo ver'],
   ['Comisiones y planilla', '+Cierra la quincena', '-', '+Cierra la quincena', '+Cierra la quincena'],
-  ['Facturación', '~Todo menos anular', '~Anula y reenvía', '~Consulta', '~Consulta'],
+  ['Facturación', '~Todo menos anular', '~Anula y reenvía', '~Todo menos anular', '~Consulta'],
   ['Reportes y libros', '+Todos', '-', '+Todos', '+Todos'],
-  ['Inventario físico', '+Cuenta y cierra', '-', '+Cuenta y cierra', '+Cuenta y cierra'],
+  ['Inventario físico', '+Cuenta y cierra', '+Cuenta y cierra', '+Cuenta y cierra', '+Cuenta y cierra'],
   ['Contabilidad', '+Completa', '-', '+Completa', '+Completa'],
-  ['Bitácora', '+Sí', '-', '-', '+Sí'],
+  ['Bitácora', '+Sí', '-', '-', '-'],
   ['Configuración', '+Sí', '-', '-', '-'],
 ];
 

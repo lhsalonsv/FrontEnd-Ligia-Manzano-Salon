@@ -28,8 +28,8 @@ import { listarClientes, obtenerCliente } from '../services/clientesService.js';
 
 const rol = obtenerSesion()?.usuario.rol;
 const puedeAnular = rol === 'RECEPCIONISTA'; // el salón, 2 dic: solo Karla, la recepcionista, anula (dio su nombre y DUI)
-const puedeNotaCredito = rol === 'ADMINISTRADOR'; // sin respuesta del salón: sigue como estaba
-const puedeOperar = ['ADMINISTRADOR', 'RECEPCIONISTA'].includes(rol); // correo, reenviar, reintentar
+const puedeNotaCredito = ['ADMINISTRADOR', 'CONTADOR'].includes(rol); // el contador hace todo menos anular (el salón, 25 dic)
+const puedeOperar = ['ADMINISTRADOR', 'RECEPCIONISTA', 'CONTADOR'].includes(rol); // correo, reenviar, reintentar
 const sesion = montarLayout();
 
 const $ = (id) => document.getElementById(id);
@@ -596,7 +596,7 @@ function pintarCorregir() {
  */
 function htmlFichaReceptor(d, nuevo = false) {
   return `<div class="flex flex-col gap-3 px-6 pb-4 text-15">
-      <p>Los datos fiscales (NIT, NRC, actividad, dirección) salen de la ficha de <b class="font-semibold">${escapar(d.receptorNombre ?? 'la clienta')}</b>. Corríjalos allá y vuelva aquí para ${nuevo ? 'emitir el nuevo' : 'reenviar'}: la API lee la ficha otra vez.</p>
+      <p>Los datos fiscales (NIT, NRC, actividad, dirección) salen de la ficha de <b class="font-semibold">${escapar(d.receptorNombre ?? 'la clienta')}</b>. ${rol === 'CONTADOR' ? 'Pida a recepción o a la administradora que los corrija' : 'Corríjalos allá'} y vuelva aquí para ${nuevo ? 'emitir el nuevo' : 'reenviar'}: la API lee la ficha otra vez.</p>
       ${d.idCliente ? `<a class="btn btn-secundario" href="clientes.html?id=${d.idCliente}" target="_blank" rel="opener">Abrir la ficha en Clientes</a>` : ''}
     </div>`;
 }

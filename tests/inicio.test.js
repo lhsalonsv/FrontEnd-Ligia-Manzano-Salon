@@ -76,6 +76,7 @@ test('avisos: orden de lo más grave a lo menos y textos con datos', () => {
 test('avisos: rechazo vencido pide emitir nuevo; sin datos o sin pendientes, lista vacía', () => {
   const vencido = { dtes: { rechazados: [{ idDte: 1, numeroControl: 'DTE-01-X-0000000000000001', tipoDte: '01', corregirHasta: '2026-12-10T08:00:00-06:00' }] } };
   assert.equal(avisos(vencido, 'RECEPCIONISTA', AHORA)[0].accion, 'Emitir nuevo');
+  assert.equal(avisos(vencido, 'CONTADOR', AHORA)[0].accion, 'Emitir nuevo');
   assert.equal(avisos(vencido, 'AUDITOR', AHORA)[0].accion, 'Ver documento');
   // Una nota de crédito vencida no se emite de nuevo (la API responde 409)
   const ncVencida = { dtes: { rechazados: [{ ...vencido.dtes.rechazados[0], tipoDte: '05' }] } };

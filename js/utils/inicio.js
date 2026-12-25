@@ -72,6 +72,7 @@ export function citasDelDia(citas, ahora = new Date(), max = 6) {
 export function avisos(d, rol, ahora = new Date()) {
   const lista = [];
   const actua = rol === 'ADMINISTRADOR' || rol === 'RECEPCIONISTA';
+  const corrige = actua || rol === 'CONTADOR'; // en Facturación hace todo menos anular
   const hoy = fechaIso(ahora);
 
   for (const r of d.dtes?.rechazados ?? []) {
@@ -79,7 +80,7 @@ export function avisos(d, rol, ahora = new Date()) {
     lista.push({
       id: `rechazo-${r.idDte}`, grave: true, titulo: `Hacienda rechazó ${r.tipoDte === '01' ? 'la factura' : 'el documento'} ${numeroCorto(r.numeroControl)}`,
       detalle: r.descripcionMsg ?? 'Sin motivo.', enlace: `facturacion.html?id=${r.idDte}`,
-      accion: !actua || (vencido && !seEmiteDeNuevo(r.tipoDte)) ? 'Ver documento' : vencido ? 'Emitir nuevo' : 'Corregir y reenviar',
+      accion: !corrige || (vencido && !seEmiteDeNuevo(r.tipoDte)) ? 'Ver documento' : vencido ? 'Emitir nuevo' : 'Corregir y reenviar',
     });
   }
   if (d.dtes?.hacienda && !d.dtes.hacienda.enLinea) {
