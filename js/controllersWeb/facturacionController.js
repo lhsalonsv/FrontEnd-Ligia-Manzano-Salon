@@ -345,7 +345,7 @@ function pintarDetalle({ exito = '', error = '' } = {}) {
     </dl>
     ${d.lineas.length ? `<div class="separa"></div><h3 class="panel-titulo px-6">Detalle</h3>
     <ul class="flex flex-col gap-3 px-6 text-15">${d.lineas.map((l) => `<li class="flex justify-between gap-3"><span class="min-w-0"><b class="font-semibold">${escapar(l.descripcion)}</b>
-      <span class="block text-sm text-texto-secundario tabular-nums">${l.cantidad} × ${dinero(l.precioUni)}${l.empleado ? ` · ${l.tipo === 'SERVICIO' ? 'Realizó' : 'Vendió'} ${escapar(l.empleado)}` : ''}</span></span>
+      <span class="block text-sm text-texto-secundario tabular-nums">${l.cantidad} × ${dinero(l.precioUni)}${Number(l.montoDescu) ? ` <span class="font-semibold text-estado-exito">− ${dinero(l.montoDescu)} de descuento</span>` : ''}${l.empleado ? ` · ${l.tipo === 'SERVICIO' ? 'Realizó' : 'Vendió'} ${escapar(l.empleado)}` : ''}</span></span>
       <span class="tabular-nums">${dinero(l.venta)}</span></li>`).join('')}</ul>` : ''}
     <dl class="mx-6 mt-4 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-t border-borde-default pt-3 text-15 tabular-nums">
       <dt class="text-texto-secundario">Subtotal sin IVA</dt><dd class="text-right">${dinero(subtotal)}</dd>
