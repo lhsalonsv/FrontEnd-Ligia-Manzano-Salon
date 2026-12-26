@@ -221,6 +221,11 @@
   .chip input { @apply sr-only; }
 
   /* Insignia de estado (Activo / Inactivo) */
+  /* Promociones en el Punto de venta: ámbar = se puede aplicar, verde = ya está rebajada */
+  .promo-pildora { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-13 font-semibold whitespace-nowrap; }
+  .promo-linea { @apply col-span-full flex min-h-10 items-center gap-2 rounded-chico py-1 pr-2.5 pl-2.5 text-13 leading-snug; }
+  .promo-falta { @apply bg-estado-aviso-fondo text-estado-aviso; }
+  .promo-lista { @apply bg-estado-exito-fondo text-estado-exito; }
   .insignia { @apply inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap; }
   .insignia::before { content: ""; @apply size-1.5 rounded-full bg-current; }
   .insignia-ok { @apply bg-estado-exito-fondo text-estado-exito; }

@@ -198,12 +198,18 @@ function pintarPestanas() {
 /** Lo que identifica al artículo ante una promoción. */
 const articuloDe = (x) => (x.idServicio ? { idServicio: x.idServicio, idEspecialidad: x.idEspecialidad } : { idProducto: x.idProducto, idMarca: x.idMarca });
 
-/** Precio de la ficha: el de hoy con la promoción que más baja, y el 2x1 si tiene. */
-function htmlPrecioFicha(x, precio) {
+const textoPildora = (p) => (p.tipo === 'PRECIO_ESPECIAL' ? 'Precio especial' : textoTipo(p));
+
+/** Precio de la ficha con la promoción de hoy que más baja, y sus píldoras. La del 2x1 pasa de ámbar a verde cuando ya se completó. */
+function fichaPromo(x, precio, enVenta) {
   const articulo = articuloDe(x);
-  const [{ descuento }] = aplicarPromociones([{ ...articulo, precioUnitario: precio, cantidad: 1 }], estado.promos);
+  const [{ promo, descuento }] = aplicarPromociones([{ ...articulo, precioUnitario: precio, cantidad: 1 }], estado.promos);
   const lleva = estado.promos.find((p) => p.tipo === 'LLEVA_PAGA' && cubre(p, articulo));
-  return `<span class="font-semibold tabular-nums">${x.precioDesde ? 'Desde ' : ''}${descuento ? `<s class="font-normal text-texto-secundario"><span class="sr-only">Antes </span>${dinero(precio)}</s> ` : ''}${dinero(precio - descuento)}${lleva ? ` <span class="ml-1 rounded-chico bg-neutro-200 px-1.5 py-0.5 text-13 text-neutro-900">${textoTipo(lleva)}</span>` : ''}</span>`;
+  const pildora = (p, lista) => `<span class="promo-pildora ${lista ? 'promo-lista' : 'promo-falta'}">${icono('promociones', 'size-3.5')}${textoPildora(p)}</span>`;
+  return {
+    pildoras: promo || lleva ? `<span class="flex flex-wrap gap-1">${promo ? pildora(promo, true) : ''}${lleva ? pildora(lleva, enVenta >= lleva.lleva) : ''}</span>` : '',
+    precio: `<span class="font-semibold tabular-nums">${x.precioDesde ? 'Desde ' : ''}${descuento ? `<s class="font-normal text-texto-secundario"><span class="sr-only">Antes </span>${dinero(precio)}</s> ` : ''}${dinero(precio - descuento)}</span>`,
+  };
 }
 
 const enTicket = (tipo, id) => estado.lineas.filter((l) => l.tipo === tipo && l.id === id).reduce((s, l) => s + l.cantidad, 0);
@@ -222,12 +228,13 @@ function pintarGrilla() {
     else if (x.existencia <= 0) pie = '<span class="text-sm font-semibold text-estado-error">Agotado</span>';
     else if (x.existencia < x.stockMinimo) pie = `<span class="text-sm font-semibold text-estado-aviso">${x.existencia === 1 ? 'Queda 1' : `Quedan ${x.existencia}`}</span>`;
     else pie = `<span class="text-sm text-texto-secundario">${x.existencia} en stock</span>`;
-    const precio = servicios ? x.precio : x.precioVenta;
+    const promo = fichaPromo(x, servicios ? x.precio : x.precioVenta, n);
     return `<button type="button" data-accion="agregar" data-id="${id}" ${agotado ? 'disabled' : ''}
       class="relative flex min-h-24 cursor-pointer flex-col gap-1 rounded-medio border bg-fondo-superficie p-4 text-left hover:bg-fondo-sutil disabled:cursor-not-allowed disabled:bg-fondo-sutil disabled:text-texto-deshabilitado ${n ? 'border-neutro-900 ring-1 ring-neutro-900' : 'border-borde-default'}">
       <b class="pr-8 text-15 leading-snug font-semibold">${escapar(servicios ? x.nombreServicio : x.nombreProducto)}</b>
       ${n ? `<span class="absolute top-3 right-3 grid h-6 min-w-6 place-items-center rounded-full bg-neutro-900 px-1.5 text-xs font-semibold text-texto-sobre-oscuro" aria-label="${n} en la venta">${n}</span>` : ''}
-      <span class="mt-auto flex flex-wrap items-baseline justify-between gap-x-2">${htmlPrecioFicha(x, precio)}${pie}</span>
+      ${promo.pildoras}
+      <span class="mt-auto flex flex-wrap items-baseline justify-between gap-x-2">${promo.precio}${pie}</span>
     </button>`;
   }).join('') || `<p class="col-span-full py-8 text-center text-texto-secundario">${texto ? 'Nada coincide con su búsqueda.' : `No hay ${servicios ? 'servicios' : 'productos'} para vender.`}</p>`;
 }
@@ -314,22 +321,36 @@ function pintarCliente() {
   }
 }
 
-/** Debajo del nombre: qué promoción se aplicó sola, qué descuento se escribió y si falta una unidad para el 2x1. */
-function htmlDescuentos(l, d, unidades) {
-  const falta = faltaParaLlevar(l.articulo, unidades, estado.promos);
-  const textos = [
-    d.promo && `<b class="font-semibold text-estado-exito">${textoTipo(d.promo)}</b> · ${escapar(d.promo.nombre)}`,
-    l.manual && `<b class="font-semibold text-estado-exito">Descuento ${l.manual.tipo === 'PORCENTAJE' ? `${l.manual.valor} %` : dinero(l.manual.valor)}</b> · ${escapar(l.manual.motivo)}`,
-    falta && `Tiene ${textoTipo(falta.promo)}: agregue ${falta.faltan} más para aplicarlo.`,
-  ].filter(Boolean);
-  return textos.length ? `<span class="col-span-full -mt-1 text-13 text-texto-secundario">${textos.map((t) => `<span class="block">${t}</span>`).join('')}</span>` : '';
+/**
+ * Debajo del nombre, en verde lo ya rebajado (la promoción que se aplicó sola y el descuento a mano) y en ámbar las unidades que
+ * faltan para el 2x1, con el botón que las agrega.
+ * @param {number} rebajado todo lo que baja la línea, en la base del documento (sin IVA en crédito fiscal)
+ * @param {number|null} unidades las del artículo en toda la venta; null si no es su última línea (el aviso sale una sola vez)
+ */
+function htmlDescuentos(l, d, rebajado, unidades) {
+  const linea = (clase, texto, extra) => `<div class="promo-linea ${clase}">${icono('promociones', 'size-4 shrink-0')}<span class="min-w-0 flex-1">${texto}</span>${extra}</div>`;
+  const monto = (n) => `<b class="shrink-0 font-semibold tabular-nums">−${dinero(n)}</b>`;
+  const dePromo = estado.tipoDte === '03' ? sinIva(d.dePromocion, estado.ivaPct) : d.dePromocion;
+  const falta = unidades && faltaParaLlevar(l.articulo, unidades, estado.promos);
+  let pendiente = '';
+  if (falta) {
+    const cual = `<b class="font-semibold">${textoTipo(falta.promo)}</b>`;
+    const aplicada = d.promo?.tipo === 'LLEVA_PAGA';
+    const alcanza = l.existencia === null || l.cantidad + falta.faltan <= l.existencia;
+    pendiente = alcanza
+      ? linea('promo-falta pr-1', `${falta.faltan === 1 ? 'Falta 1' : `Faltan ${falta.faltan}`} para ${aplicada ? 'otro' : 'el'} ${cual}`, `<button type="button" data-accion="completar-promo" data-uid="${l.uid}" class="h-8 shrink-0 cursor-pointer rounded-chico border border-aviso-300 bg-fondo-superficie px-3 font-semibold text-texto-principal hover:bg-fondo-sutil" aria-label="Agregar ${falta.faltan} de ${escapar(l.nombre)} para el ${textoTipo(falta.promo)}">Agregar ${falta.faltan}</button>`)
+      : aplicada ? '' : linea('promo-falta', `Tiene ${cual}, pero no alcanza la existencia.`, '');
+  }
+  return (d.promo ? linea('promo-lista', `<b class="font-semibold">${textoPildora(d.promo)}</b> aplicado · ${escapar(d.promo.nombre)}`, monto(dePromo)) : '')
+    + (l.manual ? linea('promo-lista', `<b class="font-semibold">Descuento ${l.manual.tipo === 'PORCENTAJE' ? `${l.manual.valor} %` : dinero(l.manual.valor)}</b> · ${escapar(l.manual.motivo)}`, monto(rebajado - (d.promo ? dePromo : 0))) : '')
+    + pendiente;
 }
 
 function pintarLineas() {
   const c = calc();
   const ccf = estado.tipoDte === '03';
   $('t-nota').textContent = estado.cita ? `Cita de las ${horaDe(estado.cita.inicio)}` : (estado.lineas.length ? '' : 'Toque un servicio o producto para agregarlo');
-  const unidades = (l) => enTicket(l.tipo, l.id);
+  const unidades = (l, i) => (estado.lineas.some((x, j) => j > i && x.tipo === l.tipo && x.id === l.id) ? null : enTicket(l.tipo, l.id));
   $('t-lineas').innerHTML = estado.lineas.map((l, i) => {
     const f = c.lineas[i];
     const unidad = ccf ? `${dinero(sinIva(l.precio, estado.ivaPct))} c/u sin IVA` : `${dinero(l.precio)} c/u`;
@@ -348,14 +369,14 @@ function pintarLineas() {
     return `<li class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 border-b border-borde-default py-3">
       <span class="text-15 leading-snug font-semibold">${escapar(l.nombre)}<span class="block text-xs font-medium text-texto-secundario">${tipo} · <button type="button" class="${ENLACE} py-1" data-accion="descuento" data-uid="${l.uid}" aria-label="${l.manual ? 'Cambiar' : 'Agregar'} descuento de ${escapar(l.nombre)}">${l.manual ? 'Cambiar' : 'Agregar'} descuento</button></span></span>
       <span class="text-right text-15 font-semibold tabular-nums">${f.descuento ? `<s class="block text-13 font-normal text-texto-secundario"><span class="sr-only">Antes </span>${dinero(f.bruto)}</s>` : ''}${dinero(f.bruto - f.descuento)}</span>
-      ${htmlDescuentos(l, c.descuentos[i], unidades(l))}
-      <span class="col-span-full flex flex-wrap items-center gap-2">
+      ${htmlDescuentos(l, c.descuentos[i], f.descuento, unidades(l, i))}
+      <span class="col-span-full flex items-start gap-2"><span class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         ${cantidad}${precio}
-        <label class="flex min-w-0 items-center gap-1 text-sm"><span class="text-texto-secundario">${l.tipo === 'servicio' ? 'Realizó' : 'Vendió'}:</span>
-          <select name="empleado-${i}" data-campo-linea="empleado" data-uid="${l.uid}" class="${SELECTOR} max-w-40" aria-describedby="error-empleado-${i}">
+        <label class="flex min-w-0 flex-1 basis-36 items-center gap-1 text-sm"><span class="text-texto-secundario">${l.tipo === 'servicio' ? 'Realizó' : 'Vendió'}:</span>
+          <select name="empleado-${i}" data-campo-linea="empleado" data-uid="${l.uid}" class="${SELECTOR} w-full max-w-40 min-w-0" aria-describedby="error-empleado-${i}">
             <option value="">Elija…</option>
             ${l.opciones.map((o) => `<option value="${o.id}" ${o.id === l.idEmpleado ? 'selected' : ''}>${escapar(o.nombre)}</option>`).join('')}
-          </select></label>
+          </select></label></span>
         <button type="button" class="${BOTON_QUITAR}" data-accion="quitar" data-uid="${l.uid}" aria-label="Quitar ${escapar(l.nombre)} de la venta">${icono('cerrar', 'size-4')}</button>
       </span>
       <p class="campo-error col-span-full hidden" id="error-empleado-${i}"></p>
@@ -369,7 +390,7 @@ function pintarTotales() {
   const ccf = estado.tipoDte === '03';
   $('t-totales').innerHTML = `
     <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-15">
-      ${c.descuento ? `<dt class="text-texto-secundario">Promociones y descuentos${ccf ? ' (sin IVA)' : ''}</dt><dd class="text-right tabular-nums">−${dinero(c.descuento)}</dd>` : ''}
+      ${c.descuento ? `<dt class="font-semibold text-estado-exito">Promociones y descuentos${ccf ? ' (sin IVA)' : ''}</dt><dd class="text-right font-semibold text-estado-exito tabular-nums">−${dinero(c.descuento)}</dd>` : ''}
       <dt class="text-texto-secundario">Subtotal sin IVA</dt><dd class="text-right tabular-nums">${dinero(c.subtotalSinIva)}</dd>
       <dt class="text-texto-secundario">IVA ${estado.ivaPct} %</dt><dd class="text-right tabular-nums">${dinero(c.iva)}</dd>
       <dt class="pt-1 text-2xl leading-tight font-semibold">Total</dt><dd class="pt-1 text-right text-2xl leading-tight font-semibold tabular-nums">${dinero(c.total)}</dd>
@@ -758,6 +779,22 @@ const ACCIONES = {
   agregar: (b) => { agregar(Number(b.dataset.id)); enfocar(`[data-accion="agregar"][data-id="${b.dataset.id}"]`); },
   mas: (b) => { const l = lineaDe(b.dataset.uid); if (l.cantidad < l.existencia) l.cantidad += 1; l.aviso = ''; refrescar(); const m = principal.querySelector(`[data-accion="mas"][data-uid="${l.uid}"]`); (m.disabled ? principal.querySelector(`[data-accion="menos"][data-uid="${l.uid}"]`) : m).focus(); },
   menos: (b) => { const l = lineaDe(b.dataset.uid); if (l.cantidad > 1) l.cantidad -= 1; l.aviso = ''; refrescar(); enfocar(`[data-accion="menos"][data-uid="${l.uid}"]`); },
+  /** Agrega lo que falta para el 2x1: más unidades del producto, o el mismo servicio en otra línea (puede hacerlo otra persona). */
+  'completar-promo': (b) => {
+    const l = lineaDe(b.dataset.uid);
+    const falta = faltaParaLlevar(l.articulo, enTicket(l.tipo, l.id), estado.promos)?.faltan ?? 0;
+    l.aviso = '';
+    if (l.tipo === 'producto') {
+      l.cantidad = Math.min(l.existencia, l.cantidad + falta);
+      refrescar();
+      return enfocar(`[data-accion="menos"][data-uid="${l.uid}"]`);
+    }
+    const origen = estado.servicios.find((s) => s.idServicio === l.id);
+    const nuevas = Array.from({ length: falta }, () => nuevaLinea(origen, true, l.idEmpleado));
+    estado.lineas.splice(estado.lineas.indexOf(l) + 1, 0, ...nuevas);
+    refrescar();
+    return enfocar(`[data-campo-linea="empleado"][data-uid="${nuevas[0]?.uid}"]`);
+  },
   quitar: (b) => {
     estado.lineas = estado.lineas.filter((l) => l.uid !== Number(b.dataset.uid));
     refrescar();
