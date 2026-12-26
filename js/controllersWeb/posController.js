@@ -11,7 +11,7 @@
 import { DATOS_PRUEBA, PROMOCIONES_LISTAS } from '../config.js';
 import { montarLayout } from '../utils/layout.js';
 import { icono } from '../utils/icons.js';
-import { escapar, dinero, fechaHora, fechaIso, iniciales, duracion } from '../utils/formato.js';
+import { escapar, dinero, fechaCorta, fechaHora, fechaIso, iniciales, duracion } from '../utils/formato.js';
 import { centavos, sinIva } from '../utils/calculos.js';
 import { campo, entrada, aviso, mostrarErrores } from '../utils/formulario.js';
 import { calcularVenta, revisarPagos, revisarVenta } from '../utils/venta.js';
@@ -136,9 +136,11 @@ function pintarAbrirCaja() {
 }
 
 function pintarVenta() {
+  const { abiertaEn } = estado.caja;
+  const vieja = fechaIso(abiertaEn) < fechaIso(); // quedó abierta de otro día: se avisa igual que en Inicio
   principal.innerHTML = `
     <div class="flex flex-wrap items-center gap-3 border-b border-borde-default bg-fondo-superficie px-4 py-2 sm:px-8">
-      <p class="flex items-center gap-2 text-15 text-texto-secundario"><span class="size-2 rounded-full bg-estado-exito" aria-hidden="true"></span>Caja abierta desde las ${horaDe(estado.caja.abiertaEn)}</p>
+      <p class="flex items-center gap-2 text-15 text-texto-secundario"><span class="size-2 shrink-0 rounded-full ${vieja ? 'bg-rojo-600' : 'bg-estado-exito'}" aria-hidden="true"></span><span>${vieja ? `Caja abierta desde el ${fechaCorta(abiertaEn)}, ${horaDe(abiertaEn)} <b class="font-semibold text-estado-error">Ciérrela antes de seguir vendiendo.</b>` : `Caja abierta desde las ${horaDe(abiertaEn)}`}</span></p>
       <button type="button" class="btn btn-secundario ml-auto h-9 px-3 text-sm" data-accion="cerrar-caja">Cerrar caja</button>
     </div>
     <div class="grid min-h-0 flex-1 xl:grid-cols-[minmax(0,1fr)_448px] xl:grid-rows-[minmax(0,1fr)]">
