@@ -84,3 +84,13 @@ test('avisos: rechazo vencido pide emitir nuevo; sin datos o sin pendientes, lis
   assert.deepEqual(avisos({}, 'CONTADOR', AHORA), []);
   assert.deepEqual(avisos({ caja: { caja: { abiertaEn: '2026-12-10T08:00:00-06:00' } }, mesAbierto: { anio: 2026, mes: 12 } }, 'ADMINISTRADOR', AHORA), []);
 });
+
+test('avisos: uno por cada caja que se cerró sola y falta contar', () => {
+  const caja = { caja: null, porContar: [
+    { idCaja: 10, abiertaEn: '2026-12-08T08:00:00-06:00', efectivoEsperado: 50 }, { idCaja: 11, abiertaEn: '2026-12-09T08:00:00-06:00', efectivoEsperado: 418.2 }] };
+  const l = avisos({ caja }, 'RECEPCIONISTA', AHORA);
+  assert.deepEqual(l.map((a) => a.id), ['por-contar-10', 'por-contar-11']);
+  assert.equal(l[1].titulo, 'La caja del 9 de diciembre se cerró sola');
+  assert.equal(l[1].detalle, 'Quedan $418.20 en efectivo por contar.');
+  assert.deepEqual(avisos({ caja: { caja: null } }, 'RECEPCIONISTA', AHORA), []); // API anterior, sin porContar
+});

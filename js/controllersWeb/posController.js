@@ -14,7 +14,7 @@ import { icono } from '../utils/icons.js';
 import { escapar, dinero, fechaCorta, fechaHora, fechaIso, iniciales, duracion } from '../utils/formato.js';
 import { centavos, sinIva } from '../utils/calculos.js';
 import { campo, entrada, aviso, mostrarErrores } from '../utils/formulario.js';
-import { calcularVenta, revisarPagos, revisarVenta } from '../utils/venta.js';
+import { calcularVenta, revisarPagos, revisarVenta, textoCierreAutomatico, textoPorContar } from '../utils/venta.js';
 import { obtenerCajaActual, abrirCaja, cerrarCaja, listarFormasPago, listarCuentasBanco, cobrarVenta } from '../services/ventasService.js';
 import { listarServicios, listarEspecialidades } from '../services/serviciosService.js';
 import { aplicarPromociones, cubre, descuentosVenta, faltaParaLlevar, montoManual, promosDelDia, revisarManual, textoTipo } from '../utils/promociones.js';
@@ -43,7 +43,7 @@ const SELECTOR = 'h-8 min-w-0 rounded-chico border border-borde-fuerte bg-fondo-
 const BOTON_QUITAR = 'ml-auto grid size-8 cursor-pointer place-items-center rounded-chico text-texto-secundario hover:bg-fondo-sutil';
 
 const estado = {
-  caja: null, mensaje: null, formas: [], bancos: [], ivaPct: 13,
+  caja: null, porContar: [], mensaje: null, formas: [], bancos: [], ivaPct: 13,
   servicios: [], productos: [], especialidades: [], empleados: [], promos: [], // promos: las que rigen hoy
   pestana: 'servicios', buscar: '',
   tipoDte: '01', cliente: null, lineas: [], cita: null,
@@ -112,15 +112,27 @@ function estadoCobro() {
 // --- Vistas ----------------------------------------------------------------------
 
 function pintar() {
+  if (estado.cobrada) vaciarVenta(); // cambió la caja con la venta ya cobrada en pantalla: que no quede lista para cobrarse otra vez
   if (!estado.caja) return pintarAbrirCaja();
   pintarVenta();
 }
 
-function pintarAbrirCaja() {
+/** Lo último que pasó con la caja y un aviso por cada caja que se cerró sola y nadie ha contado. */
+function pintarAvisosCaja() {
   const m = estado.mensaje;
+  $('avisos-caja').innerHTML = (m ? aviso(m.clase, m.icono, m.texto) : '') + estado.porContar.map((c) => {
+    const t = textoPorContar(c);
+    return `<div class="aviso aviso-aviso flex-wrap items-center" role="status">${icono('advertencia')}
+      <p class="min-w-0 flex-1 basis-56"><b class="font-semibold">${t.titulo}.</b> ${t.detalle}${estado.caja ? '' : ' Cuéntelo antes de abrir la caja nueva, para no mezclar el dinero.'}</p>
+      <button type="button" class="btn btn-secundario h-9 px-3 text-sm" data-accion="contar-caja" data-id="${c.idCaja}">Contar efectivo</button></div>`;
+  }).join('');
+  estado.mensaje = null;
+}
+
+function pintarAbrirCaja() {
   principal.innerHTML = `
     <section class="mx-auto flex w-full max-w-md flex-col gap-4 p-4 sm:px-8 sm:py-10" aria-label="Abrir caja">
-      ${m ? aviso(m.clase, m.icono, m.texto) : ''}
+      <div id="avisos-caja" class="flex flex-col gap-3 empty:hidden"></div>
       <form id="form-caja" data-ayuda="abrir-la-caja" class="tarjeta flex flex-col gap-4 rounded-grande p-6" novalidate>
         <div><h2 class="text-xl">Abrir caja</h2>
         <p class="text-sm text-texto-secundario">Cuente el efectivo que queda en la caja para empezar. Sin caja abierta no se puede cobrar.</p></div>
@@ -131,18 +143,20 @@ function pintarAbrirCaja() {
         <button type="submit" class="btn btn-primario btn-grande">${estado.cerradoHoy ? 'Abrir caja de todas formas' : 'Abrir caja'}</button>
       </form>
     </section>`;
-  estado.mensaje = null;
-  $('f-fondoInicial').focus();
+  pintarAvisosCaja();
+  (principal.querySelector('[data-accion="contar-caja"]') ?? $('f-fondoInicial')).focus();
 }
 
 function pintarVenta() {
-  const { abiertaEn } = estado.caja;
+  const { abiertaEn, cierreAutomatico } = estado.caja;
+  const cierre = textoCierreAutomatico(cierreAutomatico);
   const vieja = fechaIso(abiertaEn) < fechaIso(); // quedó abierta de otro día: se avisa igual que en Inicio
   principal.innerHTML = `
     <div class="flex flex-wrap items-center gap-3 border-b border-borde-default bg-fondo-superficie px-4 py-2 sm:px-8">
-      <p class="flex items-center gap-2 text-15 text-texto-secundario"><span class="size-2 shrink-0 rounded-full ${vieja ? 'bg-rojo-600' : 'bg-estado-exito'}" aria-hidden="true"></span><span>${vieja ? `Caja abierta desde el ${fechaCorta(abiertaEn)}, ${horaDe(abiertaEn)} <b class="font-semibold text-estado-error">Ciérrela antes de seguir vendiendo.</b>` : `Caja abierta desde las ${horaDe(abiertaEn)}`}</span></p>
+      <p class="flex items-center gap-2 text-15 text-texto-secundario"><span class="size-2 shrink-0 rounded-full ${vieja ? 'bg-rojo-600' : 'bg-estado-exito'}" aria-hidden="true"></span><span>${vieja ? `Caja abierta desde el ${fechaCorta(abiertaEn)}, ${horaDe(abiertaEn)} <b class="font-semibold text-estado-error">Ciérrela antes de seguir vendiendo.</b>` : `Caja abierta desde las ${horaDe(abiertaEn)}${cierre ? ` · ${cierre}` : ''}`}</span></p>
       <button type="button" class="btn btn-secundario ml-auto h-9 px-3 text-sm" data-accion="cerrar-caja">Cerrar caja</button>
     </div>
+    <div id="avisos-caja" class="flex flex-col gap-3 px-4 pt-4 empty:hidden sm:px-8"></div>
     <div class="grid min-h-0 flex-1 xl:grid-cols-[minmax(0,1fr)_448px] xl:grid-rows-[minmax(0,1fr)]">
       <section id="catalogo" class="flex min-h-0 min-w-0 flex-col gap-3 p-4 sm:px-8 sm:py-5" aria-label="Catálogo">
         <div id="pestanas" class="segmento self-start" role="tablist" aria-label="Catálogo"></div>
@@ -159,6 +173,7 @@ function pintarVenta() {
         ${plantillaTicket()}
       </form>
     </div>`;
+  pintarAvisosCaja();
   refrescar();
   pintarCliente();
   pintarErrores();
@@ -557,7 +572,8 @@ async function errorDeCobro(error) {
   const codigo = error.detalle?.codigo;
   if (codigo === 'CAJA_CERRADA') {
     estado.caja = null;
-    estado.mensaje = { clase: 'aviso-aviso', icono: 'advertencia', texto: 'La caja está cerrada. Ábrela otra vez para cobrar: la venta sigue armada.' };
+    estado.porContar = (await obtenerCajaActual().catch(() => null))?.porContar ?? estado.porContar; // pudo cerrarse sola
+    estado.mensaje = { clase: 'aviso-aviso', icono: 'advertencia', texto: 'La caja está cerrada. Ábrala otra vez para cobrar: la venta sigue armada.' };
     pintar();
     return;
   }
@@ -608,9 +624,13 @@ function pintarCobrada() {
   $('btn-nueva-venta').focus();
 }
 
-async function nuevaVenta() {
+function vaciarVenta() {
   if (estado.cita) history.replaceState(null, '', 'pos.html'); // que recargar no vuelva a cargar la cita cobrada
   Object.assign(estado, { tipoDte: '01', cliente: null, cita: null, lineas: [], metodo: 'efectivo', recibido: '', referencia: '', banco: '', pagos: [], pagosVistos: false, cobrada: null, buscar: '' });
+}
+
+async function nuevaVenta() {
+  vaciarVenta();
   try { [estado.productos, estado.promos] = await Promise.all([listarTodosProductos(), promosDeHoy()]); } catch { /* sigue con lo de antes */ }
   pintarVenta(); // conserva la caja
 }
@@ -642,12 +662,27 @@ function errorDialogo(texto) {
   caja.classList.remove('hidden');
 }
 
-async function dialogoCerrarCaja() {
+/** Cierra la caja abierta o, con el botón de un aviso (data-id), registra el conteo de una que se cerró sola. */
+async function dialogoCerrarCaja(boton) {
+  const id = Number(boton.dataset.id ?? estado.caja.idCaja);
   // El resumen cambia con cada venta: se pide otra vez al abrir el diálogo (si falla, se usa el que había)
-  estado.caja = (await obtenerCajaActual().catch(() => null))?.caja ?? estado.caja;
-  const k = estado.caja;
+  const actual = await obtenerCajaActual().catch(() => null);
+  if (actual) {
+    const cambio = estado.caja?.idCaja !== actual.caja?.idCaja; // se cerró sola, o la cerraron o abrieron en otra computadora
+    estado.caja = actual.caja;
+    estado.porContar = actual.porContar ?? [];
+    if (cambio) pintar();
+    else pintarAvisosCaja();
+  }
+  const k = [estado.caja, ...estado.porContar].find((c) => c?.idCaja === id);
+  if (!k) {
+    estado.mensaje = { clase: 'aviso-aviso', icono: 'info', texto: 'Esa caja ya se cerró y se contó desde otra computadora.' };
+    return pintarAvisosCaja();
+  }
+  const contar = k !== estado.caja;
   const form = abrirDialogo({
-    id: 'form-cierre', titulo: 'Cerrar caja', subtitulo: `Abierta ${fechaHora(k.abiertaEn)}`,
+    id: 'form-cierre', titulo: contar ? 'Contar efectivo' : 'Cerrar caja',
+    subtitulo: `Abierta ${fechaHora(k.abiertaEn)}${contar ? ` · se cerró sola ${fechaHora(k.cerradaEn)}` : ''}`,
     cuerpo: `
       <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-15 tabular-nums">
         <dt class="text-texto-secundario">Ventas</dt><dd class="text-right">${k.ventas}</dd>
@@ -659,7 +694,7 @@ async function dialogoCerrarCaja() {
       ${campo({ nombre: 'efectivoContado', columna: 'efectivo_contado', etiqueta: 'Efectivo contado', obligatorio: true,
         control: `<span class="text-texto-secundario" aria-hidden="true">$</span>${entrada('efectivoContado', '', 'type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"')}` })}
       <p id="diferencia" class="text-15 font-semibold" aria-live="polite"></p>`,
-    pie: '<button type="submit" class="btn btn-primario">Cerrar caja</button>',
+    pie: `<button type="submit" class="btn btn-primario">${contar ? 'Guardar conteo' : 'Cerrar caja'}</button>`,
   });
   form.addEventListener('input', () => {
     const n = numero(form.elements.efectivoContado.value);
@@ -676,10 +711,15 @@ async function dialogoCerrarCaja() {
     try {
       const r = await cerrarCaja(k.idCaja, { efectivoContado: n });
       const dif = r.diferencia;
-      estado.caja = null;
-      estado.mensaje = { clase: 'aviso-exito', icono: 'info', texto: `Caja cerrada. Esperaba ${dinero(r.efectivoEsperado)} y contó ${dinero(r.efectivoContado)}: ${dif > 0 ? `sobrante de ${dinero(dif)}` : dif < 0 ? `faltante de ${dinero(-dif)}` : 'cuadra'}.` };
+      if (contar) estado.porContar = estado.porContar.filter((c) => c.idCaja !== k.idCaja);
+      else estado.caja = null;
+      estado.mensaje = { clase: 'aviso-exito', icono: 'info', texto: `${contar ? 'Conteo guardado' : 'Caja cerrada'}. Esperaba ${dinero(r.efectivoEsperado)} y contó ${dinero(r.efectivoContado)}: ${dif > 0 ? `sobrante de ${dinero(dif)}` : dif < 0 ? `faltante de ${dinero(-dif)}` : 'cuadra'}.` };
       cerrarDialogo();
-      pintar();
+      // Al contar no se repinta la venta: podría estar en pantalla la que se acaba de cobrar
+      if (contar) {
+        pintarAvisosCaja();
+        principal.querySelector('[data-accion="contar-caja"], #f-fondoInicial, #buscar')?.focus();
+      } else pintar();
     } catch (error) {
       if (error.detalle?.campos) mostrarErrores(form, error.detalle.campos);
       else errorDialogo(error.message);
@@ -751,6 +791,7 @@ async function cargar() {
     obtenerCajaActual(), listarFormasPago(), listarCuentasBanco(), listarServicios(), listarEspecialidades(), listarEmpleados(), listarTodosProductos(), promosDeHoy(),
   ]);
   estado.caja = caja.caja;
+  estado.porContar = caja.porContar ?? [];
   estado.formas = formas;
   estado.bancos = bancos;
   estado.ivaPct = catalogo.ivaPct ?? estado.ivaPct;
@@ -774,6 +815,7 @@ const enfocar = (selector) => principal.querySelector(selector)?.focus();
 
 const ACCIONES = {
   'cerrar-caja': dialogoCerrarCaja,
+  'contar-caja': dialogoCerrarCaja,
   cobrar,
   'nueva-venta': nuevaVenta,
   descuento: dialogoDescuento,

@@ -4,6 +4,21 @@
  * El backend hace lo mismo y es el que vale. Prueba: npm test
  */
 import { centavos, sinIva } from './calculos.js';
+import { dinero, fechaLarga } from './formato.js';
+
+/** Aviso de una caja de `porContar` (GET /api/cajas/actual): se cerró sola y falta contar su efectivo. Inicio y Punto de venta. */
+export const textoPorContar = (c) => ({
+  titulo: `La caja del ${fechaLarga(c.abiertaEn)} se cerró sola`,
+  detalle: `Quedan ${dinero(c.efectivoEsperado)} en efectivo por contar.`,
+});
+
+/** 'Se cierra sola a las 7:00 p. m.' o '… a la medianoche'; '' si la API no manda la hora. */
+export function textoCierreAutomatico(valor) {
+  if (!valor) return '';
+  const f = new Date(valor);
+  if (f.getHours() === 0 && f.getMinutes() === 0) return 'Se cierra sola a la medianoche';
+  return `Se cierra sola a las ${f.toLocaleTimeString('es-SV', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
+}
 
 /** Reparte un monto entre las líneas en proporción a su base; la última recibe el resto para que la suma sea exacta. */
 function repartir(monto, bases) {

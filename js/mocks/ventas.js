@@ -2,10 +2,12 @@
  * Caja y ventas de prueba. Solo se usan con DATOS_PRUEBA.ventas = true (js/config.js).
  * El estado vive en sessionStorage 'lms.prueba-ventas' (caja actual, ventas cobradas, correlativo del DTE);
  * sin sessionStorage (las pruebas de Node) queda en memoria. Al empezar no hay caja abierta.
+ * La caja se cierra sola como en la API (25 dic): pasa a `porContar` hasta que alguien cuente el efectivo.
  * Los errores son ErrorPrueba: ventasService los convierte en ApiError.
  */
 import { CLIENTES_PRUEBA } from './clientes.js';
 import { PRODUCTOS_PRUEBA } from './inventario.js';
+import { HORARIO_SALON_PRUEBA } from './empleados.js';
 import { SERVICIOS_PRUEBA } from './servicios.js';
 import { calcularVenta, revisarPagos, revisarVenta } from '../utils/venta.js';
 import { centavos } from '../utils/calculos.js';
@@ -40,14 +42,36 @@ export class ErrorPrueba extends Error {
 }
 
 let enMemoria = null;
-const inicial = () => ({ caja: null, ultimaCaja: 0, ventas: [], correlativo: 157, ultimaVenta: 0 });
+const inicial = () => ({ caja: null, porContar: [], ultimaCaja: 0, ventas: [], correlativo: 157, ultimaVenta: 0 });
 
-function leer() {
+/** Una hora después del cierre del salón del día en que se abrió; si ese día no abre o ya pasó esa hora, a la medianoche. */
+export function cierreAutomaticoPrueba(abiertaEn, horario = HORARIO_SALON_PRUEBA) {
+  const abierta = new Date(abiertaEn);
+  const dia = horario.find((h) => h.diaSemana === (abierta.getDay() || 7));
+  if (dia?.abierto) {
+    const [h, m] = dia.horaCierra.split(':').map(Number);
+    const cierre = new Date(abierta);
+    cierre.setHours(h + 1, m, 0, 0);
+    if (abierta < cierre) return cierre.toISOString();
+  }
+  const medianoche = new Date(abierta);
+  medianoche.setHours(24, 0, 0, 0);
+  return medianoche.toISOString();
+}
+
+function leer(ahora = new Date()) {
+  let estado = null;
   try {
-    const texto = sessionStorage.getItem(CLAVE);
-    if (texto) return JSON.parse(texto);
+    estado = JSON.parse(sessionStorage.getItem(CLAVE));
   } catch { /* sin sessionStorage: se usa la memoria */ }
-  return (enMemoria ??= inicial());
+  estado ??= (enMemoria ??= inicial());
+  estado.porContar ??= [];
+  const cierre = estado.caja && cierreAutomaticoPrueba(estado.caja.abiertaEn);
+  if (cierre && ahora >= new Date(cierre)) {
+    estado.porContar.push({ ...estado.caja, cerradaEn: cierre });
+    estado.caja = null;
+  }
+  return estado;
 }
 
 function guardar(estado) {
@@ -57,8 +81,7 @@ function guardar(estado) {
 
 const esEfectivo = (idFormaPago) => FORMAS_PAGO_PRUEBA.find((f) => f.idFormaPago === Number(idFormaPago))?.codFormaPagoMh === '01';
 
-function resumen(estado) {
-  const { caja } = estado;
+function resumen(estado, caja = estado.caja) {
   const suyas = estado.ventas.filter((v) => v.idCaja === caja.idCaja);
   const pagos = suyas.flatMap((v) => v.pagos);
   const efectivo = centavos(pagos.filter((p) => esEfectivo(p.idFormaPago)).reduce((s, p) => s + p.monto, 0));
@@ -70,12 +93,13 @@ function resumen(estado) {
       monto: centavos(pagos.filter((p) => p.idFormaPago === f.idFormaPago).reduce((s, p) => s + p.monto, 0)),
     })),
     efectivoEsperado: centavos(caja.fondoInicial + efectivo),
+    cierreAutomatico: caja.cerradaEn ? null : cierreAutomaticoPrueba(caja.abiertaEn), cerradaEn: caja.cerradaEn ?? null,
   };
 }
 
-export function cajaActualPrueba() {
-  const estado = leer();
-  return { caja: estado.caja ? resumen(estado) : null };
+export function cajaActualPrueba(ahora) {
+  const estado = leer(ahora);
+  return { caja: estado.caja ? resumen(estado) : null, porContar: estado.porContar.map((c) => resumen(estado, c)) };
 }
 
 export function abrirCajaPrueba({ fondoInicial }, usuarioApertura = '') {
@@ -90,13 +114,15 @@ export function abrirCajaPrueba({ fondoInicial }, usuarioApertura = '') {
 
 export function cerrarCajaPrueba(idCaja, { efectivoContado }) {
   const estado = leer();
-  if (!estado.caja || estado.caja.idCaja !== Number(idCaja)) throw new ErrorPrueba(409, 'Esa caja ya está cerrada.', { codigo: 'CAJA_CERRADA' });
+  const caja = [estado.caja, ...estado.porContar].find((c) => c?.idCaja === Number(idCaja));
+  if (!caja) throw new ErrorPrueba(409, 'Esa caja ya está cerrada.', { codigo: 'CAJA_CERRADA' });
   const contado = Number(efectivoContado);
   if (!(contado >= 0) || centavos(contado) !== contado) throw new ErrorPrueba(400, 'Revise el efectivo contado.', { campos: { efectivoContado: 'Escriba el efectivo que contó, con dos decimales como máximo.' } });
-  const { efectivoEsperado } = resumen(estado);
-  estado.caja = null;
+  const { efectivoEsperado } = resumen(estado, caja);
+  if (caja === estado.caja) estado.caja = null;
+  else estado.porContar = estado.porContar.filter((c) => c !== caja);
   guardar(estado);
-  return { idCaja: Number(idCaja), efectivoEsperado, efectivoContado: contado, diferencia: centavos(contado - efectivoEsperado), cerradaEn: new Date().toISOString() };
+  return { idCaja: Number(idCaja), efectivoEsperado, efectivoContado: contado, diferencia: centavos(contado - efectivoEsperado), cerradaEn: caja.cerradaEn ?? new Date().toISOString() };
 }
 
 const existencia = (idProducto) => {

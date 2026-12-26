@@ -5,6 +5,7 @@
  */
 import { plural, fechaIso, fechaCorta, MESES } from './formato.js';
 import { rechazoVencido, seEmiteDeNuevo, numeroCorto } from './dte.js';
+import { textoPorContar } from './venta.js';
 
 const ACTIVAS = ['AGENDADA', 'EN_CURSO'];
 const vigente = (c) => c.estado !== 'CANCELADA' && c.estado !== 'NO_VINO';
@@ -96,6 +97,9 @@ export function avisos(d, rol, ahora = new Date()) {
       id: 'caja-anterior', grave: true, titulo: 'La caja de un día anterior sigue abierta',
       detalle: `Se abrió ${fechaCorta(d.caja.caja.abiertaEn)}. Ciérrela antes de seguir vendiendo.`, enlace: 'pos.html', accion: 'Ir a la caja',
     });
+  }
+  for (const c of d.caja?.porContar ?? []) {
+    lista.push({ id: `por-contar-${c.idCaja}`, grave: false, ...textoPorContar(c), enlace: 'pos.html', accion: 'Contar efectivo' });
   }
   if (d.agenda) {
     const cobrar = citasPorCobrar(d.agenda.citas, ahora);

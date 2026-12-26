@@ -2,9 +2,11 @@
  * ventasService.js — Ligia Manzano Salón
  * Caja y cobro del punto de venta.
  *
- *   GET  /api/cajas/actual            → { caja: null | { idCaja, abiertaEn, fondoInicial, usuarioApertura, ventas, totalVentas, porFormaPago, efectivoEsperado } }
+ *   GET  /api/cajas/actual            → { caja: null | { idCaja, abiertaEn, fondoInicial, usuarioApertura, ventas, totalVentas, porFormaPago, efectivoEsperado,
+ *                                               cierreAutomatico, cerradaEn }, porContar: [cajas que se cerraron solas y nadie ha contado] }
  *   POST /api/cajas                   { fondoInicial } → la caja (409 CAJA_ABIERTA)
  *   POST /api/cajas/{id}/cerrar       { efectivoContado } → { idCaja, efectivoEsperado, efectivoContado, diferencia, cerradaEn }
+ *                                     (la caja abierta, o una de porContar para registrar su conteo)
  *   GET  /api/formas-pago             → [{ idFormaPago, nombre, codFormaPagoMh, pideReferencia }]
  *   GET  /api/cuentas-banco           → [{ codigoCuenta, nombre, numero }] (11 dic, falta en la API: sin ella el banco no se pide)
  *   POST /api/ventas                  { tipoDte, idCliente, detalle: [{ idServicio | idProducto, cantidad, precioUnitario, idEmpleado,

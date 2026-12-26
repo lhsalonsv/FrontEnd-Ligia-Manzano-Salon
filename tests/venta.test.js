@@ -1,8 +1,8 @@
 // npm test  (usa el corredor de pruebas que trae Node, sin instalar nada)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularVenta, revisarPagos, revisarVenta } from '../js/utils/venta.js';
-import { FORMAS_PAGO_PRUEBA, abrirCajaPrueba, cobrarPrueba, cajaActualPrueba, cerrarCajaPrueba } from '../js/mocks/ventas.js';
+import { calcularVenta, revisarPagos, revisarVenta, textoCierreAutomatico, textoPorContar } from '../js/utils/venta.js';
+import { FORMAS_PAGO_PRUEBA, abrirCajaPrueba, cobrarPrueba, cajaActualPrueba, cerrarCajaPrueba, cierreAutomaticoPrueba } from '../js/mocks/ventas.js';
 
 test('factura con 2 líneas, cada una con su descuento: cuadra', () => {
   const v = calcularVenta({ tipoDte: '01', lineas: [{ precioUnitario: 10, cantidad: 1, descuento: 0.33 }, { precioUnitario: 20, cantidad: 1, descuento: 0.67 }] });
@@ -87,4 +87,32 @@ test('mock: cobrar sin caja falla; con caja da DTE y suma a la caja', () => {
   assert.equal(r.dte.selloRecibido, null);
   assert.equal(cajaActualPrueba().caja.efectivoEsperado, 35);
   assert.equal(cerrarCajaPrueba(caja.idCaja, { efectivoContado: 34 }).diferencia, -1);
+});
+
+test('cierre automático: una hora después del salón, o a la medianoche si está cerrado o ya pasó', () => {
+  const cierre = (...abierta) => {
+    const f = new Date(cierreAutomaticoPrueba(new Date(...abierta)));
+    return [f.getDate(), f.getHours(), f.getMinutes()];
+  };
+  assert.deepEqual(cierre(2026, 11, 28, 7, 45), [28, 19, 0]); // lunes, el salón cierra a las 6:00
+  assert.deepEqual(cierre(2026, 11, 28, 19, 0), [29, 0, 0]);
+  assert.deepEqual(cierre(2026, 11, 27, 9, 0), [28, 0, 0]); // domingo
+  assert.match(textoCierreAutomatico(new Date(2026, 11, 28, 19)), /a las 7:00/);
+  assert.equal(textoCierreAutomatico(new Date(2026, 11, 29)), 'Se cierra sola a la medianoche');
+  assert.equal(textoCierreAutomatico(undefined), ''); // la API todavía no lo manda
+});
+
+test('mock: la caja que se cierra sola queda por contar, deja abrir otra y se cuenta una vez', () => {
+  const vieja = abrirCajaPrueba({ fondoInicial: 40 });
+  const r = cajaActualPrueba(new Date(vieja.cierreAutomatico));
+  assert.equal(r.caja, null);
+  assert.deepEqual(r.porContar.map((c) => [c.idCaja, c.efectivoEsperado, c.cerradaEn, c.cierreAutomatico]), [[vieja.idCaja, 40, vieja.cierreAutomatico, null]]);
+  assert.match(textoPorContar(r.porContar[0]).detalle, /\$40\.00 en efectivo por contar/);
+  const nueva = abrirCajaPrueba({ fondoInicial: 10 });
+  const conteo = cerrarCajaPrueba(vieja.idCaja, { efectivoContado: 38 });
+  assert.deepEqual([conteo.diferencia, conteo.cerradaEn], [-2, vieja.cierreAutomatico]);
+  assert.throws(() => cerrarCajaPrueba(vieja.idCaja, { efectivoContado: 38 }), (e) => e.detalle.codigo === 'CAJA_CERRADA');
+  assert.equal(cajaActualPrueba().caja.idCaja, nueva.idCaja); // contar la vieja no toca la abierta
+  assert.deepEqual(cajaActualPrueba().porContar, []);
+  cerrarCajaPrueba(nueva.idCaja, { efectivoContado: 10 });
 });

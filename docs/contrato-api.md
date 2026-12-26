@@ -1157,7 +1157,7 @@ Quién la ve: **solo el Administrador** (25 dic, respuesta del salón; antes tam
 |---|---|
 | `SESION` | `ENTRAR`, `SALIR`, `CAMBIAR_CONTRASENA` |
 | `SEGURIDAD` | `CONTRASENA_INCORRECTA`, `CUENTA_BLOQUEADA` |
-| `VENTAS` · `ANULACIONES` · `HACIENDA` · `CAJA` | `COBRAR` · `ANULAR`, `NOTA_CREDITO` · `ACEPTADO`, `RECHAZADO`, `CONTINGENCIA`, `REENVIAR`, `EMITIR_NUEVO` · `ABRIR`, `CERRAR` |
+| `VENTAS` · `ANULACIONES` · `HACIENDA` · `CAJA` | `COBRAR` · `ANULAR`, `NOTA_CREDITO` · `ACEPTADO`, `RECHAZADO`, `CONTINGENCIA`, `REENVIAR`, `EMITIR_NUEVO` · `ABRIR`, `CERRAR` (sin usuario si se cerró sola), `CONTAR` |
 | `AGENDA` · `CLIENTES` · `SERVICIOS` · `EMPLEADOS` | `CREAR`, `EDITAR`, `MOVER`, `CANCELAR`, `DAR_DE_BAJA` |
 | `INVENTARIO` · `COMPRAS` | `CREAR`, `EDITAR`, `AJUSTAR`, `REGISTRAR` |
 | `PROMOCIONES` | `CREAR`, `EDITAR`, `ACTIVAR`, `DESACTIVAR`, `PROGRAMAR`, `QUITAR_FECHAS` (migración 1.17) |
@@ -1238,15 +1238,25 @@ Pantalla `pos.html`. Roles: **Administradora y Recepción** (el contador no cobr
 { "caja": { "idCaja": 12, "abiertaEn": "2026-11-29T07:45:00-06:00", "fondoInicial": 50.00, "usuarioApertura": "Ligia Manzano",
             "ventas": 8, "totalVentas": 418.20,
             "porFormaPago": [ { "idFormaPago": 1, "nombre": "Efectivo", "monto": 368.20 }, { "idFormaPago": 2, "nombre": "Tarjeta de débito", "monto": 50.00 } ],
-            "efectivoEsperado": 418.20 } }
+            "efectivoEsperado": 418.20, "cierreAutomatico": "2026-11-29T19:00:00-06:00", "cerradaEn": null },
+  "porContar": [ { "idCaja": 11, "abiertaEn": "2026-11-28T07:50:00-06:00", "fondoInicial": 50.00, "usuarioApertura": "Ligia Manzano",
+                   "ventas": 5, "totalVentas": 210.00, "porFormaPago": [], "efectivoEsperado": 260.00,
+                   "cierreAutomatico": null, "cerradaEn": "2026-11-28T19:00:00-06:00" } ] }
 ```
-`{ "caja": null }` si no hay una abierta (solo puede haber una: `ux_una_caja_abierta`). `efectivoEsperado` = fondo + pagos en efectivo de sus ventas − reembolsos en efectivo con esa `id_caja` (comentario de `tb_cajas.efectivo_esperado`).
+`"caja": null` si no hay una abierta (solo puede haber una: `ux_una_caja_abierta`). `efectivoEsperado` = fondo + pagos en efectivo de sus ventas − reembolsos en efectivo con esa `id_caja` (comentario de `tb_cajas.efectivo_esperado`).
+
+**Cierre automático (25 dic, sin migración).** La caja se cierra sola **una hora después del cierre del salón**, según el horario de Configuración del día en que se abrió; si ese día no abre, o la caja se abrió después de esa hora, a la medianoche. Guarda `efectivo_esperado` y deja el conteo pendiente: no inventa el contado ni la diferencia.
+- `cierreAutomatico`: a qué hora se cerrará sola la caja abierta (`null` en `porContar`). También viene en `POST /api/cajas`.
+- `porContar`: las cajas que se cerraron solas y nadie ha contado, de la más vieja a la más nueva; `[]` si no hay. No impiden abrir otra.
+- Pantallas: Inicio avisa por cada una en «Requiere atención»; el Punto de venta avisa con «Contar efectivo», con la caja abierta o sin ella. Si el cierre llega durante un cobro, la venta responde 409 `CAJA_CERRADA`: se abre otra caja y la venta sigue armada.
 
 ### `POST /api/cajas`
 `{ "fondoInicial": 50.00 }` (≥ 0 y hasta $2,000.00, 2 decimales; QA 8 dic) → **201** con la caja como en el GET. 409 `CAJA_ABIERTA` si ya hay una. Bitácora: `CAJA` · `ABRIR`.
 
 ### `POST /api/cajas/{id}/cerrar`
 `{ "efectivoContado": 415.00 }` → **200** `{ "idCaja": 12, "efectivoEsperado": 418.20, "efectivoContado": 415.00, "diferencia": -3.20, "cerradaEn": "2026-11-29T19:05:00-06:00" }`. Guarda `efectivo_esperado`, `efectivo_contado`, `diferencia` (= contado − esperado), `id_usuario_cierre`, `cerrada_en` y `estado = 'CERRADA'`. 409 si ya está cerrada. Bitácora: `CAJA` · `CERRAR`.
+
+También recibe una caja de `porContar` (25 dic): guarda el conteo, la diferencia y quién contó; `cerradaEn` no cambia. Si ya está contada, 409 `CAJA_CERRADA`. Bitácora: `CAJA` · `CONTAR`. El cierre automático registra `CAJA` · `CERRAR` sin usuario (sale como Sistema).
 
 ### `GET /api/formas-pago`
 `[ { "idFormaPago": 1, "nombre": "Efectivo", "codFormaPagoMh": "01", "pideReferencia": false }, … ]`: las activas de `tb_formas_pago` (débito `02`, crédito `03` y transferencia `05` piden referencia). "Mixto" no es una forma: son varios pagos.
